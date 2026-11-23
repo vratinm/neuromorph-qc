@@ -1,0 +1,326 @@
+"""Electrode reconstruction figure: a structured spec, an interactive Plotly renderer and a static export.
+
+All renderers consume a :class:`FigureSpec` built from the mapping table, the same structured data the
+validator (:mod:`.consistency`) checks. Display style (solid/dashed, colour) is derived from the stored
+localization status, never the other way round.
+
+Conventions (from the NM27 reference figure, configurable): translucent pial surfaces; localized shafts as
+solid grey lines, provisional CT-detected trajectories as orange dashed lines; contacts coloured by local
+geodesic-disc thickness with a colorbar in mm; open circles for contacts without a usable thickness;
+shaft numbers 1..N ordered anterior → posterior.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import plotly.graph_objects as go  # noqa: E402
+from matplotlib import colors as mcolors  # noqa: E402
+
+XYZ = ("x_native", "y_native", "z_native")
+
+
+@dataclass
+class FigureSpec:
+    subject: str
+    contacts: pd.DataFrame          # one row per localized contact (displayed or hidden)
+    shafts: pd.DataFrame            # one row per displayed shaft/trajectory
+    colorbar: dict[str, Any]
+    title: str
+    caption: str
+    mode: str = "presentation"
+    counts: dict[str, int] = field(default_factory=dict)
+    space: str = "fs_tkr_ras"
+
+
+def thickness_color(values: np.ndarray, cmap: str, vmin: float, vmax: float) -> list[str | None]:
+    """Hex colour per value (clipped to [vmin, vmax]); None for missing."""
+    cm = plt.get_cmap(cmap)
+    out: list[str | None] = []
+    for v in np.asarray(values, float):
+        if not np.isfinite(v):
+            out.append(None)
+        else:
+            out.append(mcolors.to_hex(cm((np.clip(v, vmin, vmax) - vmin) / (vmax - vmin))))
+    return out
+
+
+def plotly_colorscale(cmap: str, n: int = 11) -> list[list]:
+    cm = plt.get_cmap(cmap)
+    return [[i / (n - 1), mcolors.to_hex(cm(i / (n - 1)))] for i in range(n)]
+
+
+def number_shafts(shafts: pd.DataFrame, rule: str = "anterior_to_posterior") -> pd.Series:
+    """Neutral shaft numbers 1..N. anterior_to_posterior: descending mean y (RAS: +y anterior)."""
+    if rule != "anterior_to_posterior":
+        raise ValueError(f"unknown numbering rule {rule!r}")
+    order = shafts.sort_values("mean_y", ascending=False, kind="stable").index
+    num = pd.Series(0, index=shafts.index)
+    num.loc[order] = np.arange(1, len(order) + 1)
+    return num
+
+
+def build_spec(subject: str, mapping: pd.DataFrame, cfg: dict, trajectories: pd.DataFrame | None = None,
+               trajectory_match: pd.DataFrame | None = None, mode: str = "presentation",
+               hidden: dict[str, str] | None = None, title: str | None = None) -> FigureSpec:
+    """Structured figure description from the contact mapping table.
+
+    ``trajectories``: provisional (unlocalized) trajectories; those marked superseded in ``trajectory_match``
+    are not drawn (they duplicate a localized shaft). ``hidden``: contact_id → reason for contacts deliberately
+    not drawn.
+    """
+    fcfg = cfg.get("figure", {})
+    vmin, vmax = fcfg.get("thickness_range_mm", [1.9, 3.6])
+    cmap = fcfg.get("colormap", "viridis")
+    hidden = hidden or {}
+    loc = mapping[np.isfinite(mapping[list(XYZ)].to_numpy(float)).all(axis=1)].copy()
+    loc["visible"] = ~loc["contact_id"].isin(hidden)
+    loc["hidden_reason"] = loc["contact_id"].map(hidden).fillna("")
+    loc["thickness_mm"] = loc["local_thickness_mm"].astype(float)
+    loc["has_thickness"] = np.isfinite(loc["thickness_mm"])
+    loc["marker"] = np.where(loc["has_thickness"], "filled", "open")
+    loc["color"] = thickness_color(loc["thickness_mm"].to_numpy(), cmap, vmin, vmax)
+    loc["clipped"] = loc["has_thickness"] & ((loc["thickness_mm"] < vmin) | (loc["thickness_mm"] > vmax))
+
+    rows = []
+    for shaft, g in loc.groupby("shaft", sort=False):
+        g = g.sort_values("contact_number")
+        P = g[list(XYZ)].to_numpy(float)
+        lat = int(np.argmax(np.abs(P[:, 0])))
+        rows.append({"shaft_id": str(shaft), "status": "localized", "n_contacts": int(len(g)),
+                     "mean_y": float(P[:, 1].mean()), "points": P.tolist(),
+                     "label_pos": (P[lat] + np.sign(P[lat, 0] or -1) * np.array([7.0, 0, 0])).tolist()})
+    n_prov = 0
+    if trajectories is not None and len(trajectories):
+        sup = set()
+        if trajectory_match is not None and len(trajectory_match):
+            sup = set(trajectory_match.loc[trajectory_match["superseded"], "trajectory_id"])
+        for _, t in trajectories.iterrows():
+            if t["trajectory_id"] in sup:
+                continue
+            a = t[["deep_x", "deep_y", "deep_z"]].to_numpy(float)
+            b = t[["outer_x", "outer_y", "outer_z"]].to_numpy(float)
+            out_end = a if abs(a[0]) > abs(b[0]) else b
+            rows.append({"shaft_id": str(t["trajectory_id"]), "status": "provisional", "n_contacts": 0,
+                         "mean_y": float((a[1] + b[1]) / 2), "points": [a.tolist(), b.tolist()],
+                         "label_pos": (out_end + np.sign(out_end[0] or -1) * np.array([7.0, 0, 0])).tolist()})
+            n_prov += 1
+    shafts = pd.DataFrame(rows)
+    if len(shafts):
+        shafts["shaft_number"] = number_shafts(shafts, fcfg.get("number_shafts_by", "anterior_to_posterior"))
+        style = {"localized": fcfg.get("localized_line", {"color": "#404040", "dash": "solid", "width": 4}),
+                 "provisional": fcfg.get("provisional_line", {"color": "#EB6834", "dash": "dash", "width": 5})}
+        shafts["line_dash"] = shafts["status"].map(lambda s: style[s]["dash"])
+        shafts["line_color"] = shafts["status"].map(lambda s: style[s]["color"])
+        shafts["line_width"] = shafts["status"].map(lambda s: style[s]["width"])
+        loc["shaft_number"] = loc["shaft"].astype(str).map(dict(zip(shafts["shaft_id"], shafts["shaft_number"])))
+    n_loc_shafts = int((shafts["status"] == "localized").sum()) if len(shafts) else 0
+    counts = {"total_shafts": int(len(shafts)), "localized_shafts": n_loc_shafts, "provisional_shafts": n_prov,
+              "localized_contacts": int(len(loc)), "displayed_contacts": int(loc["visible"].sum()),
+              "contacts_with_thickness": int((loc["visible"] & loc["has_thickness"]).sum()),
+              "contacts_without_thickness": int((loc["visible"] & ~loc["has_thickness"]).sum()),
+              "hidden_contacts": int((~loc["visible"]).sum()), "clipped_colors": int(loc["clipped"].sum())}
+    hemis = sorted(set(loc["hemisphere"].dropna()))
+    side = {"lh": "left", "rh": "right"}
+    side_txt = " and ".join(side[h] for h in hemis) if hemis else ""
+    radius = mapping["geodesic_radius_mm"].dropna().iloc[0] if "geodesic_radius_mm" in mapping and mapping[
+        "geodesic_radius_mm"].notna().any() else cfg.get("geodesic", {}).get("radius_mm", 5)
+    method = cfg.get("geodesic", {}).get("summary", "uniform_mean").replace("_", " ")
+    ttl = title or (f"{subject}: {counts['total_shafts']} {side_txt} depth shafts "
+                    f"(numbered 1–{counts['total_shafts']} anterior to posterior)")
+    caption = (f"{counts['localized_shafts']} localized shafts with {counts['localized_contacts']} contacts (solid grey)"
+               + (f"; {n_prov} provisional CT-detected shafts, not localized (orange dashed)" if n_prov else "")
+               + f". Contact colour = {radius:g} mm geodesic-disc cortical thickness ({method}, mm); "
+               f"open circles = no usable thickness ({counts['contacts_without_thickness']} contacts).")
+    cb = {"colormap": cmap, "vmin": float(vmin), "vmax": float(vmax), "units": "mm",
+          "title": f"{radius:g} mm geodesic-disc thickness (mm)"}
+    return FigureSpec(subject, loc, shafts, cb, ttl, caption, mode, counts)
+
+
+# --------------------------------------------------------------------------------------- surfaces
+
+def decimate_cluster(V: np.ndarray, F: np.ndarray, cell_mm: float = 2.5) -> tuple[np.ndarray, np.ndarray]:
+    """Display-only mesh simplification by vertex clustering on a regular grid (no measurement uses it)."""
+    key = np.floor(V / cell_mm).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    n = inv.max() + 1
+    Vc = np.zeros((n, 3))
+    np.add.at(Vc, inv, V)
+    Vc /= np.bincount(inv, minlength=n)[:, None]
+    Fc = inv[F]
+    keep = (Fc[:, 0] != Fc[:, 1]) & (Fc[:, 1] != Fc[:, 2]) & (Fc[:, 0] != Fc[:, 2])
+    Fc = np.unique(np.sort(Fc[keep], axis=1), axis=0)
+    return Vc, Fc
+
+
+def decimate_cluster_values(V: np.ndarray, F: np.ndarray, values: np.ndarray, valid: np.ndarray,
+                            cell_mm: float = 2.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Display-only decimation that also averages a per-vertex value over valid members of each cluster
+    (NaN if a cluster has no valid vertex). Never used for measurement."""
+    key = np.floor(V / cell_mm).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    n = inv.max() + 1
+    Vc = np.zeros((n, 3))
+    np.add.at(Vc, inv, V)
+    Vc /= np.bincount(inv, minlength=n)[:, None]
+    s = np.bincount(inv[valid], weights=values[valid], minlength=n)
+    c = np.bincount(inv[valid], minlength=n)
+    vals = np.where(c > 0, s / np.maximum(c, 1), np.nan)
+    Fc = inv[F]
+    keep = (Fc[:, 0] != Fc[:, 1]) & (Fc[:, 1] != Fc[:, 2]) & (Fc[:, 0] != Fc[:, 2])
+    return Vc, np.unique(np.sort(Fc[keep], axis=1), axis=0), vals
+
+
+def hover_text(r: pd.Series, subject: str) -> str:
+    def f(v, nd=2):
+        return "n/a" if v is None or (isinstance(v, float) and not np.isfinite(v)) else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
+    lines = [f"<b>{r['contact_id']}</b> · shaft {r.get('shaft')} (#{f(r.get('shaft_number'), 0)}) · {subject}",
+             f"original ({r.get('space')}): {f(r.get('x'))}, {f(r.get('y'))}, {f(r.get('z'))}",
+             f"surface RAS: {f(r['x_native'])}, {f(r['y_native'])}, {f(r['z_native'])}",
+             f"nearest vertex: {r.get('hemisphere')} #{f(r.get('nearest_vertex'), 0)} ({r.get('anatomical_region')})",
+             f"distance to midthickness: {f(r.get('dist_mid_vertex_mm'))} mm · tissue: {r.get('tissue_class')}",
+             f"geodesic radius: {f(r.get('geodesic_radius_mm'), 1)} mm · vertices: {f(r.get('disc_n_vertices'), 0)}"
+             f" · valid fraction: {f(r.get('disc_valid_fraction'))}",
+             f"local thickness: {f(r.get('local_thickness_mm'))} mm",
+             f"missingness: {r.get('missingness_label') or 'none'} {('(' + str(r.get('missingness_reason')) + ')') if r.get('missingness_reason') else ''}",
+             f"QC: {r.get('qc_status')} {r.get('qc_flags') or ''} {r.get('geometry_flags') or ''}"]
+    return "<br>".join(str(x) for x in lines)
+
+
+CAMERAS = {
+    "left": dict(eye=dict(x=-1.35, y=0, z=0.08), up=dict(x=0, y=0, z=1)),
+    "right": dict(eye=dict(x=1.35, y=0, z=0.08), up=dict(x=0, y=0, z=1)),
+    "top": dict(eye=dict(x=0, y=0, z=1.5), up=dict(x=0, y=1, z=0)),
+    "front": dict(eye=dict(x=0, y=1.5, z=0.08), up=dict(x=0, y=0, z=1)),
+    "back": dict(eye=dict(x=0, y=-1.5, z=0.08), up=dict(x=0, y=0, z=1)),
+    "bottom": dict(eye=dict(x=0, y=0, z=-1.5), up=dict(x=0, y=1, z=0)),
+}
+
+
+def render_plotly(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.ndarray]] | None = None,
+                  opacity: float = 0.12, contact_size: float = 6.0, show_hemis: tuple[str, ...] = ("lh", "rh"),
+                  show_contact_labels: bool = False, show_shaft_labels: bool = True, camera: str = "left",
+                  mode: str | None = None) -> go.Figure:
+    """Interactive 3D figure. Each trace carries ``meta`` so the validator can read it back."""
+    mode = mode or spec.mode
+    fig = go.Figure()
+    for h, (V, F) in (surfaces or {}).items():
+        if h not in show_hemis:
+            continue
+        fig.add_trace(go.Mesh3d(x=V[:, 0], y=V[:, 1], z=V[:, 2], i=F[:, 0], j=F[:, 1], k=F[:, 2],
+                                color="#c8c8c8", opacity=opacity, hoverinfo="skip", name=f"{h} pial",
+                                lighting=dict(ambient=0.6, diffuse=0.5, specular=0.05), flatshading=False,
+                                meta={"role": "surface", "hemi": h}))
+    for _, s in spec.shafts.iterrows():
+        P = np.asarray(s["points"])
+        fig.add_trace(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines",
+                                   line=dict(color=s["line_color"], width=s["line_width"], dash=s["line_dash"]),
+                                   name=f"shaft {s['shaft_number']} ({s['status']})", hoverinfo="skip",
+                                   showlegend=False,
+                                   meta={"role": "shaft_line", "shaft_id": s["shaft_id"], "status": s["status"],
+                                         "shaft_number": int(s["shaft_number"])}))
+    if show_shaft_labels and len(spec.shafts):
+        L = np.array(spec.shafts["label_pos"].tolist())
+        fig.add_trace(go.Scatter3d(x=L[:, 0], y=L[:, 1], z=L[:, 2], mode="text",
+                                   text=[str(n) for n in spec.shafts["shaft_number"]],
+                                   textfont=dict(size=18, color="#111111"), hoverinfo="skip", showlegend=False,
+                                   meta={"role": "shaft_labels", "shaft_ids": spec.shafts["shaft_id"].tolist()}))
+    c = spec.contacts[spec.contacts["visible"]]
+    cb = spec.colorbar
+    filled, opn = c[c["has_thickness"]], c[~c["has_thickness"]]
+    if len(filled):
+        fig.add_trace(go.Scatter3d(
+            x=filled["x_native"], y=filled["y_native"], z=filled["z_native"],
+            mode="markers+text" if show_contact_labels else "markers",
+            text=filled["contact_id"] if show_contact_labels else None, textposition="top center",
+            marker=dict(size=contact_size, color=filled["thickness_mm"], cmin=cb["vmin"], cmax=cb["vmax"],
+                        colorscale=plotly_colorscale(cb["colormap"]), line=dict(color="#333333", width=1),
+                        colorbar=dict(title=dict(text=cb["title"], side="right"), thickness=14, len=0.6),
+                        symbol="circle", showscale=True),
+            customdata=filled["contact_id"], hovertext=[hover_text(r, spec.subject) for _, r in filled.iterrows()],
+            hoverinfo="text", name="contacts with thickness", showlegend=False,
+            meta={"role": "contacts_filled", "contact_ids": filled["contact_id"].tolist()}))
+    if len(opn):
+        fig.add_trace(go.Scatter3d(
+            x=opn["x_native"], y=opn["y_native"], z=opn["z_native"],
+            mode="markers+text" if show_contact_labels else "markers",
+            text=opn["contact_id"] if show_contact_labels else None,
+            marker=dict(size=contact_size, symbol="circle-open", color="#444444", line=dict(width=2)),
+            customdata=opn["contact_id"], hovertext=[hover_text(r, spec.subject) for _, r in opn.iterrows()],
+            hoverinfo="text", name="no usable thickness", showlegend=False,
+            meta={"role": "contacts_open", "contact_ids": opn["contact_id"].tolist()}))
+    if mode == "diagnostic":
+        flag = c[(c["qc_status"].isin(["warning", "excluded"]))]
+        if len(flag):
+            fig.add_trace(go.Scatter3d(
+                x=flag["x_native"], y=flag["y_native"], z=flag["z_native"], mode="markers+text",
+                text=flag["contact_id"], textposition="bottom center", textfont=dict(size=9, color="#b00020"),
+                marker=dict(size=contact_size * 2.2, symbol="diamond-open", color="#d62728", line=dict(width=2)),
+                hovertext=[hover_text(r, spec.subject) for _, r in flag.iterrows()], hoverinfo="text",
+                name="QC flags / exclusions", showlegend=True,
+                meta={"role": "diagnostic_overlay", "contact_ids": flag["contact_id"].tolist()}))
+    fig.update_layout(
+        title=dict(text=f"{spec.title}<br><sup>{spec.caption}</sup>", x=0.5, font=dict(size=15)),
+        scene=dict(xaxis=dict(visible=False), yaxis=dict(visible=False), zaxis=dict(visible=False),
+                   aspectmode="data", camera=CAMERAS.get(camera, CAMERAS["left"]), bgcolor="white"),
+        paper_bgcolor="white", margin=dict(l=0, r=0, t=80, b=0), height=720,
+        meta={"subject": spec.subject, "mode": mode, "counts": spec.counts, "colorbar": spec.colorbar,
+              "space": spec.space},
+    )
+    return fig
+
+
+def render_static(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.ndarray]] | None, path_base: str,
+                  views: tuple[str, ...] = ("left", "top"), dpi: int = 220) -> list[str]:
+    """Publication export (PNG + SVG per view) with matplotlib; same spec, same conventions."""
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    angles = {"left": (5, 180), "right": (5, 0), "top": (90, -90), "front": (5, 90), "back": (5, -90)}
+    out = []
+    cb = spec.colorbar
+    cm = plt.get_cmap(cb["colormap"])
+    for v in views:
+        fig = plt.figure(figsize=(9, 7.6))
+        ax = fig.add_subplot(111, projection="3d")
+        for h, (V, F) in (surfaces or {}).items():
+            pc = Poly3DCollection(V[F], facecolor=(0.78, 0.78, 0.78, 0.06), edgecolor="none")
+            ax.add_collection3d(pc)
+        for _, s in spec.shafts.iterrows():
+            P = np.asarray(s["points"])
+            ax.plot(P[:, 0], P[:, 1], P[:, 2], color=s["line_color"],
+                    linestyle="-" if s["line_dash"] == "solid" else "--", linewidth=1.6 if s["status"] == "localized" else 2.2)
+            lp = s["label_pos"]
+            ax.text(lp[0], lp[1], lp[2], str(s["shaft_number"]), fontsize=13, fontweight="bold", color="#111111")
+        c = spec.contacts[spec.contacts["visible"]]
+        f_, o_ = c[c["has_thickness"]], c[~c["has_thickness"]]
+        sc = ax.scatter(f_["x_native"], f_["y_native"], f_["z_native"], c=f_["thickness_mm"], cmap=cm,
+                        vmin=cb["vmin"], vmax=cb["vmax"], s=28, edgecolors="#333333", linewidths=0.4, depthshade=False)
+        ax.scatter(o_["x_native"], o_["y_native"], o_["z_native"], facecolors="none", edgecolors="#333333", s=28,
+                   linewidths=0.9, depthshade=False)
+        allP = np.vstack([V for V, _ in (surfaces or {}).values()] + [c[list(XYZ)].to_numpy(float)])
+        mid, rng = allP.mean(0), (allP.max(0) - allP.min(0)).max() / 2
+        ax.set_xlim(mid[0] - rng, mid[0] + rng)
+        ax.set_ylim(mid[1] - rng, mid[1] + rng)
+        ax.set_zlim(mid[2] - rng, mid[2] + rng)
+        ax.set_box_aspect((1, 1, 1), zoom=1.45)
+        ax.view_init(*angles[v])
+        ax.set_axis_off()
+        cbar = fig.colorbar(sc, ax=ax, shrink=0.6, pad=0.02)
+        cbar.set_label(cb["title"] + ";  open circle = no usable thickness")
+        fig.suptitle(spec.title, fontsize=11)
+        fig.text(0.5, 0.02, spec.caption, ha="center", fontsize=7.5, wrap=True)
+        for ext in ("png", "svg"):
+            p = f"{path_base}_{v}.{ext}"
+            fig.savefig(p, dpi=dpi if ext == "png" else None, bbox_inches="tight", facecolor="white")
+            out.append(p)
+        plt.close(fig)
+    return out

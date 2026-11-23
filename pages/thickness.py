@@ -1,0 +1,127 @@
+"""Page 2: Cortical thickness: native regional statistics, vertex-level maps, asymmetry, exports."""
+
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+from neuromorph_qc import exports, thickness, ui
+from neuromorph_qc.config import output_dir
+from neuromorph_qc.figure_qc.visualization import decimate_cluster_values
+
+st.title("Cortical Thickness")
+cfg = ui.cfg()
+rec = ui.current_record()
+if rec is None:
+    st.stop()
+st.caption(f"{rec.subject} · reconstruction {rec.recon_status} (FreeSurfer {rec.recon_fs_version}) · {rec.recon_dir}")
+if not ui.need(rec.recon_status != "Missing", "No FreeSurfer reconstruction for this subject. Required: "
+               "surf/?h.thickness, surf/?h.white, surf/?h.pial, label/?h.aparc.annot, stats/?h.aparc.stats."):
+    st.stop()
+for w in rec.recon_warnings:
+    st.warning(w)
+
+out = output_dir(cfg, rec.subject, "thickness", create=False)
+reg_p = out / "regional_thickness.csv"
+c1, c2 = st.columns([1, 3])
+if c1.button("Extract / re-extract thickness", type="primary" if not reg_p.exists() else "secondary"):
+    with st.spinner("Reading FreeSurfer outputs…"):
+        res = exports.run_thickness(cfg, rec.subject, rec.recon_dir)
+    for e in res["errors"]:
+        st.error(e)
+    ui.refresh_registry()
+if not reg_p.exists():
+    st.info("Thickness has not been extracted for this subject yet.")
+    st.stop()
+c2.caption(f"Extracted {pd.Timestamp(reg_p.stat().st_mtime, unit='s').strftime('%Y-%m-%d %H:%M')} · "
+           "native values = FreeSurfer aparc.stats; computed_* = independent vertex-map summaries.")
+
+reg = pd.read_csv(reg_p)
+asym = pd.read_csv(out / "hemispheric_asymmetry.csv")
+summ = pd.read_csv(out / "patient_thickness_summary.csv")
+tabs = st.tabs(["Regional", "Left vs right", "Distributions", "Surface map", "Summary & exports"])
+
+with tabs[0]:
+    nat = reg[reg.measurement_source == "freesurfer_native"]
+    if not ui.need(len(nat) > 0, "Native aparc.stats not available for this subject."):
+        st.stop()
+    hemi = st.radio("Hemisphere", ["lh", "rh"], horizontal=True, key="thk_hemi")
+    d = nat[nat.hemisphere == hemi].sort_values("mean_thickness_mm")
+    fig = px.bar(d, x="mean_thickness_mm", y="region", orientation="h", error_x="thickness_sd_mm",
+                 labels={"mean_thickness_mm": "ThickAvg (mm, FreeSurfer native)", "region": ""}, height=760)
+    fig.update_traces(marker_color="#4C78A8")
+    st.plotly_chart(fig, width="stretch")
+    st.markdown("**Native vs independently computed** (uniform vertex mean over valid vertices of the label)")
+    ui.df(d[["region", "mean_thickness_mm", "thickness_sd_mm", "surface_area_mm2", "vertex_count",
+             "computed_mean_uniform_mm", "computed_mean_area_weighted_mm", "computed_vertex_count",
+             "computed_minus_native_mm", "processing_status", "source_file"]].round(4))
+
+with tabs[1]:
+    a = asym.dropna(subset=["laterality_index"]).sort_values("laterality_index")
+    st.caption("LI = (Left − Right) / (Left + Right); positive = left thicker. Values: FreeSurfer native ThickAvg.")
+    fig = go.Figure()
+    fig.add_bar(y=a.region, x=a.left_thickness_mm, name="Left", orientation="h", marker_color="#4C78A8")
+    fig.add_bar(y=a.region, x=a.right_thickness_mm, name="Right", orientation="h", marker_color="#F58518")
+    fig.update_layout(barmode="group", height=900, xaxis_title="ThickAvg (mm)")
+    l, r = st.columns(2)
+    l.plotly_chart(fig, width="stretch")
+    fig2 = px.bar(a, x="laterality_index", y="region", orientation="h", height=900,
+                  labels={"laterality_index": "Laterality index (L−R)/(L+R)", "region": ""})
+    fig2.update_traces(marker_color=np.where(a.laterality_index > 0, "#4C78A8", "#F58518"))
+    r.plotly_chart(fig2, width="stretch")
+    ui.df(asym.round(4))
+
+with tabs[2]:
+    z = np.load(out / "vertex_thickness.npz") if (out / "vertex_thickness.npz").exists() else None
+    if ui.need(z is not None, "Vertex-level data unavailable (surfaces or thickness could not be read)."):
+        rows = []
+        for h in ("lh", "rh"):
+            if f"{h}_thickness_mm" in z:
+                t, v = z[f"{h}_thickness_mm"], z[f"{h}_validity_code"]
+                rows.append(pd.DataFrame({"hemisphere": h, "thickness_mm": t[v == 0]}))
+                st.caption(f"{h}: {int((v == 0).sum())} valid of {len(v)} vertices; invalid by code: "
+                           f"{ {int(k): int((v == k).sum()) for k in np.unique(v) if k} } "
+                           f"({', '.join(z['validity_code_meaning'])})")
+        vd = pd.concat(rows)
+        st.plotly_chart(px.histogram(vd, x="thickness_mm", color="hemisphere", nbins=120, barmode="overlay",
+                                     opacity=0.6, labels={"thickness_mm": "vertex thickness (mm), valid vertices"}),
+                        width="stretch")
+        st.plotly_chart(px.box(reg[reg.measurement_source == "freesurfer_native"], x="hemisphere",
+                               y="mean_thickness_mm", points="all", hover_data=["region"],
+                               labels={"mean_thickness_mm": "regional ThickAvg (mm)"}), width="stretch")
+
+with tabs[3]:
+    sc = st.columns(4)
+    h = sc[0].radio("Hemisphere", ["lh", "rh"], horizontal=True, key="map_h")
+    surf = sc[1].selectbox("Surface", ["pial", "white", "inflated"], key="map_s")
+    cell = sc[2].slider("Display resolution (mm)", 1.0, 4.0, 2.0, 0.5,
+                        help="Display-only vertex clustering; measurements always use full-resolution data.")
+    rng = sc[3].slider("Colour range (mm)", 0.5, 5.0, (1.5, 3.5), 0.1)
+    try:
+        hd = thickness.load_hemisphere(rec.recon_dir, h, cfg, with_inflated=(surf == "inflated"))
+        V = {"pial": hd.pial.vertices, "white": hd.white.vertices,
+             "inflated": hd.inflated.vertices if hd.inflated is not None else None}[surf]
+        if V is None:
+            st.info("Inflated surface not available.")
+        else:
+            Vc, Fc, vals = decimate_cluster_values(V, hd.white.faces, hd.thickness, hd.valid, cell)
+            fig = go.Figure(go.Mesh3d(x=Vc[:, 0], y=Vc[:, 1], z=Vc[:, 2], i=Fc[:, 0], j=Fc[:, 1], k=Fc[:, 2],
+                                      intensity=np.nan_to_num(vals, nan=rng[0] - 1), cmin=rng[0], cmax=rng[1],
+                                      colorscale="Viridis", colorbar=dict(title="thickness (mm)"),
+                                      hovertemplate="%{intensity:.2f} mm<extra></extra>"))
+            eye = dict(x=-2 if h == "lh" else 2, y=0, z=0.2)
+            fig.update_layout(scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
+                                         zaxis_visible=False, camera=dict(eye=eye)), height=650,
+                              margin=dict(l=0, r=0, t=10, b=0))
+            st.plotly_chart(fig, width="stretch")
+            st.caption("Medial-wall / invalid clusters are drawn below the colour range (dark). Real measured values only.")
+    except thickness.ReconstructionError as e:
+        st.error(str(e))
+
+with tabs[4]:
+    ui.df(summ.round(4))
+    for name in ("regional_thickness.csv", "hemispheric_asymmetry.csv", "patient_thickness_summary.csv",
+                 "vertex_thickness.npz", "vertex_consistency_checks.csv"):
+        ui.download_file(out / name)
+        ui.download_file(out / (name + ".provenance.json"), f"provenance: {name}")

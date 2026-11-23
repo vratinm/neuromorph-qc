@@ -1,0 +1,82 @@
+# NeuroMorph QC default configuration (safe to commit: no paths to patient data, no subject codes).
+# Site-specific settings go in config.local.yaml (git-ignored), which is deep-merged over this file.
+# Select another file with the NEUROMORPH_CONFIG environment variable.
+
+project:
+  output_dir: outputs            # relative to the project root unless absolute
+  review_state_dir: review_state # manual QC decisions (CSV, append-only)
+
+freesurfer:
+  home: null                     # e.g. /Applications/freesurfer/8.2.0 ; used for mri_info cross-checks, LUT, freeview
+  subjects_dirs: []              # list of {path, layout}; layout "{subject}" = standard SUBJECTS_DIR
+  exclude_subjects: [fsaverage, fsaverage3, fsaverage4, fsaverage5, fsaverage6, fsaverage_sym, bert, cvs_avg35, cvs_avg35_inMNI152]
+  hash_files: true               # SHA-256 of key inputs for provenance (cached by size+mtime)
+
+bids:
+  root: null                     # optional BIDS dataset root (sub-*/ses-*/anat, ieeg)
+
+thickness:
+  atlas: aparc                   # Desikan–Killiany
+  # Vertex validity: FreeSurfer caps thickness at 5 mm by default (mris_make_surfaces -max 5).
+  valid_range_mm: [0.0, 5.0]     # exclusive lower bound (0 = medial wall / unassigned), inclusive upper
+  invalid_labels: [unknown, corpuscallosum]
+
+qc:
+  # Warnings never equal a failed reconstruction; errors mean a definite defect in the files.
+  vertex_thickness_plausible_mm: [0.5, 4.95]   # fraction outside (among labelled cortex) triggers warning
+  max_frac_implausible_vertices: 0.02
+  regional_thickavg_plausible_mm: [1.2, 4.2]
+  hemisphere_mean_thickness_mm: [1.8, 3.2]
+  max_frac_zero_thickness_in_cortex: 0.005
+  euler_number_warn_below: -100                # orig.nofix Euler number (2 = perfect sphere); very negative = many defects
+  expected_dk_regions_per_hemi: 34
+  screenshot_slices: [0.35, 0.5, 0.65]         # fractional positions along each axis
+  display_convention: neurological             # neurological (R on right) | radiological
+
+electrodes:
+  sources: []                    # list of {format, path} with {subject} placeholder
+  shaft_regex: '^([A-Za-z]+?)[\-_ ]?(\d+)$'   # label -> (shaft, contact number) when no shaft column exists
+  landmark_tolerance_mm: 0.05    # max disagreement between independently stored coordinate columns
+  inverse_tolerance_mm: 1.0e-6
+
+mapping:
+  surface_for_anchor: midthickness   # midthickness | pial | white
+  max_dist_mid_mm: 4.0               # contacts farther than this from midthickness get no thickness
+  max_white_dist_for_wm_mm: 2.0      # white-matter contacts must be within this of the white surface
+  excluded_tissue: [subcortical, ventricle_csf]
+  exclude_hippocampus_amygdala: true
+
+geodesic:
+  radius_mm: 5.0
+  # Dijkstra on mesh edges overestimates true surface geodesics. Edge lengths are divided by this factor.
+  # 1.06 matches the existing MATLAB pipeline; re-measure with `neuromorph-qc validate-geodesic`.
+  edge_scale: 1.06
+  summary: uniform_mean          # uniform_mean | area_weighted_mean | median
+  traverse_invalid_vertices: true  # paths may cross medial-wall vertices; their values are never used
+  restrict_to_anchor_label: false
+  min_valid_vertices: 10
+  min_valid_fraction: 0.5
+
+geometry:
+  duplicate_tol_mm: 0.5
+  spacing_plausible_mm: [1.5, 12.0]
+  spacing_rel_tol: 0.25          # |spacing - shaft median| / median above this → warning
+  max_residual_mm: 2.0           # perpendicular distance from fitted axis
+  max_bend_deg: 25.0
+  provisional_match_mm: 3.0      # provisional trajectory considered superseded if localized contacts lie this close
+
+figure:
+  colormap: viridis
+  thickness_range_mm: [1.9, 3.6]
+  localized_line: {color: '#404040', dash: solid, width: 4}
+  provisional_line: {color: '#EB6834', dash: dash, width: 5}
+  number_shafts_by: anterior_to_posterior
+
+ct:
+  metal_threshold: 2500          # CT intensity (HU) treated as metal; bone is typically < 2000 HU
+  neighborhood_mm: 1.5
+
+longitudinal:
+  min_interval_days: 30
+
+subjects: {}                     # per-subject overrides, e.g. expected inventories (put in config.local.yaml)

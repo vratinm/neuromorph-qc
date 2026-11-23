@@ -1,0 +1,278 @@
+"""SYNTHETIC FreeSurfer-like subjects for tests and demonstrations.
+
+Everything written here is artificial and labelled as such (subject IDs start with ``SYNTH``, build stamp
+``freesurfer-SYNTHETIC-…``, a ``SYNTHETIC_DATA.txt`` marker in the subject directory). These data never
+describe a person and must never be mixed with real-patient outputs.
+
+Geometry: each hemisphere is an icosphere "white" surface; the "pial" surface is the white surface pushed
+outward along the radial normal by a known thickness field, so thickness, areas and geodesic distances are
+known analytically.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import nibabel as nib
+import numpy as np
+
+SYNTH_MARKER = "SYNTHETIC_DATA.txt"
+REGIONS = ["unknown", "superiorfrontal", "precentral", "postcentral", "superiorparietal",
+           "lateraloccipital", "superiortemporal", "middletemporal", "insula"]
+
+
+def icosphere(level: int = 4) -> tuple[np.ndarray, np.ndarray]:
+    """Unit icosphere (vertices on the unit sphere, outward-oriented faces)."""
+    t = (1 + 5 ** 0.5) / 2
+    v = np.array([[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+                  [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], dtype=float)
+    f = np.array([[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2],
+                  [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5],
+                  [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], dtype=np.int64)
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+    for _ in range(level):
+        verts = list(v)
+        cache: dict[tuple[int, int], int] = {}
+
+        def mid(a: int, b: int) -> int:
+            key = (min(a, b), max(a, b))
+            if key not in cache:
+                m = (verts[a] + verts[b]) / 2
+                verts.append(m / np.linalg.norm(m))
+                cache[key] = len(verts) - 1
+            return cache[key]
+
+        nf = []
+        for a, b, c in f:
+            ab, bc, ca = mid(a, b), mid(b, c), mid(c, a)
+            nf += [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]
+        v, f = np.array(verts), np.array(nf, dtype=np.int64)
+    return v, f
+
+
+def flat_mesh(n: int = 41, spacing: float = 1.0, jitter: float = 0.0, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Planar triangulated grid in z=0 (true geodesic = in-plane Euclidean distance)."""
+    rng = np.random.default_rng(seed)
+    xs = (np.arange(n) - (n - 1) / 2) * spacing
+    X, Y = np.meshgrid(xs, xs, indexing="ij")
+    P = np.c_[X.ravel(), Y.ravel(), np.zeros(n * n)]
+    if jitter:
+        interior = (np.abs(P[:, 0]) < xs.max()) & (np.abs(P[:, 1]) < xs.max())
+        P[interior, :2] += rng.uniform(-jitter, jitter, size=(interior.sum(), 2)) * spacing
+    idx = np.arange(n * n).reshape(n, n)
+    F = []
+    for i in range(n - 1):
+        for j in range(n - 1):
+            a, b, c, d = idx[i, j], idx[i + 1, j], idx[i + 1, j + 1], idx[i, j + 1]
+            if (i + j) % 2 == 0:
+                F += [[a, b, c], [a, c, d]]
+            else:
+                F += [[a, b, d], [b, c, d]]
+    return P, np.array(F, dtype=np.int64)
+
+
+def thickness_field(unit: np.ndarray) -> np.ndarray:
+    """Known smooth thickness (mm) on the unit sphere: 2.5 + 0.6·z + 0.3·sin(3·atan2(y, x))."""
+    return 2.5 + 0.6 * unit[:, 2] + 0.3 * np.sin(3 * np.arctan2(unit[:, 1], unit[:, 0]))
+
+
+def _labels(unit: np.ndarray, hemi: str) -> np.ndarray:
+    """Medial cap (toward the midline) = 'unknown'; the rest split into 8 longitude sectors."""
+    medial = unit[:, 0] > 0.85 if hemi == "lh" else unit[:, 0] < -0.85
+    ang = np.arctan2(unit[:, 2], unit[:, 1])
+    sector = ((ang + np.pi) / (2 * np.pi) * 8).astype(int).clip(0, 7) + 1
+    lab = sector.astype(np.int64)
+    lab[medial] = 0
+    return lab
+
+
+def _ctab(n: int) -> np.ndarray:
+    rng = np.random.default_rng(7)
+    rgb = rng.integers(20, 235, size=(n, 3))
+    ct = np.c_[rgb, np.zeros(n, int), rgb[:, 0] + rgb[:, 1] * 256 + rgb[:, 2] * 65536]
+    return ct.astype(np.int64)
+
+
+# Conformed-like geometry (LIA orientation as FreeSurfer's orig.mgz), with a non-zero c_ras so that
+# scanner RAS and surface RAS differ, exactly the trap the coordinate code must handle.
+SHAPE = (96, 96, 96)
+VOXEL_MM = 2.0
+C_RAS = np.array([4.0, -18.0, 11.0])
+
+
+def conformed_affines() -> tuple[np.ndarray, np.ndarray]:
+    """(scanner vox2ras, tkr vox2ras) for the synthetic LIA grid."""
+    R = np.array([[-1, 0, 0], [0, 0, 1], [0, -1, 0]], dtype=float) * VOXEL_MM   # columns: i→-x, j→-z, k→+y
+    centre = np.array(SHAPE, dtype=float) / 2
+    tkr = np.eye(4)
+    tkr[:3, :3] = R
+    tkr[:3, 3] = -R @ centre
+    scanner = tkr.copy()
+    scanner[:3, 3] += C_RAS
+    return scanner, tkr
+
+
+def hemisphere_geometry(hemi: str, level: int = 4, radius: float = 28.0) -> dict[str, np.ndarray]:
+    unit, faces = icosphere(level)
+    centre = np.array([-32.0 if hemi == "lh" else 32.0, -5.0, 8.0])
+    th = thickness_field(unit)
+    lab = _labels(unit, hemi)
+    th = np.where(lab == 0, 0.0, th)            # FreeSurfer writes 0 thickness on the medial wall
+    white = centre + radius * unit
+    pial = centre + (radius + th)[:, None] * unit
+    return {"unit": unit, "faces": faces, "centre": centre, "radius": np.array(radius), "thickness": th,
+            "labels": lab, "white": white, "pial": pial}
+
+
+def write_subject(subjects_dir: str | Path, subject: str = "SYNTH01", level: int = 4,
+                  stats_offset: float = 0.0, finished: bool = True) -> Path:
+    """Write a synthetic FreeSurfer subject. ``stats_offset`` shifts the native ThickAvg (longitudinal demos)."""
+    if not subject.startswith("SYNTH"):
+        raise ValueError("synthetic subject IDs must start with 'SYNTH'")
+    sd = Path(subjects_dir) / subject
+    for d in ("surf", "label", "stats", "mri", "scripts"):
+        (sd / d).mkdir(parents=True, exist_ok=True)
+    (sd / SYNTH_MARKER).write_text("Synthetic test data generated by neuromorph_qc.synthetic. Not a person.\n")
+    scanner, tkr = conformed_affines()
+    vol_info = {"head": np.array([2, 0, 20], dtype=np.int32), "valid": "1  # volume info valid",
+                "filename": "orig.mgz", "volume": np.array(SHAPE), "voxelsize": np.array([VOXEL_MM] * 3),
+                "xras": np.array([-1.0, 0, 0]), "yras": np.array([0, 0, -1.0]), "zras": np.array([0, 1.0, 0]),
+                "cras": C_RAS}
+    geo = {}
+    for h in ("lh", "rh"):
+        g = hemisphere_geometry(h, level)
+        geo[h] = g
+        nib.freesurfer.write_geometry(str(sd / "surf" / f"{h}.white"), g["white"], g["faces"], volume_info=vol_info)
+        nib.freesurfer.write_geometry(str(sd / "surf" / f"{h}.pial"), g["pial"], g["faces"], volume_info=vol_info)
+        infl = g["centre"] + 1.15 * (g["white"] - g["centre"])
+        nib.freesurfer.write_geometry(str(sd / "surf" / f"{h}.inflated"), infl, g["faces"], volume_info=vol_info)
+        nib.freesurfer.write_morph_data(str(sd / "surf" / f"{h}.thickness"), g["thickness"].astype(np.float32))
+        area = vertex_areas(g["white"], g["faces"])
+        nib.freesurfer.write_morph_data(str(sd / "surf" / f"{h}.area"), area.astype(np.float32))
+        nib.freesurfer.write_annot(str(sd / "label" / f"{h}.aparc.annot"), g["labels"], _ctab(len(REGIONS)),
+                                   REGIONS, fill_ctab=True)
+        _write_stats(sd / "stats" / f"{h}.aparc.stats", subject, h, g, area, stats_offset)
+    _write_volumes(sd, geo, scanner)
+    (sd / "scripts" / "build-stamp.txt").write_text("freesurfer-SYNTHETIC-7.3.2-00000000-test\n")
+    log = sd / "scripts" / "recon-all.log"
+    log.write_text("SYNTHETIC\norig.nofix lheno =  -12, rheno = -8\n7 defects found, arbitrating\n"
+                   "5 defects found, arbitrating\n#@#%# recon-all-run-time-hours 0.000\n")
+    status = "#@# MotionCor SYNTHETIC\n" + (f"recon-all -s {subject} finished without error at SYNTHETIC\n"
+                                            if finished else "")
+    (sd / "scripts" / "recon-all-status.log").write_text(status)
+    return sd
+
+
+def vertex_areas(v: np.ndarray, f: np.ndarray) -> np.ndarray:
+    """One third of the area of each incident triangle (FreeSurfer's ?h.area convention)."""
+    tri = 0.5 * np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
+    a = np.zeros(len(v))
+    for k in range(3):
+        np.add.at(a, f[:, k], tri / 3)
+    return a
+
+
+def _write_stats(path: Path, subject: str, hemi: str, g: dict, area: np.ndarray, offset: float) -> None:
+    lines = ["# Table of FreeSurfer cortical parcellation anatomical statistics ", "# SYNTHETIC",
+             "# generating_program neuromorph_qc.synthetic", "# cvs_version SYNTHETIC-7.3.2",
+             f"# subjectname {subject}", f"# hemi {hemi}", "# user should-not-be-exported",
+             "# hostname should-not-be-exported"]
+    cortex = g["labels"] > 0
+    t = g["thickness"]
+    # FreeSurfer's ThickAvg/MeanThickness are uniform vertex means within the cortex label
+    mean_all = float(t[cortex].mean()) + offset
+    lines += [f"# Measure Cortex, NumVert, Number of Vertices, {int(cortex.sum())}, unitless",
+              f"# Measure Cortex, WhiteSurfArea, White Surface Total Area, {area[cortex].sum():.0f}, mm^2",
+              f"# Measure Cortex, MeanThickness, Mean Thickness, {mean_all:.5f}, mm",
+              "# ColHeaders StructName NumVert SurfArea GrayVol ThickAvg ThickStd MeanCurv GausCurv FoldInd CurvInd"]
+    for k, name in enumerate(REGIONS):
+        if k == 0:
+            continue
+        m = g["labels"] == k
+        if not m.any():
+            continue
+        ta = float(t[m].mean()) + offset
+        lines.append(f"{name:<40} {int(m.sum()):6d} {area[m].sum():6.0f} {area[m].sum() * ta:6.0f} "
+                     f"{ta:6.3f} {t[m].std():5.3f} 0.100 0.020 5 1.0")
+    path.write_text("\n".join(lines) + "\n")
+
+
+def _write_volumes(sd: Path, geo: dict, scanner: np.ndarray) -> None:
+    _, tkr = conformed_affines()
+    ijk = np.indices(SHAPE).reshape(3, -1).T
+    xyz = (tkr @ np.c_[ijk, np.ones(len(ijk))].T).T[:, :3]
+    ribbon = np.zeros(len(ijk), np.int16)
+    aseg = np.zeros(len(ijk), np.int16)
+    for h, (wm, gm, ctx) in {"lh": (2, 3, 3), "rh": (41, 42, 42)}.items():
+        g = geo[h]
+        rel = xyz - g["centre"]
+        r = np.linalg.norm(rel, axis=1)
+        u = rel / np.maximum(r[:, None], 1e-9)
+        tloc = thickness_field(u)
+        inside_w = r <= g["radius"]
+        inside_p = r <= g["radius"] + tloc
+        ribbon[inside_p & ~inside_w] = gm
+        ribbon[inside_w] = wm
+        aseg[inside_p & ~inside_w] = ctx
+        aseg[inside_w] = wm
+        deep = r <= 0.35 * g["radius"]                   # a "subcortical" core (thalamus label)
+        aseg[deep] = 10 if h == "lh" else 49
+        ribbon[deep] = 0
+    brain = np.where(aseg > 0, 80, 0).astype(np.uint8)
+    brain[ribbon == 2] = brain[ribbon == 41] = 0
+    brain = np.where(np.isin(ribbon, [2, 41]), 110, brain).astype(np.uint8)
+    for name, arr, dt in (("ribbon", ribbon, np.int32), ("aseg", aseg, np.int32), ("brain", brain, np.uint8),
+                          ("orig", brain, np.uint8), ("T1", brain, np.uint8)):
+        img = nib.MGHImage(arr.reshape(SHAPE).astype(dt), scanner)
+        nib.save(img, str(sd / "mri" / f"{name}.mgz"))
+
+
+def write_rave_electrodes(path: str | Path, subject: str = "SYNTH01") -> Path:
+    """RAVE/YAEL-style electrodes.csv for the synthetic subject: two shafts entering lh cortex.
+
+    Shaft "A": 8 contacts, 3.5 mm spacing, radial from outside the pial surface into white matter.
+    Shaft "B": 6 contacts passing through the deep "subcortical" core (never cortical).
+    Coord_* = surface RAS (tkrRAS); T1R/A/S = scanner RAS (= tkr + c_ras), as RAVE writes them.
+    """
+    import pandas as pd
+
+    g = hemisphere_geometry("lh")
+    u = np.array([-0.6, 0.3, 0.74])
+    u /= np.linalg.norm(u)
+    start = g["centre"] + (g["radius"] + 6.0) * u          # outside the pial surface
+    A = start - np.outer(np.arange(8) * 3.5, u)
+    v = np.array([-1.0, 0.0, 0.0])
+    B = g["centre"] + np.outer(np.linspace(-20, -2.5, 6), -v)
+    rows = []
+    for shaft, P in (("A", A), ("B", B)):
+        for i, p in enumerate(P, start=1):
+            s = p + C_RAS
+            rows.append({"Electrode": len(rows) + 1, "Coord_x": p[0], "Coord_y": p[1], "Coord_z": p[2],
+                         "Label": f"{shaft}{i}", "LabelPrefix": shaft, "ContactOrder": i, "Hemisphere": "left",
+                         "T1R": s[0], "T1A": s[1], "T1S": s[2], "SubjectCode": subject})
+    df = pd.DataFrame(rows)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(path, index=False)
+    return path
+
+
+def write_longitudinal_demo(subjects_dir: str | Path, subject: str = "SYNTHL", level: int = 3,
+                            dates: tuple[str, ...] = ("2020-01-15", "2021-07-15"),
+                            offsets: tuple[float, ...] = (0.0, -0.045)) -> dict:
+    """SYNTHETIC longitudinal dataset in FreeSurfer's naming: <tp>, <base>, <tp>.long.<base>.
+
+    Returns the per-subject config block (timepoints, base) to merge into ``cfg['subjects']``.
+    """
+    sd = Path(subjects_dir)
+    base = f"{subject}_base"
+    tps = [f"{subject}_tp{i + 1}" for i in range(len(dates))]
+    for tp, off in zip(tps, offsets):
+        write_subject(sd, tp, level=level, stats_offset=off)
+        long_name = f"{tp}.long.{base}"
+        write_subject(sd, "SYNTH_tmp", level=level, stats_offset=off)
+        (sd / "SYNTH_tmp").rename(sd / long_name)
+    write_subject(sd, base, level=level)
+    (sd / base / "base-tps").write_text("\n".join(tps) + "\n")
+    return {"timepoints": [{"id": tp, "acquisition_date": d} for tp, d in zip(tps, dates)],
+            "longitudinal_base": base, "longitudinal_subjects_dir": str(sd)}

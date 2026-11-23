@@ -1,0 +1,66 @@
+# ---- Clinical / patient data: NEVER commit ----
+# Imaging
+*.nii
+*.nii.gz
+*.mgz
+*.mgh
+*.dcm
+*.DCM
+*.IMA
+*.img
+*.hdr
+*.nrrd
+*.gii
+dicom*/
+DICOM*/
+# FreeSurfer surface/morph/label files (no extension or FS-specific)
+lh.*
+rh.*
+*.annot
+*.label
+*.stats
+*.lta
+*.xfm
+*.m3z
+# Electrophysiology
+*.edf
+*.EDF
+*.bdf
+*.fif
+# Electrode tables and implant sheets (may contain patient data)
+*.csv
+*.tsv
+*.mat
+*.npy
+*.npz
+*.parquet
+!demo_data/**/README*
+# Reports, screenshots, figures, decks
+outputs/*
+!outputs/.gitkeep
+qc_screenshots/
+*.png
+*.svg
+*.pdf
+*.html
+*.pptx
+*.docx
+*.xlsx
+# Site-specific configuration (contains local paths and subject codes)
+config.local.yaml
+# Review state
+review_state/
+# Tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.streamlit/secrets.toml
+*.log
+# Generated synthetic demo dataset (rebuild with `neuromorph-qc make-demo`)
+demo_data/*
+!demo_data/.gitkeep
+# Local tool settings
+.claude/
+*.egg-info/
