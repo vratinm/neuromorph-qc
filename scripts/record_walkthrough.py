@@ -90,8 +90,12 @@ def scroll(page: Page, dy: int, steps: int = 6, pause: float = 0.12) -> None:
 
 
 def visible_plots(page: Page) -> list:
-    loc = page.locator(".js-plotly-plot")
-    return [loc.nth(i) for i in range(loc.count()) if loc.nth(i).is_visible()]
+    """Visible Plotly charts, including the 3D viewer, which renders inside its own iframe."""
+    out = []
+    for sel in (".js-plotly-plot", "iframe"):
+        loc = page.locator(sel)
+        out += [loc.nth(i) for i in range(loc.count()) if loc.nth(i).is_visible()]
+    return out
 
 
 def wait_plot(page: Page, timeout: float = 180) -> None:

@@ -60,19 +60,21 @@ tabs = st.tabs(["3D reconstruction", "Inventory", "Geometry", "Geodesic sampling
                 "Checklist", "MRI–CT alignment", "Exports"])
 
 with tabs[0]:
-    o = st.columns(6)
-    hemis = o[0].multiselect("Hemispheres", ["lh", "rh"], default=sorted(set(m["hemisphere"].dropna())) or ["lh", "rh"])
-    opacity = o[1].slider("Surface opacity", 0.0, 1.0, 0.12, 0.02)
-    size = o[2].slider("Contact size", 2.0, 14.0, 6.0, 0.5)
-    cam = o[3].selectbox("Camera", list(visualization.CAMERAS))
-    labels = o[4].toggle("Contact labels", value=False)
-    cell = o[5].select_slider("Mesh detail (mm)", [1.5, 2.0, 2.5, 3.0, 4.0], value=2.5)
-    sp = visualization.build_spec(rec.subject, m, cfg, ctx["trajectories"], ctx["match"], mode)
-    fig = visualization.render_plotly(sp, surfaces(rec.recon_dir, cell), opacity, size, tuple(hemis), labels, True,
-                                      cam, mode)
-    st.plotly_chart(fig, width="stretch", config={"toImageButtonOptions": {"format": "png", "scale": 3,
-                                                                           "filename": f"{rec.subject}_electrodes"}})
-    st.caption("Hover a contact for its record. Use the camera icon (top right of the plot) for a screenshot. "
+    o = st.columns([1, 3])
+    cell = o[0].select_slider("Mesh detail (mm)", [1.5, 2.0, 2.5, 3.0, 4.0], value=2.5,
+                              help="Changes the surface geometry, so it re-renders. All other view controls below "
+                                   "act directly in the browser and update live.")
+    o[1].caption("Hemispheres, opacity, contact size, camera and labels update instantly in the viewer (no reload). "
+                 "Drag to rotate, scroll to zoom, right-drag to pan.")
+
+    @st.cache_data(show_spinner="Building 3D viewer…", max_entries=8)
+    def viewer(subject, reference, mode_, cell_, key_):
+        sp = visualization.build_spec(subject, m, cfg, ctx["trajectories"], ctx["match"], mode_)
+        return visualization.live_viewer_html(sp, surfaces(rec.recon_dir, cell_), mode=mode_)
+
+    import streamlit.components.v1 as components
+    components.html(viewer(rec.subject, reference, mode, cell, key), height=800, scrolling=False)
+    st.caption("Hover a contact for its record. Save PNG exports the current view at 3x resolution. "
                "Solid grey = localized shaft; orange dashed = provisional CT-detected trajectory (not localized); "
                "open circle = no usable thickness.")
     cid = st.selectbox("Contact details", [""] + m["contact_id"].tolist())

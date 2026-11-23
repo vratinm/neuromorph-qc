@@ -324,3 +324,82 @@ def render_static(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.nda
             out.append(p)
         plt.close(fig)
     return out
+
+
+VIEWER_TEMPLATE = """<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font:14px -apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff}
+#ctl{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;padding:6px 2px 10px}
+#ctl label{display:flex;flex-direction:column;gap:4px}
+#ctl .row{flex-direction:row;align-items:center;gap:6px}
+#ctl output{font-variant-numeric:tabular-nums;color:#555;margin-left:4px}
+#ctl input[type=range]{width:150px}
+#ctl select,#ctl button{font:inherit;padding:3px 8px}
+</style></head><body>
+<div id="ctl">
+  <div><div>Hemispheres</div><div style="display:flex;gap:10px;margin-top:4px">__HEMIS__</div></div>
+  <label>Surface opacity <span><input id="op" type="range" min="0" max="1" step="0.01" value="__OP__"><output id="opv">__OP__</output></span></label>
+  <label>Contact size <span><input id="cs" type="range" min="1" max="16" step="0.5" value="__CS__"><output id="csv">__CS__</output></span></label>
+  <label>Camera <select id="cam">__CAMS__</select></label>
+  <label class="row"><input id="lab" type="checkbox"> Contact labels</label>
+  <button id="png">Save PNG</button>
+</div>
+<div id="plot" style="height:__H__px"></div>
+<script>__PLOTLYJS__</script>
+<script>
+const fig = __FIG__;
+const cams = __CAMJSON__;
+const gd = document.getElementById('plot');
+Plotly.newPlot(gd, fig.data, fig.layout, {responsive:true, displaylogo:false,
+  toImageButtonOptions:{format:'png', scale:3, filename:'__NAME__'}});
+const idx = role => gd.data.map((t,i)=>[t,i]).filter(([t])=>t.meta && t.meta.role===role).map(([,i])=>i);
+const surf = gd.data.map((t,i)=>[t,i]).filter(([t])=>t.meta && t.meta.role==='surface');
+const pts = [...idx('contacts_filled'), ...idx('contacts_open')], diag = idx('diagnostic_overlay');
+const pending = {};   // one slot per control: at most one restyle per control per animation frame
+function later(key, fn){
+  const first = !(key in pending); pending[key] = fn;
+  if (first) requestAnimationFrame(()=>{ const f = pending[key]; delete pending[key]; f(); });
+}
+function hemis(){
+  for (const [t,i] of surf){
+    const on = document.getElementById('h_'+t.meta.hemi).checked;
+    Plotly.restyle(gd, {visible:on}, [i]);
+  }
+}
+document.querySelectorAll('.hemi').forEach(el=>el.addEventListener('change', hemis));
+const op = document.getElementById('op'), cs = document.getElementById('cs');
+op.addEventListener('input', ()=>{ document.getElementById('opv').value = op.value;
+  later('op', ()=>Plotly.restyle(gd, {opacity:+op.value}, surf.map(([,i])=>i))); });
+cs.addEventListener('input', ()=>{ document.getElementById('csv').value = cs.value;
+  later('cs', ()=>{ Plotly.restyle(gd, {'marker.size':+cs.value}, pts);
+              if (diag.length) Plotly.restyle(gd, {'marker.size':+cs.value*2.2}, diag); }); });
+document.getElementById('cam').addEventListener('change', e=>Plotly.relayout(gd, {'scene.camera': cams[e.target.value]}));
+document.getElementById('lab').addEventListener('change', e=>Plotly.restyle(gd, {mode: e.target.checked ? 'markers+text' : 'markers'}, pts));
+document.getElementById('png').addEventListener('click', ()=>Plotly.downloadImage(gd, {format:'png', scale:3, filename:'__NAME__'}));
+</script></body></html>"""
+
+
+def live_viewer_html(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.ndarray]] | None,
+                     opacity: float = 0.12, contact_size: float = 6.0, camera: str = "left", mode: str | None = None,
+                     height: int = 720) -> str:
+    """Self-contained HTML viewer whose controls act in the browser (Plotly.restyle/relayout), so sliders update
+    the scene immediately without a server round trip. plotly.js is inlined from the installed package (no CDN)."""
+    import json
+
+    import plotly.offline
+    from plotly.utils import PlotlyJSONEncoder
+
+    fig = render_plotly(spec, surfaces, opacity, contact_size, tuple((surfaces or {}).keys()), True, True, camera, mode)
+    for t in fig.data:
+        if isinstance(t.meta, dict) and t.meta.get("role") in ("contacts_filled", "contacts_open"):
+            t.mode = "markers"                       # labels toggled client-side; text is already attached
+    fig.update_layout(height=height, uirevision="keep")
+    hemi_boxes = "".join(f'<label class="row"><input class="hemi" id="h_{h}" type="checkbox" checked> {h}</label>'
+                         for h in (surfaces or {}))
+    cams = "".join(f'<option value="{k}"{" selected" if k == camera else ""}>{k}</option>' for k in CAMERAS)
+    name = f"{spec.subject}_electrodes"
+    html = VIEWER_TEMPLATE
+    for k, v in {"__HEMIS__": hemi_boxes or "<span>none</span>", "__OP__": f"{opacity:g}", "__CS__": f"{contact_size:g}",
+                 "__CAMS__": cams, "__H__": str(height), "__NAME__": name,
+                 "__CAMJSON__": json.dumps(CAMERAS), "__FIG__": json.dumps(fig.to_plotly_json(), cls=PlotlyJSONEncoder)}.items():
+        html = html.replace(k, v)
+    return html.replace("__PLOTLYJS__", plotly.offline.get_plotlyjs())
