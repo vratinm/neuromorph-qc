@@ -132,15 +132,31 @@ def validate_figure(fig: go.Figure, spec: FigureSpec, mapping: pd.DataFrame, cfg
 
     # --- contacts drawn
     drawn: dict[str, tuple[np.ndarray, str, Any]] = {}
+    count: dict[str, int] = {}
+    invisible: list[str] = []
     for role in ("contacts_filled", "contacts_open"):
         for t in traces.get(role, []):
             ids = [str(x) for x in _arr(t.customdata, object)]
+            mop = t.marker.opacity if t.marker is not None else None
+            if t.visible is False or t.visible == "legendonly" or (t.opacity is not None and t.opacity <= 0) or \
+                    (mop is not None and not isinstance(mop, (list, tuple, np.ndarray)) and mop <= 0) or \
+                    "markers" not in (t.mode or "markers"):
+                invisible.append(f"{role} ({len(ids)} contacts)")
+            for cid in ids:
+                count[cid] = count.get(cid, 0) + 1
             P = np.c_[_arr(t.x), _arr(t.y), _arr(t.z)]
             cols = _arr(t.marker.color) if role == "contacts_filled" and t.marker.color is not None and not isinstance(
                 t.marker.color, str) else None
             for i, cid in enumerate(ids):
                 col = cols[i] if cols is not None and i < len(cols) else None
                 drawn[cid] = (P[i], role, col, t.marker.symbol)
+    rows.append(_row("figure", "contact_traces_visible", not invisible,
+                     f"hidden/transparent/markerless contact traces: {invisible}" if invisible else
+                     "all contact traces visible with markers", 0, len(invisible)))
+    multi = sorted(c for c, n in count.items() if n > 1)
+    rows.append(_row("figure", "each_contact_drawn_once", not multi,
+                     f"drawn more than once: {multi[:10]}" if multi else f"{len(count)} contacts, each drawn once",
+                     0, len(multi)))
     unknown = sorted(set(drawn) - set(src.index))
     known = {k: v for k, v in drawn.items() if k in src.index}
     rows.append(_row("figure", "every_drawn_contact_has_source_record", not unknown,
@@ -192,6 +208,9 @@ def validate_figure(fig: go.Figure, spec: FigureSpec, mapping: pd.DataFrame, cfg
     vmin, vmax = fcfg.get("thickness_range_mm", [1.9, 3.6])
     cmap = fcfg.get("colormap", "viridis")
     filled_tr = traces.get("contacts_filled", [])
+    if len(filled_tr) > 1:
+        rows.append(_row("colorbar", "single_filled_contact_trace", False,
+                         f"{len(filled_tr)} filled-contact traces; each must be checked against one colorbar"))
     if filled_tr:
         m = filled_tr[0].marker
         exp_scale = plotly_colorscale(cmap)
@@ -271,16 +290,53 @@ def validate_figure(fig: go.Figure, spec: FigureSpec, mapping: pd.DataFrame, cfg
                          0, len(bad_lab)))
     else:
         rows.append(_row("shafts", "shaft_labels_match_metadata", None, "shaft labels not drawn"))
-    # --- title / caption counts
+    # --- shaft polylines against source coordinates
+    bad_poly, hidden_lines = [], []
+    for t in lines:
+        sid = t.meta["shaft_id"]
+        if t.visible is False or t.visible == "legendonly" or (t.opacity is not None and t.opacity <= 0):
+            hidden_lines.append(sid)
+        got = np.c_[_arr(t.x), _arr(t.y), _arr(t.z)]
+        if t.meta["status"] == "localized":
+            g = mapping[(mapping["shaft"].astype(str) == sid) & mapping["contact_id"].isin(loc_ids)].sort_values(
+                "contact_number")
+            exp = g[list(XYZ)].to_numpy(float)
+        else:
+            tr = trajectories.set_index("trajectory_id").loc[sid] if trajectories is not None and sid in set(
+                trajectories["trajectory_id"]) else None
+            exp = (np.array([tr[["deep_x", "deep_y", "deep_z"]].to_numpy(float),
+                             tr[["outer_x", "outer_y", "outer_z"]].to_numpy(float)]) if tr is not None else None)
+        if exp is None or exp.shape != got.shape or np.abs(exp - got).max() > tol_mm:
+            bad_poly.append(sid)
+    rows.append(_row("shafts", "shaft_polylines_match_source", not bad_poly,
+                     f"polylines differing from source coordinates: {bad_poly}" if bad_poly else
+                     f"{len(lines)} shaft lines equal their source coordinates", 0, len(bad_poly)))
+    rows.append(_row("shafts", "shaft_lines_visible", not hidden_lines, f"hidden shaft lines: {hidden_lines}",
+                     0, len(hidden_lines)))
+    # --- title / caption: structured fields parsed and compared one by one (not a bag of numbers)
     title = fig.layout.title.text or ""
-    n_total = len(exp_num)
-    n_loc_c = len(loc_ids)
-    nums = [int(x) for x in re.findall(r"\b(\d+)\b", re.sub(r"NM\d+|SYNTH\d+|\d+(\.\d+)? mm", "", title))]
-    claims = {"total_shafts": n_total, "localized_shafts": len(loc_shafts), "localized_contacts": n_loc_c,
-              "provisional_shafts": len(prov_ids)}
-    present = {k: (v in nums) for k, v in claims.items() if not (k == "provisional_shafts" and v == 0)}
-    rows.append(_row("caption", "title_and_caption_counts_match_data", all(present.values()),
-                     f"expected counts {claims}; numbers in title/caption {sorted(set(nums))}", claims, sorted(set(nums))))
+    head = title.split("<br>")[0]
+    cap = re.sub(r"</?sup>", "", title.split("<br>", 1)[1]) if "<br>" in title else ""
+    n_open = sum(1 for _p, role, *_r in drawn.values() if role == "contacts_open")
+    expect = {"title_subject": spec.subject, "title_total_shafts": len(exp_num),
+              "caption_localized_shafts": len(loc_shafts), "caption_localized_contacts": len(loc_ids),
+              "caption_provisional_shafts": len(prov_ids), "caption_open_contacts": n_open}
+    found: dict[str, Any] = {}
+    m1 = re.match(r"^\s*(\S+): (\d+) (?:left|right|left and right) depth shafts\b", head)
+    if m1:
+        found["title_subject"], found["title_total_shafts"] = m1.group(1), int(m1.group(2))
+    m2 = re.search(r"\b(\d+) localized shafts with (\d+) contacts\b", cap)
+    if m2:
+        found["caption_localized_shafts"], found["caption_localized_contacts"] = int(m2.group(1)), int(m2.group(2))
+    m3 = re.search(r"\b(\d+) provisional CT-detected shafts\b", cap)
+    found["caption_provisional_shafts"] = int(m3.group(1)) if m3 else 0
+    m4 = re.search(r"open circles = no usable thickness \((\d+) contacts\)", cap)
+    if m4:
+        found["caption_open_contacts"] = int(m4.group(1))
+    wrong = {k: (expect[k], found.get(k)) for k in expect if found.get(k) != expect[k]}
+    rows.append(_row("caption", "title_and_caption_counts_match_data", not wrong,
+                     f"mismatched or missing fields (expected, found): {wrong}" if wrong else
+                     f"all structured fields match: {expect}", expect, found))
     side = {"lh": "left", "rh": "right"}
     hemis = sorted(set(mapping.loc[mapping["contact_id"].isin(loc_ids), "hemisphere"].dropna()))
     words_ok = all(side[h] in title for h in hemis) and not any(side[h] in title.split("<br>")[0]

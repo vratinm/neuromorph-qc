@@ -181,8 +181,18 @@ def decimate_cluster_values(V: np.ndarray, F: np.ndarray, values: np.ndarray, va
 
 
 def hover_text(r: pd.Series, subject: str) -> str:
+    import html as _html
+
     def f(v, nd=2):
-        return "n/a" if v is None or (isinstance(v, float) and not np.isfinite(v)) else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
+        if v is None or (isinstance(v, float) and not np.isfinite(v)):
+            return "n/a"
+        return f"{v:.{nd}f}" if isinstance(v, float) else _html.escape(str(v))
+    r = r.copy()
+    for k in ("contact_id", "shaft", "space", "hemisphere", "anatomical_region", "tissue_class", "missingness_label",
+              "missingness_reason", "qc_status", "qc_flags", "geometry_flags"):
+        if k in r.index and isinstance(r[k], str):
+            r[k] = _html.escape(r[k])
+    subject = _html.escape(str(subject))
     lines = [f"<b>{r['contact_id']}</b> · shaft {r.get('shaft')} (#{f(r.get('shaft_number'), 0)}) · {subject}",
              f"original ({r.get('space')}): {f(r.get('x'))}, {f(r.get('y'))}, {f(r.get('z'))}",
              f"surface RAS: {f(r['x_native'])}, {f(r['y_native'])}, {f(r['z_native'])}",
@@ -350,7 +360,7 @@ const fig = __FIG__;
 const cams = __CAMJSON__;
 const gd = document.getElementById('plot');
 Plotly.newPlot(gd, fig.data, fig.layout, {responsive:true, displaylogo:false,
-  toImageButtonOptions:{format:'png', scale:3, filename:'__NAME__'}});
+  toImageButtonOptions:{format:'png', scale:3, filename:__NAMEJS__}});
 const idx = role => gd.data.map((t,i)=>[t,i]).filter(([t])=>t.meta && t.meta.role===role).map(([,i])=>i);
 const surf = gd.data.map((t,i)=>[t,i]).filter(([t])=>t.meta && t.meta.role==='surface');
 const pts = [...idx('contacts_filled'), ...idx('contacts_open')], diag = idx('diagnostic_overlay');
@@ -374,8 +384,20 @@ cs.addEventListener('input', ()=>{ document.getElementById('csv').value = cs.val
               if (diag.length) Plotly.restyle(gd, {'marker.size':+cs.value*2.2}, diag); }); });
 document.getElementById('cam').addEventListener('change', e=>Plotly.relayout(gd, {'scene.camera': cams[e.target.value]}));
 document.getElementById('lab').addEventListener('change', e=>Plotly.restyle(gd, {mode: e.target.checked ? 'markers+text' : 'markers'}, pts));
-document.getElementById('png').addEventListener('click', ()=>Plotly.downloadImage(gd, {format:'png', scale:3, filename:'__NAME__'}));
+document.getElementById('png').addEventListener('click', ()=>Plotly.downloadImage(gd, {format:'png', scale:3, filename:__NAMEJS__}));
 </script></body></html>"""
+
+
+def script_json(obj: Any) -> str:
+    """JSON safe to embed inside an HTML <script> element: '<', '>', '&' and line separators are escaped as
+    \\uXXXX, so data (e.g. a contact ID containing '</script>') can never terminate the script or inject markup."""
+    import json
+
+    from plotly.utils import PlotlyJSONEncoder
+    txt = json.dumps(obj, cls=PlotlyJSONEncoder)
+    for a, b in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"), ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
+        txt = txt.replace(a, b)
+    return txt
 
 
 def live_viewer_html(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.ndarray]] | None,
@@ -394,12 +416,13 @@ def live_viewer_html(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.
             t.mode = "markers"                       # labels toggled client-side; text is already attached
     fig.update_layout(height=height, uirevision="keep")
     hemi_boxes = "".join(f'<label class="row"><input class="hemi" id="h_{h}" type="checkbox" checked> {h}</label>'
-                         for h in (surfaces or {}))
+                         for h in (surfaces or {}) if h in ("lh", "rh"))
     cams = "".join(f'<option value="{k}"{" selected" if k == camera else ""}>{k}</option>' for k in CAMERAS)
     name = f"{spec.subject}_electrodes"
     html = VIEWER_TEMPLATE
-    for k, v in {"__HEMIS__": hemi_boxes or "<span>none</span>", "__OP__": f"{opacity:g}", "__CS__": f"{contact_size:g}",
-                 "__CAMS__": cams, "__H__": str(height), "__NAME__": name,
-                 "__CAMJSON__": json.dumps(CAMERAS), "__FIG__": json.dumps(fig.to_plotly_json(), cls=PlotlyJSONEncoder)}.items():
+    for k, v in {"__HEMIS__": hemi_boxes or "<span>none</span>", "__OP__": f"{float(opacity):g}",
+                 "__CS__": f"{float(contact_size):g}", "__CAMS__": cams, "__H__": str(int(height)),
+                 "__NAMEJS__": script_json(name), "__CAMJSON__": script_json(CAMERAS),
+                 "__FIG__": script_json(fig.to_plotly_json())}.items():
         html = html.replace(k, v)
     return html.replace("__PLOTLYJS__", plotly.offline.get_plotlyjs())

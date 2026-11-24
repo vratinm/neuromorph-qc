@@ -6,7 +6,7 @@ locally and is used only for the `mri_info` cross-check.
 
 ## Automated tests (synthetic data only)
 
-`pytest`: **67 passed**. Fixtures are synthetic icosphere "brains" with analytically known thickness, labels,
+`pytest`: **93 passed** (67 original + 26 audit regressions). Fixtures are synthetic icosphere "brains" with analytically known thickness, labels,
 volumes and a non-zero c_ras, so scanner RAS ≠ surface RAS. No patient data are in the tests.
 
 Coverage: stats parsing (including dropping identifying header fields), vertex loading, validity codes,
@@ -82,6 +82,39 @@ analytic geodesic; an exact-geodesic method (e.g. MMP or a heat method) would re
 * MRI–CT: contacts > 2 mm from the local CT metal centroid (NM28 11, NM29 4, NM30 3) need slice review.
 * NM27 current localization: all 9 CT-detected rows are now matched by localized shafts, so the reference
   figure's "5 provisional shafts" are now localized (B, C, D, O, T). Shaft Y has no CT row.
+
+## External audit (2026-11-23)
+
+An independent audit of commit 594d0dc reported 16 findings with synthetic reproducing probes. All 16 were
+confirmed against the code and fixed; `tests/test_audit_regressions.py` asserts the corrected behaviour, and the
+audit's own probes no longer reproduce any of them. Summary of the fixes:
+
+| ID | Fix |
+|---|---|
+| F01 | Declared subject in a coordinate file must equal the reconstruction (or a configured alias); mixed files rejected |
+| F02 | Tissue classes require ribbon/aseg on orig.mgz's grid and world space; otherwise no thickness is assigned and the reason is recorded |
+| F03 | Surface cache keyed by input-file fingerprints and all scientific settings (UI cache too) |
+| F04 | Duplicate contact IDs rejected before mapping; all joins validated one-to-one |
+| F05 | Longitudinal QC checks every (time point, hemisphere, region); change requires every region at every time point |
+| F06 | Unknown build stamps or a missing base-tps file fail QC and block change |
+| F07 | Validator checks trace visibility/opacity, one drawing per contact, shaft polylines vs source, structured caption fields |
+| F08 | Embedded viewer JSON and file name are script-safe; hover text is HTML-escaped |
+| F09 | NIfTI tkregister matrix uses FreeSurfer's fixed axis convention (matches `MGHHeader.get_vox2ras_tkr`) |
+| F10 | Grey-matter fraction uses physical voxel-centre distance; radius configurable and named in the column |
+| F11 | Non-numeric/non-finite stats values, missing columns and duplicate regions are errors, not NaN |
+| F12 | BIDS coordsystem sidecar must match sub/ses/acq/space exactly; contradictory space metadata rejected |
+| F13 | Disc adequacy also needs valid area ≥ 0.5·πr², reach close to the radius, and no exhausted mesh component |
+| F14 | Generated longitudinal script keeps the caller's FREESURFER_HOME (or fails clearly) instead of a literal string |
+| F15 | Trajectory endpoints parsed strictly (exactly three finite numbers; exponent notation supported) |
+| F16 | Output paths confined to the output root; root may not overlap a source subjects directory |
+
+The 17th probe (scaled discs can include vertices up to radius × edge_scale = 5.3 mm of true distance along
+straight edge directions) is a property of the edge-scale approximation, now stated in METHODS.
+
+Real-data effect: after the fixes, eligible-contact counts are unchanged for all five electrode subjects
+(93, 125, 112, 94, 124), the NM27 cross-check with the MATLAB pipeline is still exact (46/46 eligibility and anchors,
+max thickness difference 0.000000 mm), and all six real figures pass the stricter figure validation. Before the change,
+every real eligible disc already had valid area ≥ 0.62·πr² and reached ≥ 4.5 mm.
 
 ## Not validated
 

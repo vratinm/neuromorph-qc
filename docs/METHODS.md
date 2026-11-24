@@ -74,11 +74,17 @@ never inferred from coordinate values. Validation:
 * **landmarks**: when a file stores the same contacts in two spaces (RAVE `Coord_*` = tkr, `T1R/A/S` = scanner),
   both are mapped to surface RAS and must agree within 0.05 mm. If they don't, no thickness is assigned.
 
+Identity checks: the subject declared in a coordinate file (RAVE `SubjectCode`, generic `subject` column) must
+equal the reconstruction's subject or a configured `electrode_subject_aliases` entry; duplicate contact IDs are
+rejected. BIDS `*_coordsystem.json` sidecars must match the electrodes file's sub/ses/acq/space entities exactly.
+
 RAVE writes `(0,0,0)` for contacts that were not localized. Those are treated as missing, not as coordinates.
 
 Mapping per contact: the nearest **midthickness** vertex (mean of white and pial; either hemisphere) gives the
 anchor, hemisphere and DK label. Distances are to the midthickness, pial and white surfaces, both nearest-vertex
-and exact point-to-triangle. Tissue class comes from the nearest `ribbon.mgz`/`aseg.mgz` voxel. Eligibility,
+and exact point-to-triangle. Tissue class comes from the nearest `ribbon.mgz`/`aseg.mgz` voxel; both must be on orig.mgz's grid and world
+space, otherwise tissue is unavailable and no thickness is assigned (`other`). The grey-matter fraction uses voxel
+centres within a physical radius (default 2 mm). Eligibility,
 applied in priority order:
 
 1. manual exclusion → `manual_exclusion`
@@ -86,7 +92,8 @@ applied in priority order:
 3. > 4 mm from midthickness → `too_far_from_cortex`
 4. white matter and > 2 mm from the white surface → `deep_or_white_matter`
 5. anchor on medial wall / invalid vertex → `invalid_thickness_values`
-6. geodesic disc with < 10 valid vertices or valid fraction < 0.5 → `insufficient_geodesic_coverage`
+6. geodesic disc with < 10 valid vertices, valid fraction < 0.5, valid area < 0.5·πr², not reaching within one
+   mesh edge (at most 0.9·r) of the radius, or an exhausted mesh component → `insufficient_geodesic_coverage`
 7. no native coordinates → `coordinate_transformation_unresolved`
 
 Ineligible contacts stay in every table with a category and a reason. Missing thickness is never filled in.
@@ -102,7 +109,9 @@ edges between DK labels. The summary is configurable: `uniform_mean` (default, t
 vertex count, valid fraction, valid area / πr² and the number of DK labels in the disc. A Euclidean 5 mm ball is
 reported as a **diagnostic only**, with the number of ball vertices outside the disc (opposite sulcal bank).
 
-`edge_scale = 1.06` corrects Dijkstra's overestimate of the true geodesic (see VALIDATION for measurements).
+`edge_scale = 1.06` corrects Dijkstra's median overestimate of the true geodesic (see VALIDATION for
+measurements). Along directions where mesh edges are straight, Dijkstra is exact, so the scaled disc can then
+include vertices up to radius × edge_scale (5.3 mm) of true distance.
 
 ## Module D: electrode figure QC
 

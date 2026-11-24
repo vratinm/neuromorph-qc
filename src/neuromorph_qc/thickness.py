@@ -175,7 +175,7 @@ def regional_thickness(subject: str, recon_dir: str | Path, cfg: dict,
             status = "native stats missing"
         else:
             try:
-                native = fsio.parse_stats(sp)
+                native = fsio.validate_aparc_stats(fsio.parse_stats(sp))
             except Exception as e:  # noqa: BLE001
                 status = f"native stats unreadable: {e}"
         if hd is None:
@@ -290,8 +290,13 @@ def patient_summary(subject: str, recon_dir: str | Path, hemis: dict[str, HemiDa
     for h in fsio.HEMIS:
         sp = r / "stats" / f"{h}.aparc.stats"
         row: dict[str, Any] = {"subject": subject, "hemisphere": h}
+        st = None
         if sp.exists():
-            st = fsio.parse_stats(sp)
+            try:
+                st = fsio.validate_aparc_stats(fsio.parse_stats(sp))
+            except ValueError as e:
+                row["native_error"] = str(e)
+        if st is not None:
             m = st.measures
             row["native_mean_thickness_mm"] = m.get("MeanThickness", {}).get("value")
             row["native_white_surface_area_mm2"] = m.get("WhiteSurfArea", {}).get("value")

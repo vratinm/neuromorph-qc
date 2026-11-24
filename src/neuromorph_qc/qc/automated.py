@@ -256,7 +256,7 @@ def run_checks(cfg: dict, rec) -> pd.DataFrame:
         if not sp.exists():
             continue
         try:
-            st = fsio.parse_stats(sp)
+            st = fsio.validate_aparc_stats(fsio.parse_stats(sp))
         except Exception as e:  # noqa: BLE001
             C.add("readability", "stats_readable", False, "error", f"{sp.name}: {e}", h)
             continue

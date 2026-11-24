@@ -28,6 +28,14 @@ BIDS_SPACE = {"ScanRAS": "scanner_ras", "fsnative": "fs_tkr_ras"}
 BIDS_TEMPLATES = ("MNI152", "MNI305", "fsaverage", "Talairach", "ICBM")
 
 
+class SubjectMismatch(ValueError):
+    """Coordinates declare a different subject than the reconstruction they would be mapped onto."""
+
+
+class DuplicateContacts(ValueError):
+    """The same contact ID appears more than once in a coordinate table."""
+
+
 @dataclass
 class ContactSet:
     table: pd.DataFrame                    # contact_id, shaft, contact_number, x, y, z, space, units, ...
@@ -101,20 +109,54 @@ def load_rave_csv(path: Path, subject: str | None, regex: str) -> ContactSet:
     return cs
 
 
+def bids_entities(name: str) -> dict[str, str]:
+    """BIDS key-value entities of a file name (sub, ses, acq, space, …) plus its suffix."""
+    stem = name.split(".")[0]
+    parts = stem.split("_")
+    out = {"suffix": parts[-1]}
+    for part in parts[:-1]:
+        if "-" in part:
+            k, v = part.split("-", 1)
+            out[k] = v
+    return out
+
+
+def resolve_coordsystem(path: Path, ents: dict[str, str]) -> Path:
+    """The single *_coordsystem.json whose sub/ses/acq/space entities match the electrodes file exactly.
+
+    No fallback: a sidecar declaring another space, session or subject is never used.
+    """
+    if "sub" not in ents:
+        raise UnsupportedTransform(f"{path}: file name has no sub- entity")
+    keys = ("sub", "ses", "acq", "space")
+    cands = []
+    for c in sorted(path.parent.glob(f"sub-{ents['sub']}*_coordsystem.json")):
+        ce = bids_entities(c.name)
+        if all(ce.get(k) == ents.get(k) for k in keys):
+            cands.append(c)
+    if len(cands) != 1:
+        raise UnsupportedTransform(f"{path}: need exactly one *_coordsystem.json with matching sub/ses/acq/space "
+                                   f"entities, found {len(cands)}; pass the sidecar explicitly if needed")
+    return cands[0]
+
+
 def load_bids(path: Path, subject: str | None, regex: str, coordsystem: Path | None = None) -> ContactSet:
     raw = pd.read_csv(path, sep="\t", na_values=["n/a"])
+    ents = bids_entities(path.name)
     if coordsystem is None:
-        m = re.match(r"^(sub-[^_]+)(.*)_electrodes\.tsv$", path.name)
-        cands = sorted(path.parent.glob(f"{m.group(1)}*coordsystem.json")) if m else []
-        space_tag = re.search(r"_space-([^_]+)", path.name)
-        if space_tag:
-            cands = [c for c in cands if f"space-{space_tag.group(1)}" in c.name] or cands
-        if len(cands) != 1:
-            raise UnsupportedTransform(f"{path}: need exactly one matching *_coordsystem.json, found {len(cands)}")
-        coordsystem = cands[0]
+        coordsystem = resolve_coordsystem(path, ents)
+    else:
+        ce = bids_entities(Path(coordsystem).name)
+        for k in ("sub", "ses", "space"):
+            if ents.get(k) != ce.get(k):
+                raise UnsupportedTransform(f"{coordsystem}: {k} entity {ce.get(k)!r} does not match electrodes "
+                                           f"file ({ents.get(k)!r})")
     cs_json = json.loads(Path(coordsystem).read_text())
     sysname = cs_json.get("iEEGCoordinateSystem")
     units = cs_json.get("iEEGCoordinateUnits")
+    if ents.get("space") and sysname != ents["space"]:
+        raise UnsupportedTransform(f"{path}: file name declares space-{ents['space']} but {Path(coordsystem).name} "
+                                   f"declares iEEGCoordinateSystem={sysname!r}; contradictory metadata")
     if sysname in BIDS_SPACE:
         space = BIDS_SPACE[sysname]
     elif sysname and sysname.startswith(BIDS_TEMPLATES):
@@ -166,14 +208,36 @@ def load_generic(path: Path, subject: str | None, regex: str, space: str | None 
                        "z": raw[cols["z"]].astype(float) * f})
     if cols["shaft"] in raw:
         df["shaft"] = raw[cols["shaft"]].astype(str)
-    if subject is None and cols["subject"] in raw:
-        subject = str(raw[cols["subject"]].iloc[0])
+    if cols["subject"] in raw:
+        declared = sorted(raw[cols["subject"]].astype(str).unique())
+        if len(declared) != 1:
+            raise SubjectMismatch(f"{path}: file contains several subjects {declared}; split it per subject")
+        df["subject_declared"] = declared[0]
+        subject = subject or declared[0]
     df["space"] = space
     df["units"] = "voxel" if space == "voxel_orig" else "mm"
     df["source_units"] = units
     df["source_file"] = str(path)
     df["source_row"] = np.arange(len(df)) + 2
     return ContactSet(_finish(df, subject, regex), space, str(path), "generic_csv")
+
+
+def check_subject(cs: ContactSet, subject: str | None, cfg: dict | None) -> None:
+    """Every subject identity declared in the file must equal the reconstruction's subject (or a configured alias,
+    ``subjects.<S>.electrode_subject_aliases``). Mixed-subject files are rejected."""
+    if "subject_declared" not in cs.table or subject is None:
+        return
+    declared = sorted(set(cs.table["subject_declared"].dropna().astype(str)))
+    if len(declared) > 1:
+        raise SubjectMismatch(f"{cs.source_file}: file contains several subjects {declared}")
+    aliases = set(((cfg or {}).get("subjects") or {}).get(subject, {}).get("electrode_subject_aliases") or [])
+    bad = [d for d in declared if d != subject and d not in aliases]
+    if bad:
+        raise SubjectMismatch(f"{cs.source_file}: coordinates declare subject {bad[0]!r} but the reconstruction is "
+                              f"{subject!r}; refusing to map (configure electrode_subject_aliases if they are the "
+                              "same person)")
+    if declared and declared[0] != subject:
+        cs.notes.append(f"declared subject {declared[0]!r} accepted as configured alias of {subject!r}")
 
 
 def load_contacts(path: str | Path, fmt: str | None, subject: str | None = None, cfg: dict | None = None,
@@ -188,10 +252,25 @@ def load_contacts(path: str | Path, fmt: str | None, subject: str | None = None,
         cs = load_generic(p, subject, regex, kw.get("space"), kw.get("units"), kw.get("columns"))
     else:
         raise ValueError(f"unknown electrode format {fmt!r} (rave_electrodes_csv, bids_electrodes_tsv, generic_csv)")
+    check_subject(cs, subject, cfg)
     dup = cs.table["contact_id"].duplicated(keep=False)
     if dup.any():
         cs.notes.append(f"duplicate contact IDs: {sorted(set(cs.table.loc[dup, 'contact_id']))}")
     return cs
+
+
+def parse_vector3(text: object) -> list[float]:
+    """Parse '[x, y, z]' / 'x y z' (exponent notation allowed). Exactly three finite numbers or ValueError."""
+    body = str(text).strip()
+    if body.startswith("[") and body.endswith("]"):
+        body = body[1:-1]
+    toks = [t for t in re.split(r"[,\s]+", body.strip()) if t]
+    if len(toks) != 3:
+        raise ValueError(f"expected 3 coordinates, got {len(toks)}: {text!r}")
+    vals = [float(t) for t in toks]          # float() rejects malformed tokens
+    if not all(np.isfinite(vals)):
+        raise ValueError(f"non-finite coordinate in {text!r}")
+    return vals
 
 
 def load_provisional_trajectories(path: str | Path, fmt: str, space: str) -> pd.DataFrame:
@@ -203,8 +282,7 @@ def load_provisional_trajectories(path: str | Path, fmt: str, space: str) -> pd.
         raise UnsupportedTransform(f"declared space {space!r} unknown")
     raw = pd.read_csv(Path(path).expanduser())
     if fmt == "ct_metal_rows":
-        def vec(s: str) -> list[float]:
-            return [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", str(s))][:3]
+        vec = parse_vector3
         rows = []
         for _, r in raw.iterrows():
             d, o = vec(r["deep_tkr"]), vec(r["outer_tkr"])
