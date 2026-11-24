@@ -53,12 +53,39 @@ def expand(path: str | os.PathLike | None, subject: str | None = None) -> Path |
     return Path(os.path.expanduser(s))
 
 
-def output_dir(cfg: dict, *parts: str, create: bool = True) -> Path:
-    """Output directory under the configured output root (created unless ``create=False``)."""
+class UnsafeOutputPath(ValueError):
+    """An output path would leave the output root or overlap source data."""
+
+
+def _check_part(part: str) -> str:
+    s = str(part)
+    if not s or s in (".", "..") or "/" in s or "\\" in s or "\x00" in s or Path(s).is_absolute():
+        raise UnsafeOutputPath(f"invalid output path component {part!r}")
+    return s
+
+
+def output_root(cfg: dict) -> Path:
     root = Path(os.path.expanduser(cfg.get("project", {}).get("output_dir", "outputs")))
     if not root.is_absolute():
         root = PROJECT_ROOT / root
-    p = root.joinpath(*parts)
+    root = root.resolve()
+    for entry in (cfg.get("freesurfer", {}) or {}).get("subjects_dirs") or []:
+        src = Path(os.path.expanduser(str(entry.get("path", "")))).resolve()
+        if src == root or src in root.parents or root in src.parents:
+            raise UnsafeOutputPath(f"output root {root} overlaps source subjects directory {src}")
+    return root
+
+
+def output_dir(cfg: dict, *parts: str, create: bool = True) -> Path:
+    """Output directory under the configured output root (created unless ``create=False``).
+
+    Each component must be a single plain name (no separators, '..' or absolute paths); the resolved result,
+    following symlinks, must stay inside the root, and the root may not overlap a source subjects directory.
+    """
+    root = output_root(cfg)
+    p = root.joinpath(*[_check_part(x) for x in parts])
+    if not p.resolve().is_relative_to(root):
+        raise UnsafeOutputPath(f"{p} resolves outside the output root {root}")
     if create:
         p.mkdir(parents=True, exist_ok=True)
     return p

@@ -43,6 +43,7 @@ mapping:
   surface_for_anchor: midthickness   # midthickness | pial | white
   max_dist_mid_mm: 4.0               # contacts farther than this from midthickness get no thickness
   max_white_dist_for_wm_mm: 2.0      # white-matter contacts must be within this of the white surface
+  gm_fraction_radius_mm: 2.0         # physical radius for the grey-matter fraction around a contact
   excluded_tissue: [subcortical, ventricle_csf]
   exclude_hippocampus_amygdala: true
 
@@ -56,6 +57,8 @@ geodesic:
   restrict_to_anchor_label: false
   min_valid_vertices: 10
   min_valid_fraction: 0.5
+  min_area_coverage: 0.5         # valid disc area must be at least this fraction of pi*r^2
+  min_extent_fraction: 0.9       # disc must reach this fraction of the radius along the mesh
 
 geometry:
   duplicate_tol_mm: 0.5

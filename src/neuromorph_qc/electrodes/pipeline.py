@@ -21,12 +21,41 @@ from . import coordinates, geometry, importers, mapping
 
 log = logging.getLogger(__name__)
 
-_SS_CACHE: dict[tuple[str, str], mapping.SubjectSurfaces] = {}
+_SS_CACHE: dict[tuple, mapping.SubjectSurfaces] = {}
+_SS_CACHE_MAX = 4
+
+# Every file SubjectSurfaces.load can read; their size and modification time are part of the cache key.
+FINGERPRINT_FILES = [f"surf/{h}.{n}" for h in ("lh", "rh") for n in ("white", "pial", "pial.T1", "pial.T2",
+                                                                       "pial.FLAIR", "thickness", "area")] + \
+    [f"label/{h}.aparc.annot" for h in ("lh", "rh")] + ["mri/orig.mgz", "mri/ribbon.mgz", "mri/aseg.mgz"]
+SCIENTIFIC_SECTIONS = ("thickness", "mapping", "geodesic")
+
+
+def recon_fingerprint(recon_dir: str | Path) -> tuple:
+    """(resolved path, (file, size, mtime_ns) for every input) — changes whenever an input file changes."""
+    r = Path(recon_dir).resolve()
+    out = []
+    for rel in FINGERPRINT_FILES:
+        q = r / rel
+        try:
+            st = q.stat()
+            out.append((rel, st.st_size, st.st_mtime_ns))
+        except OSError:
+            out.append((rel, None, None))
+    return (str(r), tuple(out))
+
+
+def settings_key(cfg: dict) -> str:
+    import json
+    return json.dumps({k: cfg.get(k) for k in SCIENTIFIC_SECTIONS + ("freesurfer",)}, sort_keys=True, default=str)
 
 
 def surfaces(cfg: dict, recon_dir: str) -> mapping.SubjectSurfaces:
-    key = (str(recon_dir), repr(sorted((cfg.get("geodesic") or {}).items())) + repr(cfg.get("mapping")))
+    """Loaded surfaces/graphs, cached by input-file fingerprints and every scientific setting."""
+    key = (recon_fingerprint(recon_dir), settings_key(cfg))
     if key not in _SS_CACHE:
+        while len(_SS_CACHE) >= _SS_CACHE_MAX:
+            _SS_CACHE.pop(next(iter(_SS_CACHE)))
         _SS_CACHE[key] = mapping.SubjectSurfaces.load(recon_dir, cfg)
     return _SS_CACHE[key]
 
@@ -47,6 +76,10 @@ def run_subject(cfg: dict, rec, contacts_path: str | Path | None = None, fmt: st
             raise FileNotFoundError(f"{rec.subject}: no electrode coordinate source available")
         contacts_path, fmt = src
     cs = importers.load_contacts(contacts_path, fmt, subject=rec.subject, cfg=cfg, **import_kw)
+    dups = sorted(set(cs.table.loc[cs.table["contact_id"].duplicated(keep=False), "contact_id"]))
+    if dups:
+        raise importers.DuplicateContacts(f"{contacts_path}: duplicate contact IDs {dups}; resolve them in the "
+                                          "source table before mapping (contact identity would be ambiguous)")
     ecfg = cfg.get("electrodes", {})
     frame = coordinates.SubjectFrame.from_recon(rec.recon_dir, cfg.get("freesurfer", {}).get("home"),
                                                 cfg.get("freesurfer", {}).get("hash_files", True))
@@ -85,10 +118,12 @@ def run_subject(cfg: dict, rec, contacts_path: str | Path | None = None, fmt: st
     manual_excl = (subject_cfg(cfg, rec.subject).get("manual_exclusions") or {})
     mapped = mapping.map_contacts(ss, table, Pn, cfg, manual_excl)
     shafts, contact_geo = geometry.shaft_geometry(table, cfg.get("geometry", {}))
-    full = table.merge(mapped, on="contact_id", how="left", validate="one_to_one") \
-        if not table["contact_id"].duplicated().any() else pd.concat([table, mapped.drop(columns="contact_id")], axis=1)
+    full = table.merge(mapped, on="contact_id", how="left", validate="one_to_one")
     if len(contact_geo):
-        full = full.merge(contact_geo.drop(columns=["shaft", "contact_number"]), on="contact_id", how="left")
+        full = full.merge(contact_geo.drop(columns=["shaft", "contact_number"]), on="contact_id", how="left",
+                          validate="one_to_one")
+    if len(full) != len(table):
+        raise RuntimeError(f"row count changed during mapping ({len(table)} -> {len(full)})")
     full["applied_transform"] = (f"{cs.space}→{coordinates.NATIVE}" if tlog["status"] == "resolved"
                                  else tlog["status"])
     full["qc_status"] = np.select(
@@ -106,7 +141,8 @@ def run_subject(cfg: dict, rec, contacts_path: str | Path | None = None, fmt: st
             "subject", "contact_id", "shaft", "contact_number", "x", "y", "z", "space", "units", "x_native",
             "y_native", "z_native", "native_space", "applied_transform", "hemisphere", "nearest_vertex",
             "nearest_vertex_surface", "anatomical_region", "dist_mid_vertex_mm", "dist_mid_surface_mm",
-            "dist_pial_mm", "dist_white_mm", "tissue_class", "tissue_label", "gm_fraction_2mm", "eligible",
+            "dist_pial_mm", "dist_white_mm", "tissue_class", "tissue_label",
+            *[c for c in full.columns if c.startswith("gm_fraction_")], "eligible",
             "local_thickness_mm", "thickness_summary_method", "geodesic_radius_mm", "geodesic_edge_scale",
             "disc_n_vertices", "disc_n_valid", "disc_valid_fraction", "disc_area_coverage",
             "missingness", "missingness_label", "missingness_reason", "qc_status", "qc_flags", "source_file",

@@ -37,12 +37,22 @@ if ref != "current":
 
 
 @st.cache_resource(show_spinner="Mapping contacts and building the figure…")
-def build(subject, reference, cfg_key, nonce):
+def build(subject, reference, cfg_key, nonce, fingerprint, settings, source_stamp):
     r = next(x for x in ui.registry() if x.subject == subject)
     return reports.run_figure_qc(cfg, r, reference=reference)
 
 
-key = (rec.subject, reference, str(st.session_state.get("config_path")), st.session_state.get("fig_nonce", 0))
+from neuromorph_qc.electrodes.pipeline import recon_fingerprint, settings_key  # noqa: E402
+# cache key: changes when settings, reconstruction files or the electrode table change, or on explicit re-run
+_src = None
+try:
+    from neuromorph_qc.electrodes.pipeline import primary_source
+    _src = primary_source(cfg, rec.subject)
+except Exception:  # noqa: BLE001
+    pass
+_src_stamp = (str(_src[0]), _src[0].stat().st_mtime_ns) if _src else None
+key = (rec.subject, reference, str(st.session_state.get("config_path")), st.session_state.get("fig_nonce", 0),
+       recon_fingerprint(rec.recon_dir), settings_key(cfg) + repr(cfg.get("figure")), _src_stamp)
 if c3.button("Re-run figure QC"):
     st.session_state["fig_nonce"] = st.session_state.get("fig_nonce", 0) + 1
     st.rerun()

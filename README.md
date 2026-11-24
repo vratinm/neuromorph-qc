@@ -12,7 +12,7 @@ spike rates). Spike analysis is deliberately **not** included.
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[test]"
-.venv/bin/pytest                         # 67 tests on synthetic data
+.venv/bin/pytest                         # 93 tests on synthetic data
 .venv/bin/neuromorph-qc make-demo        # SYNTHETIC demo dataset in demo_data/
 .venv/bin/streamlit run app.py           # pick "Site configuration" or "SYNTHETIC demo data" in the sidebar
 ```

@@ -81,16 +81,22 @@ class SubjectSurfaces:
             labels = hd.annot.labels if gcfg.get("restrict_to_anchor_label", False) else None
             graphs[h] = geodesic.MeshGraph.build(V, hd.white.faces, float(gcfg.get("edge_scale", 1.0)), blocked, labels)
         ribbon = aseg = tkr_to_vox = None
-        rp, ap = recon / "mri" / "ribbon.mgz", recon / "mri" / "aseg.mgz"
-        if rp.exists() and ap.exists():
-            ri, ai = nib.load(str(rp)), nib.load(str(ap))
-            if ri.shape != ai.shape or not np.allclose(ri.affine, ai.affine, atol=1e-4):
-                notes.append("ribbon.mgz and aseg.mgz grids differ: tissue class unavailable")
+        rp, ap, op = recon / "mri" / "ribbon.mgz", recon / "mri" / "aseg.mgz", recon / "mri" / "orig.mgz"
+        if not (rp.exists() and ap.exists() and op.exists()):
+            notes.append("tissue class unavailable: ribbon.mgz, aseg.mgz or orig.mgz missing")
+        else:
+            oi, ri, ai = nib.load(str(op)), nib.load(str(rp)), nib.load(str(ap))
+            # Surfaces live in orig.mgz's surface RAS. Segmentations must be on orig's voxel grid in the same
+            # world space; anything else means they do not belong to these surfaces.
+            off = [n for n, im in (("ribbon", ri), ("aseg", ai))
+                   if im.shape[:3] != oi.shape[:3] or not np.allclose(im.affine, oi.affine, atol=1e-4)]
+            if off:
+                notes.append(f"tissue class unavailable: {', '.join(off)}.mgz not on the orig.mgz grid/world space")
             else:
                 ribbon, aseg = np.asanyarray(ri.dataobj), np.asanyarray(ai.dataobj)
-                tkr_to_vox = np.linalg.inv(np.asarray(ri.header.get_vox2ras_tkr()))
-        else:
-            notes.append("ribbon.mgz/aseg.mgz missing: tissue class unavailable")
+                # surface RAS -> orig scanner RAS -> segmentation voxel (identity grids, written out explicitly)
+                tkr_to_vox = (np.linalg.inv(np.asarray(ri.affine)) @ np.asarray(oi.affine)
+                              @ np.linalg.inv(np.asarray(oi.header.get_vox2ras_tkr())))
         ss = cls(hemis, graphs, coords, ribbon, aseg, tkr_to_vox, fsio.read_lut(cfg.get("freesurfer", {}).get("home")),
                  which, notes)
         for kind in ("anchor", "pial", "white"):
@@ -165,13 +171,22 @@ def surface_distance(ss: SubjectSurfaces, kind: str, p: np.ndarray, k: int = 12)
     return best
 
 
+def gm_fraction_column(radius_mm: float) -> str:
+    return f"gm_fraction_{radius_mm:g}mm"
+
+
 def tissue_class(ss: SubjectSurfaces, P: np.ndarray, gm_radius_mm: float = 2.0) -> pd.DataFrame:
+    """Tissue class at the nearest voxel, and the grey-matter fraction of voxels whose *centres* lie within
+    ``gm_radius_mm`` (physical distance, using the volume's voxel size) of the unrounded contact position."""
     n = len(P)
+    gcol = gm_fraction_column(gm_radius_mm)
     if ss.ribbon is None:
         return pd.DataFrame({"tissue_class": ["unknown"] * n, "tissue_label": [""] * n, "aseg_code": np.nan,
-                             "ribbon_code": np.nan, "gm_fraction_2mm": np.nan})
-    ijk = np.rint((ss.tkr_to_vox @ np.c_[P, np.ones(n)].T).T[:, :3]).astype(int)
-    inside = np.all((ijk >= 0) & (ijk < np.array(ss.ribbon.shape[:3])), axis=1)
+                             "ribbon_code": np.nan, gcol: np.nan})
+    Pv = (ss.tkr_to_vox @ np.c_[P, np.ones(n)].T).T[:, :3]
+    ijk = np.rint(Pv).astype(int)
+    shape = np.array(ss.ribbon.shape[:3])
+    inside = np.all((ijk >= 0) & (ijk < shape), axis=1)
     rb = np.zeros(n, int)
     asg = np.zeros(n, int)
     rb[inside] = ss.ribbon[tuple(ijk[inside].T)]
@@ -184,17 +199,20 @@ def tissue_class(ss: SubjectSurfaces, P: np.ndarray, gm_radius_mm: float = 2.0) 
     cls[(rb == 0) & (asg == 0) & ~hipp] = "out_of_brain"
     cls[hipp] = "hippocampus_amygdala"
     cls[~inside] = "outside_volume"
-    r = int(np.ceil(gm_radius_mm))
-    off = np.array([[i, j, k] for i in range(-r, r + 1) for j in range(-r, r + 1) for k in range(-r, r + 1)
-                    if i * i + j * j + k * k <= gm_radius_mm ** 2 + 1e-9])
+    vox2tkr = np.linalg.inv(ss.tkr_to_vox)
+    spacing = np.linalg.norm(vox2tkr[:3, :3], axis=0)
+    reach = np.ceil(gm_radius_mm / spacing).astype(int) + 1
+    grid = np.stack(np.meshgrid(*[np.arange(-k, k + 1) for k in reach], indexing="ij"), -1).reshape(-1, 3)
     gm = np.full(n, np.nan)
     for i in np.flatnonzero(inside):
-        vv = ijk[i] + off
-        vv = vv[np.all((vv >= 0) & (vv < np.array(ss.ribbon.shape[:3])), axis=1)]
-        gm[i] = np.isin(ss.ribbon[tuple(vv.T)], [3, 42]).mean()
+        vv = ijk[i] + grid
+        vv = vv[np.all((vv >= 0) & (vv < shape), axis=1)]
+        centres = (vox2tkr @ np.c_[vv, np.ones(len(vv))].T).T[:, :3]
+        vv = vv[np.linalg.norm(centres - P[i], axis=1) <= gm_radius_mm + 1e-9]
+        if len(vv):
+            gm[i] = np.isin(ss.ribbon[tuple(vv.T)], [3, 42]).mean()
     label = [ss.lut.get(int(c), f"aseg_{int(c)}") for c in asg]
-    return pd.DataFrame({"tissue_class": cls, "tissue_label": label, "aseg_code": asg, "ribbon_code": rb,
-                         "gm_fraction_2mm": gm})
+    return pd.DataFrame({"tissue_class": cls, "tissue_label": label, "aseg_code": asg, "ribbon_code": rb, gcol: gm})
 
 
 def map_contacts(ss: SubjectSurfaces, contacts: pd.DataFrame, P_native: np.ndarray, cfg: dict,
@@ -209,7 +227,8 @@ def map_contacts(ss: SubjectSurfaces, contacts: pd.DataFrame, P_native: np.ndarr
     d_anchor, h_anchor, v_anchor = ss.nearest("anchor", Pn)
     d_pial, h_pial, v_pial = ss.nearest("pial", Pn)
     d_white, _, _ = ss.nearest("white", Pn)
-    tis = tissue_class(ss, Pn)
+    tis = tissue_class(ss, Pn, float(mcfg.get("gm_fraction_radius_mm", 2.0)))
+    tissue_ok = ss.ribbon is not None
     max_mid = float(mcfg.get("max_dist_mid_mm", 4.0))
     max_wm = float(mcfg.get("max_white_dist_for_wm_mm", 2.0))
     excluded_tissue = set(mcfg.get("excluded_tissue", ["subcortical", "ventricle_csf"]))
@@ -246,8 +265,12 @@ def map_contacts(ss: SubjectSurfaces, contacts: pd.DataFrame, P_native: np.ndarr
         # ---- eligibility (priority order: most fundamental reason wins)
         reason = None
         tc = row["tissue_class"]
+        flags += ss.notes
         if c["contact_id"] in manual_exclusions:
             reason = ("manual_exclusion", manual_exclusions[c["contact_id"]])
+        elif not tissue_ok:
+            reason = ("other", "tissue classification unavailable (" + "; ".join(ss.notes) + "): cortical "
+                      "eligibility cannot be established, so no thickness is assigned")
         elif tc == "hippocampus_amygdala" and mcfg.get("exclude_hippocampus_amygdala", True):
             reason = ("deep_or_white_matter", "hippocampus/amygdala (no pial–white thickness)")
         elif tc in excluded_tissue:
@@ -265,8 +288,7 @@ def map_contacts(ss: SubjectSurfaces, contacts: pd.DataFrame, P_native: np.ndarr
             row.update(geodesic.euclidean_ball(trees[h], ss.anchor_coords[h], ss.anchor_coords[h][a],
                                                g["geodesic_radius_mm"], hd.thickness, hd.valid, disc_idx))
             if not g["coverage_ok"]:
-                reason = ("insufficient_geodesic_coverage",
-                          f"{g['disc_n_valid']} valid vertices, valid fraction {g['disc_valid_fraction']:.2f}")
+                reason = ("insufficient_geodesic_coverage", g["coverage_failures"])
                 row["local_thickness_mm"] = np.nan
             if g.get("disc_n_labels", 1) > 1:
                 flags.append(f"disc spans {g['disc_n_labels']} DK labels "

@@ -15,6 +15,13 @@ geodesic. Dividing edge lengths by the median overestimate makes a "5 mm" disc a
 geodesic disc. The factor is measured on synthetic meshes with known geodesics by
 :func:`synthetic_validation`; 1.06 is the value used by the lab's MATLAB pipeline.
 
+Bound of the approximation: along directions where mesh edges are straight, Dijkstra is exact, so the scaled
+disc can include vertices up to radius × edge_scale (5.3 mm for 5 mm, 1.06) of true geodesic distance.
+
+Coverage: a disc counts as adequately sampled only if it has enough valid vertices, a high enough valid
+fraction, valid area ≥ ``min_area_coverage``·πr², reaches min(``min_extent_fraction``·r, r − one mean edge) along the mesh, and does not
+exhaust its connected component before the radius.
+
 A geodesic disc is not a Euclidean ball: a ball can include the opposite bank of a sulcus. The Euclidean
 ball statistic is reported only as a diagnostic.
 """
@@ -136,7 +143,26 @@ def sample_disc(mg: MeshGraph, anchor: int, thickness: np.ndarray, valid: np.nda
         out["disc_anchor_label_fraction"] = float(np.mean(labs == labels[anchor]))
     n_min = int(gcfg.get("min_valid_vertices", 10))
     f_min = float(gcfg.get("min_valid_fraction", 0.5))
-    out["coverage_ok"] = bool(vi.size >= n_min and out["disc_valid_fraction"] >= f_min)
+    a_min = float(gcfg.get("min_area_coverage", 0.5))
+    e_min = float(gcfg.get("min_extent_fraction", 0.9))
+    comp_size = int(np.sum(mg.component == mg.component[anchor]))
+    out["disc_component_exhausted"] = bool(idx.size == comp_size and out["disc_max_distance_mm"] < r)
+    # reach within one (scaled) mean edge of the radius; vertices cannot land closer than that on a coarse mesh
+    need = min(e_min * r, r - mg.mean_edge_mm / mg.edge_scale)
+    out["disc_reaches_radius"] = bool(out["disc_max_distance_mm"] >= need)
+    failed = []
+    if vi.size < n_min:
+        failed.append(f"{vi.size} valid vertices < {n_min}")
+    if out["disc_valid_fraction"] < f_min:
+        failed.append(f"valid fraction {out['disc_valid_fraction']:.2f} < {f_min}")
+    if out["disc_area_coverage"] < a_min:
+        failed.append(f"valid area {out['disc_area_coverage']:.3f}·πr² < {a_min}·πr²")
+    if not out["disc_reaches_radius"]:
+        failed.append(f"disc extends only {out['disc_max_distance_mm']:.2f} mm along the mesh (< {need:.2f} mm)")
+    if out["disc_component_exhausted"]:
+        failed.append("mesh component exhausted before the radius")
+    out["coverage_ok"] = not failed
+    out["coverage_failures"] = "; ".join(failed)
     return out
 
 

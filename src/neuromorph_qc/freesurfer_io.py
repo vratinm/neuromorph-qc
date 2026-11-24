@@ -172,9 +172,34 @@ def parse_stats(path: str | Path) -> StatsFile:
         raise ValueError(f"{p}: {len(bad)} table rows do not match {len(cols)} columns")
     df = pd.DataFrame(rows, columns=cols)
     for c in df.columns:
-        if c != "StructName":
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+        if c == "StructName":
+            continue
+        num = pd.to_numeric(df[c], errors="coerce")
+        bad = df.loc[num.isna() | ~np.isfinite(num.astype(float)), "StructName" if "StructName" in df else c]
+        if len(bad):
+            raise ValueError(f"{p}: column {c} has non-numeric or non-finite values (rows: {list(bad)[:5]})")
+        df[c] = num
     return StatsFile(df, measures, header, str(p))
+
+
+APARC_REQUIRED = ("StructName", "NumVert", "SurfArea", "GrayVol", "ThickAvg", "ThickStd")
+
+
+def validate_aparc_stats(st: StatsFile) -> StatsFile:
+    """Schema check for cortical-parcellation statistics: required columns, unique regions, plausible values.
+
+    Raises ValueError; callers record the file as unreadable instead of using partial native values.
+    """
+    t = st.table
+    missing = [c for c in APARC_REQUIRED if c not in t.columns]
+    if missing:
+        raise ValueError(f"{st.path}: missing required columns {missing}")
+    dup = t.loc[t["StructName"].duplicated(), "StructName"].tolist()
+    if dup:
+        raise ValueError(f"{st.path}: duplicate regions {dup}")
+    if (t["NumVert"] < 0).any() or (t["SurfArea"] < 0).any() or (t["ThickAvg"] < 0).any() or (t["ThickStd"] < 0).any():
+        raise ValueError(f"{st.path}: negative counts, areas or thickness values")
+    return st
 
 
 @dataclass
@@ -191,8 +216,8 @@ def read_volume_geometry(path: str | Path) -> VolumeGeometry:
     """Header-only read of an MGH/MGZ (or NIfTI) volume.
 
     For MGH, ``vox2ras_tkr`` comes from nibabel's ``MGHHeader.get_vox2ras_tkr`` (same definition as
-    ``mri_info --vox2ras-tkr``). For NIfTI it is computed with the FreeSurfer definition:
-    same rotation/zoom as vox2ras, translation chosen so the volume centre (dim/2) maps to 0.
+    ``mri_info --vox2ras-tkr``). For NIfTI it is computed with the same FreeSurfer definition
+    (:func:`tkr_from_affine`).
     """
     img = nib.load(str(path))
     aff = np.asarray(img.affine, dtype=np.float64)
@@ -206,10 +231,21 @@ def read_volume_geometry(path: str | Path) -> VolumeGeometry:
 
 
 def tkr_from_affine(aff: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
-    """FreeSurfer tkregister vox2ras for a volume: rotation/zooms of ``aff``, centre voxel (dim/2) → 0."""
-    tkr = np.array(aff, dtype=np.float64, copy=True)
-    tkr[:3, 3] = -tkr[:3, :3] @ (np.asarray(shape[:3], dtype=np.float64) / 2.0)
-    return tkr
+    """FreeSurfer tkregister vox2ras for a volume of this shape and voxel size.
+
+    Same definition as ``MGHHeader.get_vox2ras_tkr`` / ``mri_info --vox2ras-tkr``: a fixed LIA-style axis
+    convention (column → −x, row → +z, slice → −y... i.e. [[-dx,0,0],[0,0,dz],[0,-dy,0]]) scaled by the voxel
+    sizes, with the volume centre (dim/2) at 0. It does NOT depend on the scanner rotation of ``aff``.
+    Note: this defines a volume's own surface-RAS frame. Overlaying surfaces from orig.mgz on another volume
+    needs orig's frame, not this one.
+    """
+    zooms = np.sqrt((np.asarray(aff, dtype=np.float64)[:3, :3] ** 2).sum(axis=0))
+    ds = zooms
+    ns = np.asarray(shape[:3], dtype=np.float64) / 2.0
+    return np.array([[-ds[0], 0, 0, ds[0] * ns[0]],
+                     [0, 0, ds[2], -ds[2] * ns[2]],
+                     [0, -ds[1], 0, ds[1] * ns[1]],
+                     [0, 0, 0, 1]], dtype=np.float64)
 
 
 def load_volume(path: str | Path) -> tuple[np.ndarray, VolumeGeometry]:
