@@ -79,6 +79,40 @@ ct:
   metal_threshold: 2500          # CT intensity (HU) treated as metal; bone is typically < 2000 HU
   neighborhood_mm: 1.5
 
+clinical:
+  deep_contacts: 2                 # deepest contacts compared with a shaft's planned target
+  # Free-text planned targets -> FreeSurfer aseg / Desikan-Killiany label patterns (regular expressions).
+  # The most specific matching key wins ("posterior cingulate" over "cingulate").
+  target_keywords:
+    amygdala: [Amygdala]
+    hippocampus: [Hippocampus]
+    parahippocampal: [parahippocampal, entorhinal]
+    parahippocampus: [parahippocampal, entorhinal]
+    entorhinal: [entorhinal]
+    temporal pole: [temporalpole, entorhinal]
+    insula: [insula]
+    cingulate: [cingulate]
+    anterior cingulate: [rostralanteriorcingulate, caudalanteriorcingulate]
+    posterior cingulate: [posteriorcingulate, isthmuscingulate]
+    orbitofrontal: [orbitofrontal]
+    precuneus: [precuneus]
+    cuneus: [^cuneus, " cuneus"]
+    basal occipital: [lingual, fusiform, lateraloccipital, pericalcarine]
+    fusiform: [fusiform]
+    lingual: [lingual]
+    supramarginal: [supramarginal]
+    superior temporal: [superiortemporal, transversetemporal]
+    middle temporal: [middletemporal]
+    inferior temporal: [inferiortemporal]
+    stg: [superiortemporal, transversetemporal]
+    mtg: [middletemporal]
+    itg: [inferiortemporal]
+    basal temporal: [fusiform, inferiortemporal, parahippocampal]
+    calcarine: [pericalcarine, cuneus, lingual]
+    infracalcarine: [lingual, pericalcarine]
+    pulvinar: [Thalamus]             # aseg has no thalamic nuclei; any thalamus label counts
+    sma: [superiorfrontal, paracentral]
+
 longitudinal:
   min_interval_days: 30
 

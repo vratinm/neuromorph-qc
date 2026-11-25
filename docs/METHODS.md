@@ -133,6 +133,31 @@ include vertices up to radius × edge_scale (5.3 mm) of true distance.
   synchronized orthogonal slices with contacts; and a manual registration decision. A 3D rendering is never
   treated as registration certification.
 
+## Clinical annotations (optional)
+
+`contact_annotations.tsv` records what a clinical source states about contacts, one row per statement:
+`scope` (`contact`, `pair` for a bipolar stimulation pair, `shaft`), `target`, `category`, `value`, `detail`,
+`source`. Categories: `interictal_spikes` (`major`/`minor`, the maximal contacts of a population),
+`interictal_hfo`, `interictal_slowing`, `ictal` (`onset`/`spread`/`late_spread`/`involved`), `stim_functional`,
+`stim_afterdischarge`, `stim_cleared`, `stim_seizure` (`habitual`/`non_habitual`). Unknown categories, values,
+contacts or shafts are rejected. Only what the source states is recorded: an unlabelled contact is not an
+uninvolved contact, so comparisons are "labelled vs not labelled".
+
+Thickness by annotation group reports n, median, IQR and mean of the 5 mm disc thickness for labelled and
+unlabelled contacts, counting contacts without a usable thickness separately. It is descriptive: contacts share
+shafts and a subject, so no test statistic is produced.
+
+Concordance checks:
+
+* **Grey/white:** the clinician's per-contact reading (`clinical_grey_white.tsv`) vs the segmentation tissue
+  class (grey includes hippocampus/amygdala and subcortical grey matter). Contacts read as white or outside that
+  still receive thickness, and contacts read as grey cortex that do not, are flagged for review.
+* **Planned target:** each shaft's free-text target (`targets.tsv`) is mapped to aseg/DK label patterns via
+  `clinical.target_keywords` (most specific key wins) and compared with the labels of the deepest contacts.
+  Targets the map cannot interpret are reported as not applicable, never guessed.
+* **Contacts per shaft:** when no EDF channel plan exists, the grey/white chart (one row per implanted contact)
+  supplies the expected counts for the inventory check.
+
 ## Module E: longitudinal
 
 Native FreeSurfer stream: cross-sectional `recon-all -all` → `recon-all -base <base> -tp …` →

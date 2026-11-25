@@ -6,7 +6,7 @@ locally and is used only for the `mri_info` cross-check.
 
 ## Automated tests (synthetic data only)
 
-`pytest`: **93 passed** (67 original + 26 audit regressions). Fixtures are synthetic icosphere "brains" with analytically known thickness, labels,
+`pytest`: **107 passed** (67 original, 26 audit regressions, 14 clinical-annotation tests). Fixtures are synthetic icosphere "brains" with analytically known thickness, labels,
 volumes and a non-zero c_ras, so scanner RAS ≠ surface RAS. No patient data are in the tests.
 
 Coverage: stats parsing (including dropping identifying header fields), vertex loading, validity codes,

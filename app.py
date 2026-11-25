@@ -20,6 +20,7 @@ pages = [
     st.Page("pages/freesurfer_qc.py", title="FreeSurfer QC"),
     st.Page("pages/electrode_mapping.py", title="Electrode Mapping"),
     st.Page("pages/figure_qc.py", title="Electrode Figure QC"),
+    st.Page("pages/clinical.py", title="Clinical Annotations"),
     st.Page("pages/longitudinal.py", title="Longitudinal MRI"),
 ]
 st.navigation(pages).run()

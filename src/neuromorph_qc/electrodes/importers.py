@@ -306,6 +306,8 @@ def load_implant_sheet(paths: dict[str, str]) -> dict[str, pd.DataFrame]:
     """Optional implant/montage tables. Only what is present is returned; nothing is invented."""
     out = {}
     for kind, p in paths.items():
+        if kind not in ("edf_channels", "targets", "clinical_grey_white"):
+            continue                       # e.g. contact_annotations has its own validated loader
         pp = Path(p).expanduser()
         if pp.exists():
             out[kind] = pd.read_csv(pp, sep="\t")

@@ -101,6 +101,18 @@ def cmd_longitudinal(cfg, args):
     print(inv.to_string(index=False))
 
 
+def cmd_clinical(cfg, args):
+    from . import clinical
+    recs = _subjects(discovery.discover(cfg), args.subjects)
+    for r in recs:
+        if not r.n_contacts:
+            continue
+        out = clinical.run_subject(cfg, r)
+        info = {k: out.get(k) for k in ("n_annotation_rows", "tissue_agreement_fraction",
+                                       "tissue_contacts_needing_review", "targets", "missing_inputs")}
+        print(f"{r.subject}: {json.dumps(info, default=str)}")
+
+
 def cmd_crossvalidate(cfg, args):
     """Compare contact-level results with an independent reference table (e.g. the lab's MATLAB pipeline)."""
     import os
@@ -148,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", help="extra YAML merged over config.yaml/config.local.yaml")
     ap.add_argument("-v", "--verbose", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("discover", "thickness", "qc", "electrodes", "figure-qc", "validate-geodesic", "longitudinal", "make-demo", "crossvalidate"):
+    for name in ("discover", "thickness", "qc", "electrodes", "figure-qc", "validate-geodesic", "longitudinal", "make-demo", "crossvalidate", "clinical"):
         p = sub.add_parser(name)
         p.add_argument("subjects", nargs="*")
         if name == "qc":
@@ -160,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     fn = {"discover": cmd_discover, "thickness": cmd_thickness, "qc": cmd_qc, "electrodes": cmd_electrodes,
           "figure-qc": cmd_figure_qc, "validate-geodesic": cmd_validate_geodesic,
-          "longitudinal": cmd_longitudinal, "make-demo": cmd_make_demo, "crossvalidate": cmd_crossvalidate}[args.cmd]
+          "longitudinal": cmd_longitudinal, "make-demo": cmd_make_demo, "crossvalidate": cmd_crossvalidate, "clinical": cmd_clinical}[args.cmd]
     fn(cfg, args)
     return 0
 

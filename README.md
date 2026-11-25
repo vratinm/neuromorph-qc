@@ -12,7 +12,7 @@ spike rates). Spike analysis is deliberately **not** included.
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[test]"
-.venv/bin/pytest                         # 93 tests on synthetic data
+.venv/bin/pytest                         # 107 tests on synthetic data
 .venv/bin/neuromorph-qc make-demo        # SYNTHETIC demo dataset in demo_data/
 .venv/bin/streamlit run app.py           # pick "Site configuration" or "SYNTHETIC demo data" in the sidebar
 ```
@@ -39,6 +39,7 @@ electrodes:                                      # optional
 | `neuromorph-qc qc [--screenshots] [S…]` | Module B (automated) | `qc/qc_automated_checks.csv`, `qc_log.csv`, `qc_findings.csv`, `qc_summary.json`, `qc_report.html`, `qc_screenshots/` |
 | `neuromorph-qc electrodes [S…]` | Module C + geodesic thickness + geometry | `electrodes/electrode_mapping.csv`, `electrode_mapping_qc.csv`, `coordinate_transform_log.json`, `contact_thickness_qc.csv`, `shaft_geometry_qc.csv` |
 | `neuromorph-qc figure-qc [S…] [--reference R]` | Module D | `figure_qc/<current or R>/electrode_inventory_qc.csv`, `shaft_geometry_qc.csv`, `contact_thickness_qc.csv`, `figure_qc_summary.json`, `figure_qc_report.html`, `figure_*.png/.svg`, `figure_interactive.html` |
+| `neuromorph-qc clinical [S…]` | clinical annotations and concordance (optional inputs) | `clinical/contact_labels.csv`, `thickness_by_annotation.csv`, `tissue_concordance.csv`, `target_concordance.csv` |
 | `neuromorph-qc longitudinal` | Module E inventory | `outputs/longitudinal/longitudinal_inventory.csv` |
 | `neuromorph-qc validate-geodesic` | Dijkstra-vs-true geodesic on analytic meshes | `outputs/validation/geodesic_synthetic_validation.csv` |
 | `neuromorph-qc crossvalidate [S]` | compare with an independent reference table | `outputs/validation/crossvalidation_*.csv` |
@@ -54,7 +55,8 @@ append-only CSVs, so the history is kept.
 3. **FreeSurfer QC:** automated checks, slice viewer with white/pial/ribbon/aseg/brainmask overlays, manual decisions and findings, standardized screenshots, Freeview command.
 4. **Electrode Mapping:** import with a declared space, transform validation (landmarks, inverse, `mri_info`), mapping, 5 mm geodesic thickness with missingness reasons.
 5. **Electrode Figure QC:** interactive 3D reconstruction (presentation/diagnostic), inventory, geometry, geodesic diagnostics, figure-to-data validation, checklist, MRI–CT slice review, exports.
-6. **Longitudinal MRI:** session inventory, `recon-all -base/-long` status and commands (launch needs explicit approval), trajectories, change, QC.
+6. **Clinical Annotations:** contact labels from clinical sources (interictal populations, seizure involvement, stimulation), thickness by label group (descriptive), grey/white and planned-target concordance.
+7. **Longitudinal MRI:** session inventory, `recon-all -base/-long` status and commands (launch needs explicit approval), trajectories, change, QC.
 
 Pages that need optional inputs (electrodes, CT, repeat MRI) explain what is missing and stay usable without them.
 

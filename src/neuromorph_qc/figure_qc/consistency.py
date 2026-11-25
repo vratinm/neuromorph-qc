@@ -65,14 +65,20 @@ def inventory_qc(subject: str, mapping: pd.DataFrame, expected: dict[str, Any] |
                      f"label prefix ≠ shaft for {bad[:10]}" if bad else "label prefixes match shaft names", 0, len(bad)))
     # implant sheets (optional)
     implant = implant or {}
+    sheet_name = None
     if "edf_channels" in implant:
-        ch = implant["edf_channels"]
+        ch, sheet_name = implant["edf_channels"], "implant/EDF channel plan"
+    elif "clinical_grey_white" in implant:
+        from ..clinical import contacts_per_shaft_from_chart
+        ch, sheet_name = contacts_per_shaft_from_chart(implant["clinical_grey_white"],
+                                                       r"^([A-Za-z]+?)[\-_ ]?(\d+)$"), "clinical grey/white chart"
+    if sheet_name:
         exp_counts = ch.groupby("shaft")["contact"].nunique().to_dict()
         obs_counts = loc.groupby("shaft")["contact_id"].nunique().to_dict()
         for s in sorted(set(exp_counts) | set(obs_counts)):
             e, o = exp_counts.get(s), obs_counts.get(s)
             rows.append(_row("implant_sheet", f"contacts_per_shaft:{s}", e == o,
-                             f"implant/EDF channel plan {e}, localized {o}", e, o))
+                             f"{sheet_name} {e}, localized {o}", e, o))
     else:
         rows.append(_row("implant_sheet", "contacts_per_shaft", None, "no implant/EDF channel sheet available"))
     if "targets" in implant:
