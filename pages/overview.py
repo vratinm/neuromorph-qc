@@ -3,8 +3,8 @@
 import pandas as pd
 import streamlit as st
 
-from neuromorph_qc import discovery, exports, ui
-from neuromorph_qc.config import output_dir
+from urneuro import discovery, exports, ui
+from urneuro.config import output_dir
 
 st.title("Overview")
 cfg = ui.cfg()
@@ -85,7 +85,7 @@ if b1.button(f"Extract thickness ({len(targets)} filtered subjects)"):
     ui.refresh_registry()
     st.rerun()
 if b2.button(f"Run automated QC ({len(targets)} filtered subjects)"):
-    from neuromorph_qc.qc import automated, reports
+    from urneuro.qc import automated, reports
     prog = st.progress(0.0)
     for i, s in enumerate(targets):
         r = discovery.find(recs, s)

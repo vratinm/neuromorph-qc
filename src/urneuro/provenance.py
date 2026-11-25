@@ -58,7 +58,7 @@ def file_record(path: str | os.PathLike, do_hash: bool = True) -> dict[str, Any]
 
 
 def package_versions() -> dict[str, str]:
-    out = {"python": sys.version.split()[0], "neuromorph_qc": __version__}
+    out = {"python": sys.version.split()[0], "urneuro": __version__}
     for name in PACKAGES:
         try:
             out[name] = metadata.version(name)

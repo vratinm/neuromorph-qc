@@ -9,9 +9,9 @@ import pandas as pd
 import pytest
 from scipy.ndimage import gaussian_filter
 
-from neuromorph_qc import placement as pm
-from neuromorph_qc.placement import export
-from neuromorph_qc.placement.contacts import Adjust, offsets
+from urneuro import placement as pm
+from urneuro.placement import export
+from urneuro.placement.contacts import Adjust, offsets
 
 VOX = 0.5
 SHAPE = (170, 170, 170)

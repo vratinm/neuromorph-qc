@@ -9,8 +9,8 @@ import nibabel as nib
 import numpy as np
 import pytest
 
-from neuromorph_qc import discovery, synthetic, thickness
-from neuromorph_qc.qc import anatomical, automated, manual, reports
+from urneuro import discovery, synthetic, thickness
+from urneuro.qc import anatomical, automated, manual, reports
 
 
 def _rec(cfg, name="SYNTH01"):

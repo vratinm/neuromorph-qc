@@ -1,4 +1,4 @@
-"""Record a narrated walkthrough video of a running NeuroMorph QC app (local only).
+"""Record a narrated walkthrough video of a running Urneuro app (local only).
 
     .venv/bin/python scripts/record_walkthrough.py --url http://127.0.0.1:8517 --subject NM27 \
         --compare-subject NM28 --out outputs/video/walkthrough.mp4
@@ -137,7 +137,7 @@ def walkthrough(page: Page, a: argparse.Namespace, record: bool) -> None:
     idle(page, 1.0)
 
     # Overview
-    c("NeuroMorph QC runs locally against existing FreeSurfer reconstructions. Overview: every subject found in the "
+    c("Urneuro runs locally against existing FreeSurfer reconstructions. Overview: every subject found in the "
       "configured subjects directory, with reconstruction, thickness, QC and electrode status.")
     h(5)
     scroll(page, 450)
@@ -286,7 +286,7 @@ def main() -> None:
     ap.add_argument("--url", default="http://127.0.0.1:8517")
     ap.add_argument("--subject", default="NM27")
     ap.add_argument("--reference", action="store_true", help="also show the configured figure reference")
-    ap.add_argument("--out", default="outputs/video/neuromorph_qc_walkthrough.mp4")
+    ap.add_argument("--out", default="outputs/video/urneuro_walkthrough.mp4")
     ap.add_argument("--skip-warmup", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)

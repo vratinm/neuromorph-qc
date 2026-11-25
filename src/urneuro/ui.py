@@ -15,12 +15,12 @@ DEMO_CONFIG = PROJECT_ROOT / "demo_data" / "config.demo.yaml"
 
 
 def config_choice() -> str | None:
-    env = os.environ.get("NEUROMORPH_CONFIG")
+    env = os.environ.get("URNEURO_CONFIG") or os.environ.get("NEUROMORPH_CONFIG")   # old name still accepted
     opts = {"Site configuration (config.yaml + config.local.yaml)": None}
     if DEMO_CONFIG.exists():
         opts["SYNTHETIC demo data"] = str(DEMO_CONFIG)
     if env and env not in opts.values():
-        opts[f"$NEUROMORPH_CONFIG ({Path(env).name})"] = env
+        opts[f"$URNEURO_CONFIG ({Path(env).name})"] = env
     labels = list(opts)
     default = labels.index(next(k for k, v in opts.items() if v == env)) if env in opts.values() else 0
     choice = st.sidebar.selectbox("Data source", labels, index=default, key="config_label")
@@ -31,7 +31,8 @@ def config_choice() -> str | None:
 def _cfg(path: str | None) -> dict:
     """Site config (config.yaml + config.local.yaml) when ``path`` is None, else config.yaml + ``path`` only."""
     if path is None:
-        os.environ.pop("NEUROMORPH_CONFIG", None)   # the sidebar choice overrides the launch environment
+        os.environ.pop("URNEURO_CONFIG", None)   # the sidebar choice overrides the launch environment
+        os.environ.pop("NEUROMORPH_CONFIG", None)
         return load_config(None, local=True)
     return load_config(path, local=False)
 

@@ -1,10 +1,10 @@
-# NeuroMorph QC
+# Urneuro
 
 Local-first tool for cortical thickness extraction, FreeSurfer reconstruction QC and SEEG electrode-to-cortex
 QC. It gets existing reconstructions ready for later structure–function analysis (thickness vs interictal
 spike rates). Spike analysis is deliberately **not** included.
 
-* **Scientific layer:** `src/neuromorph_qc/` (typed, tested, no UI code)
+* **Scientific layer:** `src/urneuro/` (typed, tested, no UI code)
 * **Interface:** `app.py` + `pages/` (Streamlit; calls the scientific layer only)
 * **Everything runs locally.** No uploads, external APIs, telemetry or sync. Source data are never modified.
 
@@ -13,7 +13,7 @@ spike rates). Spike analysis is deliberately **not** included.
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[test]"
 .venv/bin/pytest                         # 107 tests on synthetic data
-.venv/bin/neuromorph-qc make-demo        # SYNTHETIC demo dataset in demo_data/
+.venv/bin/urneuro make-demo        # SYNTHETIC demo dataset in demo_data/
 .venv/bin/streamlit run app.py           # pick "Site configuration" or "SYNTHETIC demo data" in the sidebar
 ```
 
@@ -34,15 +34,15 @@ electrodes:                                      # optional
 
 | Command | What it does | Main outputs (`outputs/<subject>/…`) |
 |---|---|---|
-| `neuromorph-qc discover` | subject registry with status and provenance | `outputs/subject_registry.csv` |
-| `neuromorph-qc thickness [S…]` | Module A | `thickness/regional_thickness.csv`, `hemispheric_asymmetry.csv`, `patient_thickness_summary.csv`, `vertex_thickness.npz` (+ cohort tables) |
-| `neuromorph-qc qc [--screenshots] [S…]` | Module B (automated) | `qc/qc_automated_checks.csv`, `qc_log.csv`, `qc_findings.csv`, `qc_summary.json`, `qc_report.html`, `qc_screenshots/` |
-| `neuromorph-qc electrodes [S…]` | Module C + geodesic thickness + geometry | `electrodes/electrode_mapping.csv`, `electrode_mapping_qc.csv`, `coordinate_transform_log.json`, `contact_thickness_qc.csv`, `shaft_geometry_qc.csv` |
-| `neuromorph-qc figure-qc [S…] [--reference R]` | Module D | `figure_qc/<current or R>/electrode_inventory_qc.csv`, `shaft_geometry_qc.csv`, `contact_thickness_qc.csv`, `figure_qc_summary.json`, `figure_qc_report.html`, `figure_*.png/.svg`, `figure_interactive.html` |
-| `neuromorph-qc clinical [S…]` | clinical annotations and concordance (optional inputs) | `clinical/contact_labels.csv`, `thickness_by_annotation.csv`, `tissue_concordance.csv`, `target_concordance.csv` |
-| `neuromorph-qc longitudinal` | Module E inventory | `outputs/longitudinal/longitudinal_inventory.csv` |
-| `neuromorph-qc validate-geodesic` | Dijkstra-vs-true geodesic on analytic meshes | `outputs/validation/geodesic_synthetic_validation.csv` |
-| `neuromorph-qc crossvalidate [S]` | compare with an independent reference table | `outputs/validation/crossvalidation_*.csv` |
+| `urneuro discover` | subject registry with status and provenance | `outputs/subject_registry.csv` |
+| `urneuro thickness [S…]` | Module A | `thickness/regional_thickness.csv`, `hemispheric_asymmetry.csv`, `patient_thickness_summary.csv`, `vertex_thickness.npz` (+ cohort tables) |
+| `urneuro qc [--screenshots] [S…]` | Module B (automated) | `qc/qc_automated_checks.csv`, `qc_log.csv`, `qc_findings.csv`, `qc_summary.json`, `qc_report.html`, `qc_screenshots/` |
+| `urneuro electrodes [S…]` | Module C + geodesic thickness + geometry | `electrodes/electrode_mapping.csv`, `electrode_mapping_qc.csv`, `coordinate_transform_log.json`, `contact_thickness_qc.csv`, `shaft_geometry_qc.csv` |
+| `urneuro figure-qc [S…] [--reference R]` | Module D | `figure_qc/<current or R>/electrode_inventory_qc.csv`, `shaft_geometry_qc.csv`, `contact_thickness_qc.csv`, `figure_qc_summary.json`, `figure_qc_report.html`, `figure_*.png/.svg`, `figure_interactive.html` |
+| `urneuro clinical [S…]` | clinical annotations and concordance (optional inputs) | `clinical/contact_labels.csv`, `thickness_by_annotation.csv`, `tissue_concordance.csv`, `target_concordance.csv` |
+| `urneuro longitudinal` | Module E inventory | `outputs/longitudinal/longitudinal_inventory.csv` |
+| `urneuro validate-geodesic` | Dijkstra-vs-true geodesic on analytic meshes | `outputs/validation/geodesic_synthetic_validation.csv` |
+| `urneuro crossvalidate [S]` | compare with an independent reference table | `outputs/validation/crossvalidation_*.csv` |
 
 Every table gets a `.provenance.json` sidecar with package versions, the locally installed FreeSurfer build,
 input paths and SHA-256 hashes, parameters and a timestamp. Manual QC decisions go to `review_state/` as

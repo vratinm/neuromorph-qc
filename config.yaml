@@ -1,6 +1,6 @@
-# NeuroMorph QC default configuration (safe to commit: no paths to patient data, no subject codes).
+# Urneuro default configuration (safe to commit: no paths to patient data, no subject codes).
 # Site-specific settings go in config.local.yaml (git-ignored), which is deep-merged over this file.
-# Select another file with the NEUROMORPH_CONFIG environment variable.
+# Select another file with the URNEURO_CONFIG environment variable.
 
 project:
   output_dir: outputs            # relative to the project root unless absolute
@@ -50,7 +50,7 @@ mapping:
 geodesic:
   radius_mm: 5.0
   # Dijkstra on mesh edges overestimates true surface geodesics. Edge lengths are divided by this factor.
-  # 1.06 matches the existing MATLAB pipeline; re-measure with `neuromorph-qc validate-geodesic`.
+  # 1.06 matches the existing MATLAB pipeline; re-measure with `urneuro validate-geodesic`.
   edge_scale: 1.06
   summary: uniform_mean          # uniform_mean | area_weighted_mean | median
   traverse_invalid_vertices: true  # paths may cross medial-wall vertices; their values are never used

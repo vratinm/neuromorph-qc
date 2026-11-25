@@ -7,10 +7,10 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from neuromorph_qc import ui
-from neuromorph_qc.config import output_dir
-from neuromorph_qc.electrodes import coordinates, importers, pipeline
-from neuromorph_qc.electrodes.mapping import MISSINGNESS
+from urneuro import ui
+from urneuro.config import output_dir
+from urneuro.electrodes import coordinates, importers, pipeline
+from urneuro.electrodes.mapping import MISSINGNESS
 
 st.title("Electrode-to-Cortex Mapping")
 cfg = ui.cfg()

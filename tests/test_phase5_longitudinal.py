@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from neuromorph_qc import discovery, longitudinal, synthetic
+from urneuro import discovery, longitudinal, synthetic
 
 
 @pytest.fixture()

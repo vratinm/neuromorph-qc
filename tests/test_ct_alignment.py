@@ -6,9 +6,9 @@ import nibabel as nib
 import numpy as np
 import pandas as pd
 
-from neuromorph_qc import synthetic
-from neuromorph_qc.electrodes import ct_alignment
-from neuromorph_qc.electrodes.coordinates import SubjectFrame, apply
+from urneuro import synthetic
+from urneuro.electrodes import ct_alignment
+from urneuro.electrodes.coordinates import SubjectFrame, apply
 
 
 def _setup(tmp_path, recon, shift_mm=0.0):

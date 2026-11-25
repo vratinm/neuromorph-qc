@@ -1,4 +1,4 @@
-"""Shared fixtures. All test data are SYNTHETIC (see neuromorph_qc.synthetic); no patient data."""
+"""Shared fixtures. All test data are SYNTHETIC (see urneuro.synthetic); no patient data."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from neuromorph_qc.config import load_config
-from neuromorph_qc import synthetic
+from urneuro.config import load_config
+from urneuro import synthetic
 
 
 @pytest.fixture(scope="session")

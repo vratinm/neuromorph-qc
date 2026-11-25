@@ -1,4 +1,4 @@
-"""Configuration loading: config.yaml deep-merged with config.local.yaml (or $NEUROMORPH_CONFIG)."""
+"""Configuration loading: config.yaml deep-merged with config.local.yaml (or $URNEURO_CONFIG)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def load_config(path: str | os.PathLike | None = None, local: bool = True) -> di
     """Load the default config and merge site overrides.
 
     Order: ``config.yaml`` → ``config.local.yaml`` (if present and ``local``) → ``path`` or
-    ``$NEUROMORPH_CONFIG`` (if given).
+    ``$URNEURO_CONFIG`` (if given).
     """
     cfg: dict[str, Any] = {}
     default = PROJECT_ROOT / "config.yaml"
@@ -36,7 +36,7 @@ def load_config(path: str | os.PathLike | None = None, local: bool = True) -> di
     loc = PROJECT_ROOT / "config.local.yaml"
     if local and loc.exists():
         cfg = deep_merge(cfg, yaml.safe_load(loc.read_text()) or {})
-    extra = path or os.environ.get("NEUROMORPH_CONFIG")
+    extra = path or os.environ.get("URNEURO_CONFIG") or os.environ.get("NEUROMORPH_CONFIG")   # old name still accepted
     if extra:
         cfg = deep_merge(cfg, yaml.safe_load(Path(extra).expanduser().read_text()) or {})
     cfg.setdefault("_meta", {})["project_root"] = str(PROJECT_ROOT)

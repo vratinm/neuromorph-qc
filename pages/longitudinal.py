@@ -4,8 +4,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from neuromorph_qc import longitudinal, ui
-from neuromorph_qc.config import output_dir
+from urneuro import longitudinal, ui
+from urneuro.config import output_dir
 
 st.title("Longitudinal MRI (prototype)")
 cfg = ui.cfg()

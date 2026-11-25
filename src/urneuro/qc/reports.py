@@ -82,7 +82,7 @@ def _report_html(rec, checks, log, findings, summary, out: Path) -> str:
     parts = [f"<!doctype html><html><head><meta charset='utf-8'><title>QC {html.escape(rec.subject)}</title>"
              f"<style>{CSS}</style></head><body>",
              f"<h1>FreeSurfer reconstruction QC: {html.escape(rec.subject)}</h1>",
-             f"<p class='note'>Generated {summary['generated_at']} by NeuroMorph QC. Reconstruction: "
+             f"<p class='note'>Generated {summary['generated_at']} by Urneuro. Reconstruction: "
              f"{html.escape(rec.recon_dir)} (FreeSurfer {html.escape(str(rec.recon_fs_version))}).</p>",
              "<h2>Status</h2>",
              f"<p><span class='badge {'error' if a.get('n_errors') else 'ok'}'>Automated errors: {a.get('n_errors', 0)}</span>"

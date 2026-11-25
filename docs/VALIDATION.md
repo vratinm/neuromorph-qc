@@ -39,7 +39,7 @@ equal FreeSurfer 8.2.0 `mri_info` output (max diff 4.7×10⁻⁶).
 **4. Independent re-implementation check (NM27, 46 contacts).** Compared with the lab's MATLAB pipeline
 (`thk_sample/thk_contacts`, run 2026-10-04): coordinates identical, eligibility 46/46, anchor vertex 46/46, and
 **5 mm geodesic-disc thickness identical for all 32 eligible contacts (max |diff| 0.000000 mm)**, with identical
-disc vertex counts. Reproduce with `neuromorph-qc crossvalidate NM27`. This shows the two implementations agree;
+disc vertex counts. Reproduce with `urneuro crossvalidate NM27`. This shows the two implementations agree;
 it does not validate the shared method choices (midthickness, edge scale, eligibility rules).
 
 **5. Figure reproduction.** The NM27 sanity figure's data state (9 shafts; 4 localized, 46 contacts; 5
@@ -56,7 +56,7 @@ NM27's 46-contact snapshot behind the reference figure sat farther from metal (m
 
 ## Geodesic edge-scale measurement
 
-`neuromorph-qc validate-geodesic` measures the Dijkstra path / true geodesic ratio for vertex pairs at 3.5–6.5 mm:
+`urneuro validate-geodesic` measures the Dijkstra path / true geodesic ratio for vertex pairs at 3.5–6.5 mm:
 
 | Mesh | mean edge (mm) | median ratio | Jaccard (disc vs true), unscaled → scaled |
 |---|---|---|---|

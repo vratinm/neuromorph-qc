@@ -10,12 +10,12 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from neuromorph_qc import ui
-from neuromorph_qc.config import output_dir, subject_cfg
-from neuromorph_qc.electrodes import ct_alignment
-from neuromorph_qc.electrodes.coordinates import SubjectFrame, apply
-from neuromorph_qc.figure_qc import consistency, reports, visualization
-from neuromorph_qc.qc import anatomical, manual
+from urneuro import ui
+from urneuro.config import output_dir, subject_cfg
+from urneuro.electrodes import ct_alignment
+from urneuro.electrodes.coordinates import SubjectFrame, apply
+from urneuro.figure_qc import consistency, reports, visualization
+from urneuro.qc import anatomical, manual
 
 st.title("Electrode Reconstruction Figure QC")
 cfg = ui.cfg()
@@ -42,11 +42,11 @@ def build(subject, reference, cfg_key, nonce, fingerprint, settings, source_stam
     return reports.run_figure_qc(cfg, r, reference=reference)
 
 
-from neuromorph_qc.electrodes.pipeline import recon_fingerprint, settings_key  # noqa: E402
+from urneuro.electrodes.pipeline import recon_fingerprint, settings_key  # noqa: E402
 # cache key: changes when settings, reconstruction files or the electrode table change, or on explicit re-run
 _src = None
 try:
-    from neuromorph_qc.electrodes.pipeline import primary_source
+    from urneuro.electrodes.pipeline import primary_source
     _src = primary_source(cfg, rec.subject)
 except Exception:  # noqa: BLE001
     pass

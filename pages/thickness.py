@@ -6,9 +6,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from neuromorph_qc import exports, thickness, ui
-from neuromorph_qc.config import output_dir
-from neuromorph_qc.figure_qc.visualization import decimate_cluster_values
+from urneuro import exports, thickness, ui
+from urneuro.config import output_dir
+from urneuro.figure_qc.visualization import decimate_cluster_values
 
 st.title("Cortical Thickness")
 cfg = ui.cfg()

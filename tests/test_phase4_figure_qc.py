@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from neuromorph_qc import discovery, synthetic
-from neuromorph_qc.electrodes import pipeline
-from neuromorph_qc.figure_qc import consistency, reports, visualization
+from urneuro import discovery, synthetic
+from urneuro.electrodes import pipeline
+from urneuro.figure_qc import consistency, reports, visualization
 
 
 @pytest.fixture()
@@ -21,7 +21,7 @@ def ctx(cfg, tmp_path):
     res = pipeline.run_subject(cfg, rec, write=False)
     traj = pd.DataFrame([{"trajectory_id": "CT1", "deep_x": -40.0, "deep_y": 20.0, "deep_z": 10.0,
                           "outer_x": -65.0, "outer_y": 22.0, "outer_z": 12.0}])
-    from neuromorph_qc.electrodes import geometry
+    from urneuro.electrodes import geometry
     match = geometry.match_provisional(traj, res["mapping"], 3.0)
     spec = visualization.build_spec("SYNTH01", res["mapping"], cfg, traj, match)
     fig = visualization.render_plotly(spec)

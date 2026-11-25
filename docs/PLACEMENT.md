@@ -1,7 +1,7 @@
 # Electrode Placement (prototype)
 
 Places every sEEG contact automatically from the CT registered to the T1, for review in the **Electrode Placement**
-page. Code: `src/neuromorph_qc/placement/`; page: `pages/electrode_placement.py`; tests: `tests/test_placement.py`
+page. Code: `src/urneuro/placement/`; page: `pages/electrode_placement.py`; tests: `tests/test_placement.py`
 (synthetic CT only).
 
 ## Inputs (site configuration)

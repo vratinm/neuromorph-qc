@@ -1,16 +1,16 @@
-"""NeuroMorph QC: Streamlit entry point.
+"""Urneuro: Streamlit entry point.
 
     streamlit run app.py                                         # site configuration
-    NEUROMORPH_CONFIG=demo_data/config.demo.yaml streamlit run app.py   # synthetic demo
+    URNEURO_CONFIG=demo_data/config.demo.yaml streamlit run app.py   # synthetic demo
 
-The interface only calls functions in ``src/neuromorph_qc``; all scientific processing lives there.
+The interface only calls functions in ``src/urneuro``; all scientific processing lives there.
 """
 
 import streamlit as st
 
-from neuromorph_qc import ui
+from urneuro import ui
 
-st.set_page_config(page_title="NeuroMorph QC", layout="wide")
+st.set_page_config(page_title="Urneuro", layout="wide")
 
 ui.sidebar()
 

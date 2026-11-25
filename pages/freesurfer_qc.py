@@ -7,11 +7,11 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from neuromorph_qc import freesurfer_io as fsio
-from neuromorph_qc import ui
-from neuromorph_qc.config import output_dir
-from neuromorph_qc.qc import anatomical, automated, manual, reports
-from neuromorph_qc.qc.automated import DK_REGIONS
+from urneuro import freesurfer_io as fsio
+from urneuro import ui
+from urneuro.config import output_dir
+from urneuro.qc import anatomical, automated, manual, reports
+from urneuro.qc.automated import DK_REGIONS
 
 st.title("FreeSurfer Reconstruction QC")
 cfg = ui.cfg()

@@ -4,7 +4,7 @@ Nothing in this module writes into a FreeSurfer subject directory.
 
 Coordinate convention: FreeSurfer surface files (``?h.white``, ``?h.pial`` …) store vertex coordinates in
 *surface RAS* ("tkregister RAS", tkrRAS) of the conformed volume (``orig.mgz``), NOT scanner RAS. The two
-differ by a translation (c_ras) for conformed volumes. See :mod:`neuromorph_qc.electrodes.coordinates`.
+differ by a translation (c_ras) for conformed volumes. See :mod:`urneuro.electrodes.coordinates`.
 """
 
 from __future__ import annotations

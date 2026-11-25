@@ -4,8 +4,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from neuromorph_qc import clinical, ui
-from neuromorph_qc.config import expand
+from urneuro import clinical, ui
+from urneuro.config import expand
 
 st.title("Clinical Annotations")
 cfg = ui.cfg()
@@ -49,7 +49,7 @@ with tabs[0]:
                    "statistic is given.")
         ui.df(tb.drop(columns=["note"]).round(3))
         labels = tables["contact_labels.csv"]
-        from neuromorph_qc.electrodes import pipeline
+        from urneuro.electrodes import pipeline
         m = pipeline.run_subject(cfg, rec, write=False)["mapping"][["contact_id", "local_thickness_mm"]]
         d = labels.merge(m, on="contact_id")
         grouping = st.selectbox("Grouping", list(clinical.GROUPINGS),

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from neuromorph_qc import asymmetry, discovery, exports, freesurfer_io as fsio, synthetic, thickness
+from urneuro import asymmetry, discovery, exports, freesurfer_io as fsio, synthetic, thickness
 
 
 # ----------------------------------------------------------------------------------- stats parsing

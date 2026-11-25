@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from neuromorph_qc import clinical, synthetic
-from neuromorph_qc.electrodes import pipeline
-from neuromorph_qc.figure_qc import consistency
+from urneuro import clinical, synthetic
+from urneuro.electrodes import pipeline
+from urneuro.figure_qc import consistency
 
 
 @pytest.fixture()

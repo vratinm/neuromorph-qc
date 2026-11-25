@@ -1,4 +1,4 @@
-"""Write placement results: NeuroMorph table, YAEL plan, and the post-save EDF channel fix for YAEL.
+"""Write placement results: Urneuro table, YAEL plan, and the post-save EDF channel fix for YAEL.
 
 YAEL hands each shaft's channels out in increasing order, so a shaft whose EDF channels are out of order
 (NM32/NM36 shaft O: channels 11-13 carry O13-O15, channels 23-24 carry O11-O12) is saved with the wrong channel
@@ -57,7 +57,7 @@ def _backup(path: Path, tag: str) -> Path:
 def write_yael_plan(plan_csv: str | Path, table: pd.DataFrame) -> Path:
     """Fill Coord/OrigCoord (tkrRAS) of YAEL's electrodes_unsaved.csv; returns the backup path."""
     plan_csv = Path(plan_csv)
-    backup = _backup(plan_csv, "neuromorph_placement")
+    backup = _backup(plan_csv, "urneuro_placement")
     rows = list(csv.DictReader(open(plan_csv)))
     pos = {(r.shaft, int(r.contact)): r for r in table.itertuples()}
     missing = [f"{r['LabelPrefix']}{r['ContactOrder']}" for r in rows if (r["LabelPrefix"], int(r["ContactOrder"])) not in pos]

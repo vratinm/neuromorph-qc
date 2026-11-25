@@ -1,4 +1,4 @@
-"""Command-line entry point: ``neuromorph-qc <command> [subjects...]``.
+"""Command-line entry point: ``urneuro <command> [subjects...]``.
 
 Commands run locally and write only under the configured output directory.
 """
@@ -13,7 +13,7 @@ import sys
 from . import discovery, exports
 from .config import load_config, output_dir
 
-log = logging.getLogger("neuromorph_qc")
+log = logging.getLogger("urneuro")
 
 
 def _subjects(recs, names):
@@ -156,7 +156,7 @@ def cmd_make_demo(cfg, args):
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="neuromorph-qc")
+    ap = argparse.ArgumentParser(prog="urneuro")
     ap.add_argument("--config", help="extra YAML merged over config.yaml/config.local.yaml")
     ap.add_argument("-v", "--verbose", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)

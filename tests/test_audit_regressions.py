@@ -16,9 +16,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from neuromorph_qc import config, freesurfer_io as fsio, longitudinal, synthetic
-from neuromorph_qc.electrodes import coordinates, geodesic, importers, mapping, pipeline
-from neuromorph_qc.figure_qc import consistency, visualization
+from urneuro import config, freesurfer_io as fsio, longitudinal, synthetic
+from urneuro.electrodes import coordinates, geodesic, importers, mapping, pipeline
+from urneuro.figure_qc import consistency, visualization
 
 
 def _rec(recon, subject="SYNTH01"):

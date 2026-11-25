@@ -9,8 +9,8 @@ import pandas as pd
 import pytest
 from scipy.spatial import cKDTree
 
-from neuromorph_qc import discovery, synthetic
-from neuromorph_qc.electrodes import coordinates, geodesic, geometry, importers, mapping, pipeline
+from urneuro import discovery, synthetic
+from urneuro.electrodes import coordinates, geodesic, geometry, importers, mapping, pipeline
 
 
 # ----------------------------------------------------------------------------------- coordinates

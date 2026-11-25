@@ -58,7 +58,7 @@ __pycache__/
 .DS_Store
 .streamlit/secrets.toml
 *.log
-# Generated synthetic demo dataset (rebuild with `neuromorph-qc make-demo`)
+# Generated synthetic demo dataset (rebuild with `urneuro make-demo`)
 demo_data/*
 !demo_data/.gitkeep
 # Local tool settings

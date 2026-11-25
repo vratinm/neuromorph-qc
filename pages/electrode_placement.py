@@ -7,12 +7,12 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from neuromorph_qc import placement as pm
-from neuromorph_qc import ui
-from neuromorph_qc.config import expand, output_dir
-from neuromorph_qc.freesurfer_io import read_lut
-from neuromorph_qc.placement import export
-from neuromorph_qc.placement.contacts import Adjust
+from urneuro import placement as pm
+from urneuro import ui
+from urneuro.config import expand, output_dir
+from urneuro.freesurfer_io import read_lut
+from urneuro.placement import export
+from urneuro.placement.contacts import Adjust
 
 st.title("Electrode Placement (prototype)")
 st.caption("Automatic contact placement from the registered CT. Contact positions matched hand placements within 1 mm "
