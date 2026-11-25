@@ -3,3 +3,8 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
+
+[server]
+# Patient-derived data: serve to this computer only. Without this, `streamlit run app.py` listens on every
+# network interface and anyone on the same network could open the app (it has no login).
+address = "127.0.0.1"
