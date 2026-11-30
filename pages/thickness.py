@@ -50,7 +50,7 @@ with tabs[0]:
     d = nat[nat.hemisphere == hemi].sort_values("mean_thickness_mm")
     fig = px.bar(d, x="mean_thickness_mm", y="region", orientation="h", error_x="thickness_sd_mm",
                  labels={"mean_thickness_mm": "ThickAvg (mm, FreeSurfer native)", "region": ""}, height=760)
-    fig.update_traces(marker_color="#4C78A8")
+    fig.update_traces(marker_color=ui.NAVY)
     st.plotly_chart(fig, width="stretch")
     st.markdown("**Native vs independently computed** (uniform vertex mean over valid vertices of the label)")
     ui.df(d[["region", "mean_thickness_mm", "thickness_sd_mm", "surface_area_mm2", "vertex_count",
@@ -61,14 +61,14 @@ with tabs[1]:
     a = asym.dropna(subset=["laterality_index"]).sort_values("laterality_index")
     st.caption("LI = (Left − Right) / (Left + Right); positive = left thicker. Values: FreeSurfer native ThickAvg.")
     fig = go.Figure()
-    fig.add_bar(y=a.region, x=a.left_thickness_mm, name="Left", orientation="h", marker_color="#4C78A8")
-    fig.add_bar(y=a.region, x=a.right_thickness_mm, name="Right", orientation="h", marker_color="#F58518")
+    fig.add_bar(y=a.region, x=a.left_thickness_mm, name="Left", orientation="h", marker_color=ui.NAVY)
+    fig.add_bar(y=a.region, x=a.right_thickness_mm, name="Right", orientation="h", marker_color=ui.GREEN)
     fig.update_layout(barmode="group", height=900, xaxis_title="ThickAvg (mm)")
     l, r = st.columns(2)
     l.plotly_chart(fig, width="stretch")
     fig2 = px.bar(a, x="laterality_index", y="region", orientation="h", height=900,
                   labels={"laterality_index": "Laterality index (L−R)/(L+R)", "region": ""})
-    fig2.update_traces(marker_color=np.where(a.laterality_index > 0, "#4C78A8", "#F58518"))
+    fig2.update_traces(marker_color=np.where(a.laterality_index > 0, ui.NAVY, ui.GREEN))
     r.plotly_chart(fig2, width="stretch")
     ui.df(asym.round(4))
 

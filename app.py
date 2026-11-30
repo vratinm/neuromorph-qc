@@ -12,6 +12,7 @@ from urneuro import ui
 
 st.set_page_config(page_title="Urneuro", layout="wide")
 
+ui.style()
 ui.sidebar()
 
 pages = [

@@ -2,9 +2,65 @@
 gatherUsageStats = false
 
 [theme]
+# Battleplan style: black text only, navy + pine green only, Lexend, white bordered panels.
+# Status colours (red/orange/yellow) are folded into the navy family; alerts are told apart by their border (src/urneuro/ui.py).
 base = "light"
+primaryColor = "#1e3a5f"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0b0d10"
+linkColor = "#1e3a5f"
+borderColor = "#d5d9df"
+showWidgetBorder = true
+showSidebarBorder = true
+dataframeBorderColor = "#e6e8ec"
+dataframeHeaderBackgroundColor = "#ffffff"
+dataframeHeaderTextColor = "#0b0d10"
+font = "Lexend, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "Lexend, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+baseFontSize = 15
+headingFontWeights = [300, 600, 600, 600, 600, 600]
+baseRadius = "8px"
+buttonRadius = "6px"
+redColor = "#1e3a5f"
+orangeColor = "#4c6b92"
+yellowColor = "#8aa3c4"
+blueColor = "#1e3a5f"
+greenColor = "#2d6a4f"
+violetColor = "#1e3a5f"
+grayColor = "#0b0d10"
+redBackgroundColor = "#ffffff"
+orangeBackgroundColor = "#ffffff"
+yellowBackgroundColor = "#ffffff"
+blueBackgroundColor = "#ffffff"
+greenBackgroundColor = "#ffffff"
+violetBackgroundColor = "#ffffff"
+grayBackgroundColor = "#ffffff"
+redTextColor = "#0b0d10"
+orangeTextColor = "#0b0d10"
+yellowTextColor = "#0b0d10"
+blueTextColor = "#0b0d10"
+greenTextColor = "#0b0d10"
+violetTextColor = "#0b0d10"
+grayTextColor = "#0b0d10"
+chartCategoricalColors = ["#1e3a5f", "#2d6a4f", "#8aa3c4", "#93bfa8", "#4c6b92", "#5c9478", "#b9c8dc", "#c3dccf", "#0f2238", "#173d2c"]
+chartSequentialColors = ["#eef2f7", "#d6e0ec", "#bccbde", "#a1b5cf", "#869fc0", "#6c88b0", "#52709d", "#3d5b86", "#2b4970", "#1e3a5f"]
+chartDivergingColors = ["#2d6a4f", "#4f8a6c", "#7fae96", "#b4d1c2", "#e6efea", "#e6ecf4", "#b3c4da", "#7f9bbf", "#4c6b92", "#1e3a5f"]
+
+# Lexend is bundled (static/fonts, SIL OFL 1.1) and served by this app, so no font request leaves the computer.
+[[theme.fontFaces]]
+family = "Lexend"
+url = "app/static/fonts/Lexend-wght.ttf"
+weight = "100 900"
+style = "normal"
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#ffffff"
 
 [server]
 # Patient-derived data: serve to this computer only. Without this, `streamlit run app.py` listens on every
 # network interface and anyone on the same network could open the app (it has no login).
 address = "127.0.0.1"
+# Serves ./static (the bundled Lexend font) at app/static/.
+enableStaticServing = true

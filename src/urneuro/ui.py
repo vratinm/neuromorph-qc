@@ -14,6 +14,57 @@ from .config import PROJECT_ROOT, load_config, output_dir
 DEMO_CONFIG = PROJECT_ROOT / "demo_data" / "config.demo.yaml"
 
 
+NAVY, GREEN = "#1e3a5f", "#2d6a4f"   # the only two accent colours (see .streamlit/config.toml)
+
+# Battleplan style (~/Documents/Research Weekly Battleplan/battleplan-style-guide.md): text is black only, hierarchy
+# comes from weight and size; section headings are small letter-spaced capitals; panels are white with 2px borders.
+_CSS = """
+<style>
+:root{--ink:#0b0d10;--navy:#1e3a5f;--green:#2d6a4f;--navy-2:#8aa3c4;--line:#e6e8ec;--line-2:#d5d9df}
+/* no grey text anywhere */
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] *{color:var(--ink)!important;opacity:1!important;font-weight:300}
+.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] p{color:var(--ink)!important;opacity:1!important;font-weight:500}
+.stApp [data-testid="stTooltipIcon"] svg, .stApp [data-testid="stTooltipHoverTarget"] svg{color:var(--ink)!important;stroke:var(--ink)}
+.stApp [data-baseweb="tab"] p{color:var(--ink)!important;font-weight:300}
+.stApp [data-baseweb="tab"][aria-selected="true"] p{font-weight:600}
+.stApp [data-testid="stMarkdownContainer"] small{color:var(--ink)}
+.stApp input::placeholder, .stApp textarea::placeholder{color:var(--ink);opacity:.45}
+/* headings: page title like the wordmark; sections as small capitals over a hairline */
+.stApp h1{font-weight:300!important;letter-spacing:.12em;text-transform:uppercase;font-size:1.75rem!important}
+.stApp h2, .stApp h3{font-size:.8rem!important;font-weight:600!important;letter-spacing:.14em;text-transform:uppercase;
+  border-top:1px solid var(--line);padding-top:1.1rem!important;margin-top:.9rem}
+.stApp h4, .stApp h5, .stApp h6{font-size:.9rem!important;font-weight:600!important}
+/* sidebar: wordmark above the page list; the current page is a filled navy pill */
+[data-testid="stSidebarNav"]::before{content:"Urneuro";display:block;text-align:center;font-weight:300;font-size:24px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink);padding:.2rem 0 1rem}
+[data-testid="stSidebarNav"] a{border-radius:6px}
+[data-testid="stSidebarNav"] a span{color:var(--ink)!important;font-weight:400}
+[data-testid="stSidebarNav"] a[aria-current="page"]{background:var(--navy)!important}
+[data-testid="stSidebarNav"] a[aria-current="page"] span{color:#ffffff!important;font-weight:500}
+[data-testid="stSidebarNav"] a:not([aria-current="page"]):hover{background:#edf1f6}
+/* panels: white, 2px light border, no fill, no shadow */
+.stApp [data-testid="stExpander"] details{border:2px solid var(--line-2);border-radius:10px}
+.stApp [data-testid="stExpander"] summary p{font-weight:500}
+.stApp [data-testid="stAlertContainer"]{background:#ffffff!important;border:2px solid var(--line-2);border-radius:10px;color:var(--ink)}
+.stApp [data-testid="stAlertContainer"] *{color:var(--ink)!important}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){border-color:var(--navy);border-left-width:6px}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) p{font-weight:500}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){border-color:var(--navy-2);border-left-width:6px}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){border-color:var(--green);border-left-width:6px}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]){border-left-width:6px}
+.stApp [data-testid="stAlertContainer"] svg{fill:var(--ink)!important;color:var(--ink)!important}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) svg{fill:var(--navy)!important;color:var(--navy)!important}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) svg{fill:var(--green)!important;color:var(--green)!important}
+.stApp [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none}
+</style>
+"""
+
+
+def style() -> None:
+    """Apply the shared look (theme colours and fonts are in .streamlit/config.toml)."""
+    st.html(_CSS)
+
+
 def config_choice() -> str | None:
     env = os.environ.get("URNEURO_CONFIG") or os.environ.get("NEUROMORPH_CONFIG")   # old name still accepted
     opts = {"Site configuration (config.yaml + config.local.yaml)": None}

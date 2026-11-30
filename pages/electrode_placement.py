@@ -137,8 +137,8 @@ img, t, s_mm, ck = pm.shaft_slice(ct, pl)
 hi = max(float(np.percentile(img, 99.5)), 1.0)
 fig = go.Figure(go.Heatmap(z=np.clip(img, -200, hi), x=t, y=s_mm, colorscale="gray", showscale=False))
 fig.add_trace(go.Scatter(x=ck[:, 0], y=ck[:, 1], mode="markers+text", text=[f"{shaft}{k + 1}" for k in range(pl.n)],
-                         textposition="top center", textfont=dict(color="#ffcc00", size=10),
-                         marker=dict(size=11, color="rgba(0,0,0,0)", line=dict(color="#ffcc00", width=2))))
+                         textposition="top center", textfont=dict(color="#8fd1ad", size=10),
+                         marker=dict(size=11, color="rgba(0,0,0,0)", line=dict(color="#8fd1ad", width=2))))
 fig.update_layout(height=260, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="black",
                   xaxis=dict(title="mm along the shaft (deep → surface)", showgrid=False, zeroline=False),
                   yaxis=dict(scaleanchor="x", title="mm", showgrid=False, zeroline=False))
