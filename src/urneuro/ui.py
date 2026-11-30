@@ -67,20 +67,43 @@ def style() -> None:
 
 def guide(page: str) -> None:
     """Guided-tour panel for one page (text in guide.py); shown when the sidebar's Guided tour switch is on."""
-    from .guide import GUIDE
+    from .guide import AFTER_TOUR, GUIDE, TOUR
     g = GUIDE.get(page)
     if not g or not st.session_state.get("show_guide", True):
         return
+    step = TOUR.index(page) + 1
     with st.container(border=True):
-        st.markdown(f"**Guided tour · {g['title']}**\n\n{g['what']}")
+        st.markdown(f"**Guided tour · step {step} of {len(TOUR)} · {g['title']}**\n\n{g['what']}")
         st.markdown("**Try this**\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(g["try"], 1)))
-        name, text = g["concept"]
-        st.markdown(f"**Concept: {name}.** {text}")
-        q, a = g["check"]
-        with st.expander(f"Check yourself: {q}"):
-            st.markdown(a)
-        if g["videos"]:
-            st.markdown("**Watch:** " + " · ".join(f"[{t}]({u})" for t, u in g["videos"]))
+        if g.get("careful"):
+            st.markdown(f"**Careful:** {g['careful']}")
+        with st.expander("What each part of this page shows"):
+            st.markdown("\n".join(f"- **{n}**: {d}" for n, d in g["parts"]))
+        with st.expander("How to read the results"):
+            st.markdown("\n".join(f"- `{n}`: {d}" if " " not in n or "," in n else f"- **{n}**: {d}"
+                                  for n, d in g["read"]))
+        with st.expander("Concepts"):
+            st.markdown("\n\n".join(f"**{n}.** {t}" for n, t in g["concepts"]))
+        with st.expander("When not to trust the output"):
+            st.markdown("\n".join(f"- {t}" for t in g["distrust"]))
+        with st.expander("Where this lives in the code"):
+            st.markdown("\n".join(f"- `{p}`: {d}" for p, d in g["code"]))
+        with st.expander(f"Check yourself ({len(g['checks'])} questions)"):
+            st.markdown("\n".join(f"{i}. {q}" for i, (q, _) in enumerate(g["checks"], 1)))
+            if st.toggle("Show answers", key=f"guide_answers_{page}"):
+                st.markdown("\n".join(f"{i}. {a}" for i, (_, a) in enumerate(g["checks"], 1)))
+        vids = list(g["videos"]) + (AFTER_TOUR[1] if step == len(TOUR) else [])
+        if vids:
+            st.markdown("**Watch:** " + " · ".join(f"[{t}]({u})" for t, u in vids))
+        if step == len(TOUR):
+            st.markdown(f"**End of the tour.** {AFTER_TOUR[0]}")
+        prev_, next_ = st.columns(2)
+        if step > 1:
+            p = TOUR[step - 2]
+            prev_.page_link(f"pages/{p}.py", label=f"Previous: {GUIDE[p]['title']}", icon=":material/arrow_back:")
+        if step < len(TOUR):
+            n = TOUR[step]
+            next_.page_link(f"pages/{n}.py", label=f"Next: {GUIDE[n]['title']}", icon=":material/arrow_forward:")
 
 
 def config_choice() -> str | None:

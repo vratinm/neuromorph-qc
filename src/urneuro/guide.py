@@ -1,161 +1,458 @@
 """Guided-tour text for each app page (interface content only; no computation).
 
-Shown when "Guided tour" is on in the sidebar. Each entry says what the page shows, three things to try, one
-concept in plain words, a self-check question with its answer, and videos whose titles were checked on YouTube
-(2026-11-30).
+Shown when "Guided tour" is on in the sidebar. Pages are visited in pipeline order (TOUR). Each entry has:
+what the page shows, the parts of the page, things to try, how to read its main table, concepts, when not to
+trust the output, buttons to avoid while learning, where the code lives, three self-check questions with
+answers, and videos whose titles were checked on YouTube (2026-11-30).
 """
 
 from __future__ import annotations
 
 V_RECON = ("FreeSurfer Lecture #1: Overview of FreeSurfer and recon-all", "https://www.youtube.com/watch?v=zeFPx0fMXRQ")
+V_JARGON = ("Introduction To FreeSurfer Jargon", "https://www.youtube.com/watch?v=GywOKtfKZIU")
 V_ROI = ("FreeSurfer #11: ROI Analysis", "https://www.youtube.com/watch?v=ho_cFxkXS5E")
 V_SBM = ("Surface-based morphometry in MRI using FreeSurfer (ILAE)", "https://www.youtube.com/watch?v=i3gqVpv-AcA")
 V_FAIL = ("FreeSurfer Lecture #2: Group Analyses and Failure Modes", "https://www.youtube.com/watch?v=qCC4IsLWWGE")
 V_PIAL = ("FreeSurfer #13: SkullStripping and Pial Surface Errors", "https://www.youtube.com/watch?v=WaPtktm2EX4")
 V_REG = ("Basics of Image Processing: Image Registration", "https://www.youtube.com/watch?v=ecu8kreTwYM")
+V_ANTS = ("ANTs Tutorial by Brian Avants", "https://www.youtube.com/watch?v=-bUNW1Xha0Q")
 V_YAEL = ("Yet Another Electrode Localization: a short demo", "https://www.youtube.com/watch?v=dSxJqBiw3sk")
+V_MNE = ("MNE-Python Intracranial Electrode Location Tutorial", "https://www.youtube.com/watch?v=8JWDJhXq0VY")
 V_LIN = ("3Blue1Brown: Linear transformations and matrices", "https://www.youtube.com/watch?v=kYB8IZa5AuE")
 V_COMP = ("3Blue1Brown: Matrix multiplication as composition", "https://www.youtube.com/watch?v=XkY2DOUCWMU")
 V_KD = ("K-NN Part 5: KD Trees", "https://www.youtube.com/watch?v=SnFqx3M28wQ")
 V_DIJ = ("Computerphile: Dijkstra's Algorithm", "https://www.youtube.com/watch?v=GazC3A4OQTE")
+V_PANDAS = ("Corey Schafer: Pandas Tutorial (Part 1)", "https://www.youtube.com/watch?v=ZyhVh-qRZPA")
+V_TEST = ("Corey Schafer: Unit Testing Your Code", "https://www.youtube.com/watch?v=6tNS--WetLI")
+
+# Tour order follows the pipeline, not the sidebar order.
+TOUR = ["overview", "thickness", "freesurfer_qc", "electrode_mapping", "figure_qc", "clinical",
+        "electrode_placement", "longitudinal"]
 
 GUIDE: dict[str, dict] = {
     "overview": {
         "title": "Overview",
-        "what": "Every reconstruction Urneuro found, with its status and what is missing. A new subject appears here first.",
-        "try": [
-            "Pick NM28 in the sidebar's Subject box. Every other page then shows NM28.",
-            "Find NM28's row: its status is Complete, and the warnings mention the pial.T1 fallback (a lost symlink).",
-            "Use the Missing input filter to see which subjects have no electrodes or no CT.",
+        "what": "Every reconstruction Urneuro found, with its status, what has been run on it and what is missing. "
+                "A new subject appears here first.",
+        "parts": [
+            ("Counts row", "Subjects, complete reconstructions, and how many have thickness, manual QC, mapped "
+                           "electrodes, figure QC and repeat MRIs."),
+            ("Filters", "Narrow the table by reconstruction status, manual QC status, missing input or name."),
+            ("Subject table", "One row per subject. Clicking a row makes it the current subject for every page."),
+            ("Status definitions", "The exact rule behind each status word."),
+            ("Batch processing", "Runs thickness extraction or automated QC for every subject the filters leave in "
+                                 "view, and saves the registry."),
         ],
-        "concept": ("Reconstruction status",
-                    "Complete means every required file exists and recon-all recorded \"finished without error\". "
-                    "Files alone are not enough: a run that crashed can leave files behind."),
-        "check": ("NM25 shows Missing. What does that mean, and does Urneuro fill anything in?",
-                  "No reconstruction folder was found for NM25. Urneuro never guesses or fills in values; the subject "
-                  "simply has no measurements until a reconstruction exists."),
-        "videos": [V_RECON],
+        "try": [
+            "Click NM28's row, or pick NM28 in the sidebar's Subject box. Every other page then shows NM28.",
+            "Read NM28's warnings column: it mentions the pial.T1 fallback (a lost symlink).",
+            "Set Missing input to electrode coordinates to see which subjects have no contacts yet.",
+        ],
+        "read": [
+            ("recon_status", "Complete, Incomplete, Unreadable, Failed, Missing or Unknown (see the definitions under the table)."),
+            ("recon_fs_version", "The FreeSurfer build that made the reconstruction; 7.3.2 for these subjects."),
+            ("recon_warnings", "Problems that do not change the status, such as a lock file or the pial fallback."),
+            ("missing_files", "Required files that were not found."),
+            ("thickness_status, qc_status, electrode_mapping", "What has been run for the subject so far."),
+        ],
+        "concepts": [
+            ("Reconstruction status", "Complete needs every required file and recon-all's own \"finished without "
+             "error\" record. Files alone are not enough: a run that crashed can leave files behind."),
+            ("Provenance", "Every table Urneuro writes gets a .provenance.json beside it: input files with "
+             "fingerprints, settings, software versions and the time. Anyone can later see exactly how a number was made."),
+        ],
+        "distrust": [
+            "Status Unknown: the files exist but there is no completion record.",
+            "A lock file or steps logged after the finish (NM27): a later run touched the folder.",
+            "The pial fallback: the copy dropped symlinks, so check nothing else is missing.",
+        ],
+        "careful": "Batch buttons only write to outputs/, so they are safe; they can take a few minutes.",
+        "code": [("src/urneuro/discovery.py", "finds subjects and assigns statuses"),
+                 ("src/urneuro/exports.py", "writes tables with their provenance records"),
+                 ("src/urneuro/provenance.py", "builds the provenance record")],
+        "checks": [
+            ("NM25 shows Missing. What does that mean, and does Urneuro fill anything in?",
+             "No reconstruction folder was found. Urneuro never guesses values; the subject has no measurements "
+             "until a reconstruction exists."),
+            ("A subject's folder has every file, but recon-all never wrote \"finished without error\". What status does it get, and why?",
+             "Unknown. Without the completion record there is no proof the run finished cleanly."),
+            ("Why keep a SHA-256 fingerprint of each input file in the provenance record?",
+             "If an input file changes later, its fingerprint changes too, so you can tell whether a result still "
+             "matches the files it came from."),
+        ],
+        "videos": [V_RECON, V_JARGON],
     },
     "thickness": {
         "title": "Cortical Thickness",
-        "what": "Regional cortical thickness for the selected subject: FreeSurfer's own value per region, next to "
-                "Urneuro's independent recomputation of it.",
+        "what": "Regional cortical thickness for the current subject: FreeSurfer's own value for each region, next "
+                "to Urneuro's independent recomputation of it.",
+        "parts": [
+            ("Regional", "Bar chart of FreeSurfer's ThickAvg per Desikan–Killiany region for one hemisphere, with "
+                         "the comparison table below."),
+            ("Left vs right", "Left and right thickness per region, and the laterality index LI = (L − R)/(L + R)."),
+            ("Distributions", "Histogram of every vertex's thickness, and regional values by hemisphere."),
+            ("Surface map", "Thickness at every vertex on the inflated surface."),
+            ("Summary & exports", "Hemisphere and whole-cortex means, and download buttons with provenance."),
+        ],
         "try": [
             "On Regional, choose lh and find the thickest and the thinnest region.",
-            "In the table under the chart, compare mean_thickness_mm with computed_mean_uniform_mm. They should agree to about 0.001 mm.",
-            "Open Surface map to see thickness at every vertex on the inflated brain.",
+            "In the table, compare mean_thickness_mm with computed_mean_uniform_mm: they should agree to about 0.001 mm.",
+            "On Left vs right, find the region with the largest positive LI (left thicker).",
+            "On Surface map, rotate the brain and find where thickness is highest.",
         ],
-        "concept": ("ThickAvg and the recomputed mean",
-                    "ThickAvg in aparc.stats is the plain average of vertex thickness over a region. Recomputing it "
-                    "independently and getting the same number shows the files were read and matched correctly."),
-        "check": ("Why do the uniform and area-weighted means differ, and which one matches ThickAvg?",
-                  "The area-weighted mean gives vertices with larger surrounding area more weight. FreeSurfer's "
-                  "ThickAvg is the plain (uniform) average, so the uniform mean matches it: within 0.0012 mm across "
-                  "476 regions."),
+        "read": [
+            ("mean_thickness_mm", "FreeSurfer's ThickAvg from aparc.stats: the primary value."),
+            ("thickness_sd_mm, surface_area_mm2, vertex_count", "Also from aparc.stats."),
+            ("computed_mean_uniform_mm", "Urneuro's plain average of the vertex map over the region's valid vertices."),
+            ("computed_mean_area_weighted_mm", "Same, weighted by each vertex's area: a different statistic."),
+            ("computed_minus_native_mm", "Recomputed minus FreeSurfer; above 0.01 mm triggers a warning."),
+        ],
+        "concepts": [
+            ("Cortical thickness", "At each vertex, the distance between the white surface (grey–white boundary) "
+             "and the pial surface (outer edge of cortex), capped at 5 mm."),
+            ("Independent recomputation", "Recomputing ThickAvg from the vertex map and getting the same number "
+             "shows the files were read and matched correctly, and that they come from the same run."),
+            ("Valid vertex", "Finite thickness above 0 and at most 5 mm, with a cortical label (not the medial wall)."),
+        ],
+        "distrust": [
+            "computed_minus_native_mm above 0.01 mm: the stats file and the thickness map may come from different runs.",
+            "Regions on surfaces with a very negative Euler number (see FreeSurfer QC).",
+            "Comparing subjects made with different FreeSurfer versions.",
+        ],
+        "careful": None,
+        "code": [("src/urneuro/thickness.py", "reads stats and vertex maps; recomputes regional means"),
+                 ("src/urneuro/asymmetry.py", "laterality index"),
+                 ("src/urneuro/freesurfer_io.py", "reads FreeSurfer files with nibabel")],
+        "checks": [
+            ("Why do the uniform and area-weighted means differ, and which one matches ThickAvg?",
+             "The area-weighted mean gives vertices with more surrounding area more weight. ThickAvg is the plain "
+             "(uniform) average, so the uniform mean matches it: within 0.0012 mm across 476 regions."),
+            ("If one side's value is missing, what does Urneuro put in the LI column?",
+             "Nothing (NaN) with a reason, never 0. A 0 would falsely claim perfect symmetry."),
+            ("Why is the medial wall left out of the averages?",
+             "It is where FreeSurfer's surface closes over the midline; it is not cortex, and its thickness values are not meaningful."),
+        ],
         "videos": [V_ROI, V_SBM],
     },
     "freesurfer_qc": {
         "title": "FreeSurfer QC",
         "what": "Whether the reconstruction can be trusted: automated checks, a slice viewer with the surfaces drawn "
                 "on, and the decision a person records.",
+        "parts": [
+            ("Automated checks", "Every check with pass or fail, error or warning, the value and the threshold."),
+            ("Anatomical viewer", "MRI slices with the white and pial surfaces and segmentation overlays."),
+            ("Manual QC", "Your decision (Pass, Needs review, Fail), findings by region, and the full history."),
+            ("Screenshots", "Standard views generated automatically, labelled as not manually reviewed."),
+            ("Report", "Writes a QC report (HTML) for the subject."),
+        ],
         "try": [
-            "On Automated checks, read the warnings. An Euler number below -100 means the first surface had many defects.",
-            "Open Anatomical viewer and step through coronal slices: the drawn lines are the white and pial surfaces, and they should follow the grey matter.",
+            "On Automated checks, turn off \"Show only checks needing attention\" to see every check, then turn it back on.",
+            "Find the check euler_number_orig_nofix: a value below -100 means the first surface had many defects.",
+            "On Anatomical viewer, move the slice slider: the white and pial lines should follow the grey matter.",
             "Before Manual QC, type your name in the sidebar's Reviewer box. A decision is only saved with a name.",
         ],
-        "concept": ("Euler number",
-                    "A count of holes and handles in the first, uncorrected surface; a surface shaped like a sphere "
-                    "has 2. Very negative values (NM29: -406 and -452) mean FreeSurfer had to fix many defects, so "
-                    "those surfaces need a look by eye."),
-        "check": ("Why can an automated check never set the manual QC status?",
-                  "Automated checks only catch problems someone thought to define. A reconstruction can pass all of "
-                  "them and still be wrong; the manual status records that a person actually looked."),
-        "videos": [V_FAIL, V_PIAL],
-    },
-    "electrode_placement": {
-        "title": "Electrode Placement (prototype)",
-        "what": "A prototype that places every contact automatically from the CT, for a person to review. The lab's "
-                "deliverables still use contacts placed by hand in YAEL.",
-        "try": [
-            "Click Find shafts: each line found is a straight run of bright metal in the CT.",
-            "In step 2, compare the suggested shaft letters with the implant map.",
-            "In step 4, pick a shaft: each circle should sit on its own bright contact in the CT cut along the shaft.",
+        "read": [
+            ("category, check", "What kind of check and which one."),
+            ("hemi", "Left (lh), right (rh) or both."),
+            ("passed", "Whether the value is within the threshold."),
+            ("severity", "error = a definite defect; warning = needs an expert look."),
+            ("value, threshold, detail", "What was measured, the limit, and an explanation."),
         ],
-        "concept": ("Registration",
-                    "The CT was moved into the T1's space by a rigid registration (rotation and shift, no "
-                    "stretching), done by ANTs through YAEL. Contacts are placed in that shared space, so they line "
-                    "up with the brain surfaces."),
-        "check": ("Why are contacts on some shafts marked \"estimated\"?",
-                  "On some CTs the metal is saturated (too bright to tell contacts apart). Those contacts are placed "
-                  "from the tip using the expected spacing instead of being seen directly."),
-        "videos": [V_REG, V_YAEL],
+        "concepts": [
+            ("Euler number", "A count of holes and handles in the first, uncorrected surface; a surface shaped like "
+             "a sphere has 2. Very negative values (NM29: -406 and -452) mean many defects were fixed, so those "
+             "surfaces need a look by eye."),
+            ("Ribbon alignment", "Points 1 mm inside the white surface should be white matter in the segmentation, "
+             "and 1 mm outside should be cortex. This independently tests the surface-to-voxel conversion (96–99% on our data)."),
+            ("Append-only record", "Manual decisions are only ever added, never overwritten. A retracted finding "
+             "stays in the history, so the record shows who decided what and when."),
+        ],
+        "distrust": [
+            "Every automated check passes, but the pial line cuts through cortex or reaches into dura on the slices.",
+            "Lesions, resection cavities or hippocampal sclerosis near contacts: FreeSurfer often fails there.",
+            "\"Not reviewed\": nobody has looked yet. That is currently true of every subject.",
+        ],
+        "careful": "Manual QC decisions are permanent history. Record only real decisions, under your own name.",
+        "code": [("src/urneuro/qc/automated.py", "the automated checks"),
+                 ("src/urneuro/qc/anatomical.py", "slices and surface overlays"),
+                 ("src/urneuro/qc/manual.py", "decisions and findings"),
+                 ("src/urneuro/qc/reports.py", "the HTML report")],
+        "checks": [
+            ("Why can an automated check never set the manual QC status?",
+             "Automated checks only catch problems someone thought to define. A reconstruction can pass all of "
+             "them and still be wrong; the manual status records that a person actually looked."),
+            ("The ribbon check passes at 97%. What does that tell you, and what doesn't it tell you?",
+             "The surfaces and volumes are in the same space and line up. It does not show the surfaces are "
+             "anatomically right; a surface can be wrong in the same way as the segmentation."),
+            ("Why is a retracted finding kept instead of deleted?",
+             "So the record shows the full history of decisions, which matters when results are questioned later."),
+        ],
+        "videos": [V_FAIL, V_PIAL],
     },
     "electrode_mapping": {
         "title": "Electrode Mapping",
         "what": "The core measurement: each contact's coordinates are checked, converted to FreeSurfer's surface "
                 "space, anchored to the cortex, and given a 5 mm disc thickness or a named reason why not.",
+        "parts": [
+            ("1 · Coordinate import", "Reads the configured electrode file (RAVE for these subjects), or a local file "
+                                      "whose space you must declare."),
+            ("2 · Validation and mapping", "Checks the subject name, duplicate contacts and the coordinate "
+                                           "conversion, then maps every contact."),
+            ("Transform chain and matrices", "The 4x4 matrices from scanner RAS to surface RAS and voxels."),
+            ("3 · Contact mapping and local thickness", "Counts, the reasons contacts were excluded, the contact table, "
+                                                        "and distance to cortex against thickness."),
+        ],
         "try": [
             "Keep Configured source and click Validate transforms and map contacts.",
-            "Open Transform chain and matrices: the 4x4 matrices that convert scanner RAS to surface RAS.",
-            "In section 3, sort the table by missingness and read why contacts were excluded.",
+            "Open Transform chain and matrices and find c_ras: the shift between scanner RAS and surface RAS.",
+            "Read the exclusion bar chart: which reason removes the most contacts?",
+            "Filter the table to shaft A and follow its contacts from deep to superficial.",
         ],
-        "concept": ("Coordinate spaces",
-                    "The same point has different numbers in scanner RAS (the scanner's frame) and surface RAS "
-                    "(FreeSurfer's frame, shifted by c_ras). Mixing them up would move contacts by about 34 mm on "
-                    "these subjects."),
-        "check": ("RAVE stores each contact in two spaces. Why is no thickness assigned if they disagree by more than 0.05 mm?",
-                  "Disagreement means a coordinate or a matrix is wrong, and there is no way to tell which. "
-                  "Refusing is safer than guessing."),
+        "read": [
+            ("x, y, z, space", "The coordinates as imported, and the space they were declared in."),
+            ("x_native, y_native, z_native", "The same point in FreeSurfer surface RAS."),
+            ("hemisphere, anatomical_region", "From the nearest midthickness vertex (the anchor)."),
+            ("dist_mid_vertex_mm, dist_pial_mm, dist_white_mm", "Distance from the contact to each surface."),
+            ("tissue_class, gm_fraction_2mm", "Tissue at the contact's voxel; share of grey matter within 2 mm."),
+            ("eligible, local_thickness_mm", "Whether it gets a thickness, and the 5 mm disc value."),
+            ("disc_n_valid, disc_area_coverage", "How many valid vertices the disc held, and its area as a share of a flat 5 mm disc."),
+            ("missingness, missingness_reason", "Why an excluded contact has no thickness."),
+        ],
+        "concepts": [
+            ("Coordinate spaces", "The same point has different numbers in scanner RAS (the scanner's frame) and "
+             "surface RAS (FreeSurfer's frame, shifted by c_ras). Mixing them up would move contacts by about 34 mm here."),
+            ("Anchor", "The nearest vertex on the midthickness surface (halfway between white and pial), found "
+             "quickly with a KD-tree. It decides the contact's hemisphere, region and disc centre."),
+            ("Eligibility, in order", "Manual exclusion; hippocampus, amygdala, subcortical or ventricle; more than "
+             "4 mm from midthickness; white matter more than 2 mm from the white surface; medial-wall anchor; too "
+             "little cortex in the disc. The first rule that applies is the reason recorded."),
+        ],
+        "distrust": [
+            "The two RAVE coordinate columns disagree by more than 0.05 mm: no thickness is assigned, and rightly so.",
+            "White-matter contacts with a thickness (about 45% of assigned values): they inherit the cortex above them by rule.",
+            "Contacts more than 2 mm from CT metal (see Figure QC, MRI–CT alignment).",
+            "A flag that the nearest pial and midthickness vertices are in different hemispheres.",
+        ],
+        "careful": "Mapping only writes to outputs/. A local file must have its space declared; MNI is refused.",
+        "code": [("src/urneuro/electrodes/importers.py", "reads RAVE, BIDS and generic files; checks subject and duplicates"),
+                 ("src/urneuro/electrodes/coordinates.py", "the 4x4 transforms and their checks"),
+                 ("src/urneuro/electrodes/mapping.py", "anchors, distances, tissue, eligibility"),
+                 ("src/urneuro/electrodes/geodesic.py", "the 5 mm disc")],
+        "checks": [
+            ("RAVE stores each contact in two spaces. Why is no thickness assigned if they disagree by more than 0.05 mm?",
+             "Disagreement means a coordinate or a matrix is wrong, and there is no way to tell which. Refusing is safer than guessing."),
+            ("Why are MNI coordinates refused for this step?",
+             "MNI is a template brain. Getting back to this patient's own surfaces would need the inverse of a "
+             "nonlinear warp, which is not available here, so the thickness would come from the wrong place."),
+            ("A contact in the amygdala has no thickness. Which reason does it get, and why does the rule exist?",
+             "deep_or_white_matter. The amygdala is not cortical sheet, so a cortical thickness value would be meaningless there."),
+        ],
         "videos": [V_LIN, V_COMP, V_KD],
     },
     "figure_qc": {
         "title": "Electrode Figure QC",
         "what": "Builds the electrode figure, then proves it matches the data: a validator reads the finished figure "
-                "back and checks every point, colour and label against the tables.",
-        "try": [
-            "On 3D reconstruction, rotate the brain: filled dots have a thickness, open dots do not.",
-            "Open Geodesic sampling to see how many valid vertices each contact's disc contained.",
-            "Open Figure-to-data validation: zero failures means the picture shows exactly what the tables say.",
+                "back and checks every point, colour and label against the tables. Also checks contacts against the CT.",
+        "parts": [
+            ("3D reconstruction", "The brain with every contact, coloured by thickness. Rotate, zoom, change opacity live."),
+            ("Inventory", "Expected vs observed contacts per shaft, from the implant sheets."),
+            ("Geometry", "Per shaft: how straight it is, spacing between contacts, and flagged contacts."),
+            ("Geodesic sampling", "Disc sizes and coverage, and disc thickness against the straight-line ball."),
+            ("Figure-to-data validation", "Each figure check with its result."),
+            ("Checklist", "Manual review items for the figure."),
+            ("MRI–CT alignment", "CT metal under each contact, slices with contacts drawn, and a registration decision."),
+            ("Exports", "PNG and SVG figures."),
         ],
-        "concept": ("Geodesic vs straight-line distance",
-                    "Geodesic distance is measured along the cortical sheet, like walking over hills; straight-line "
-                    "distance cuts straight through. Near a sulcus a 5 mm straight-line ball can reach the opposite "
-                    "bank; the geodesic disc cannot."),
-        "check": ("Why is the validator tested with deliberately broken figures?",
-                  "A check that never fails proves nothing. The 10 tampering tests show that each check catches the "
-                  "error it is meant to."),
-        "videos": [V_DIJ],
+        "try": [
+            "On 3D reconstruction, rotate the brain: filled dots have a thickness, open circles do not.",
+            "On Geometry, look for a shaft whose contact spacing jumps: it may be numbered wrongly.",
+            "On Geodesic sampling, find contacts far from the diagonal: there the straight-line ball reached the opposite bank of a sulcus.",
+            "On MRI–CT alignment, centre on a contact and check it sits on bright metal.",
+        ],
+        "read": [
+            ("residual_mm", "How far a contact sits from its shaft's straight line."),
+            ("spacing_prev_mm, spacing_next_mm", "Distance to neighbouring contacts (about 3.5 mm expected)."),
+            ("disc_n_valid, disc_area_coverage", "Disc size and coverage, as on Electrode Mapping."),
+            ("euclid_ball_mean_mm", "Thickness from a straight-line 5 mm ball: a diagnostic only."),
+            ("section, check, status, severity", "One row per validator check."),
+        ],
+        "concepts": [
+            ("Geodesic vs straight-line distance", "Geodesic distance is measured along the cortical sheet, like "
+             "walking over hills; straight-line distance cuts straight through. Near a sulcus a 5 mm ball can "
+             "reach the opposite bank; the geodesic disc cannot."),
+            ("Dijkstra's algorithm", "Finds the shortest path along mesh edges from the anchor to every vertex, "
+             "stopping at 5 mm. Edge lengths are divided by 1.06 because paths along edges overestimate true distance."),
+            ("Testing the tester", "The validator is run on 10 deliberately broken figures; each must fail. A check "
+             "that never fails proves nothing."),
+        ],
+        "distrust": [
+            "Zero validator failures shows the picture matches the tables, not that the localization is right.",
+            "Orange dashed lines are CT-detected trajectories that were never localized; they have no contacts.",
+            "Spacing flags may mean the contact numbering is off; check against the implant sheet.",
+        ],
+        "careful": "Checklist and registration decisions are recorded permanently under the reviewer's name.",
+        "code": [("src/urneuro/figure_qc/visualization.py", "the figure spec and both renderers"),
+                 ("src/urneuro/figure_qc/consistency.py", "the figure-to-data validator"),
+                 ("src/urneuro/electrodes/geometry.py", "per-shaft geometry"),
+                 ("src/urneuro/electrodes/ct_alignment.py", "CT metal checks")],
+        "checks": [
+            ("Why is the validator tested with deliberately broken figures?",
+             "A check that never fails proves nothing. The tampering tests show each check catches the error it is meant to."),
+            ("A contact's disc thickness is 2.4 mm but its straight-line ball gives 2.9 mm. What might explain the difference?",
+             "The ball likely reached cortex on the opposite bank of a sulcus, which the disc, walking along the sheet, did not."),
+            ("Why does the CT check include a left–right mirror control?",
+             "If mirrored positions also found metal, the metal test would be too loose. Finding none shows the test can tell contacts from empty brain."),
+        ],
+        "videos": [V_DIJ, V_KD],
     },
     "clinical": {
         "title": "Clinical Annotations",
         "what": "Clinical statements transcribed from the clinical deck (spike populations, seizure onset and "
                 "spread, stimulation results), attached to contacts, plus two concordance checks.",
-        "try": [
-            "Open Contact labels to see which contacts the clinicians named, and the source of each statement.",
-            "Open Grey/white concordance: flagged rows are where the segmentation and the clinician's chart disagree.",
-            "Open Thickness by annotation: it is descriptive only, with no p-values.",
+        "parts": [
+            ("Thickness by annotation", "Disc thickness for labelled vs unlabelled contacts, grouped several ways."),
+            ("Contact labels", "Every clinical statement per contact, with its source."),
+            ("Grey/white concordance", "The clinician's grey/white chart against the segmentation, and contacts to review."),
+            ("Target concordance", "Each shaft's planned target against the labels of its deepest contacts."),
         ],
-        "concept": ("Labelled vs unlabelled",
-                    "A contact the clinicians did not mention is not proven uninvolved; nothing was stated about it. "
-                    "That is why comparisons are \"labelled vs not labelled\", never \"involved vs uninvolved\"."),
-        "check": ("Why does this page report no statistical test?",
-                  "Contacts share shafts and a patient, so they are not independent samples. A test that treats them "
-                  "as independent overstates certainty; proper tests need mixed-effects models across patients."),
-        "videos": [],
+        "try": [
+            "On Contact labels, see which contacts the clinicians named, and the source of each statement.",
+            "On Grey/white concordance, read the cross-table: off-diagonal cells are disagreements.",
+            "On Target concordance, find a shaft whose deepest contacts are not in the planned target.",
+            "On Thickness by annotation, change Grouping and see how the groups shift. It is descriptive only.",
+        ],
+        "read": [
+            ("scope, target", "A contact, a bipolar pair or a whole shaft, and which one."),
+            ("category, value", "For example interictal_spikes = major, or ictal = onset."),
+            ("source", "Where the statement came from (the clinical deck, page or slide)."),
+            ("clinical_tissue vs tissue_class", "Clinician's reading vs the segmentation."),
+        ],
+        "concepts": [
+            ("Labelled vs unlabelled", "A contact the clinicians did not mention is not proven uninvolved; nothing "
+             "was stated about it. Comparisons are \"labelled vs not labelled\", never \"involved vs uninvolved\"."),
+            ("Concordance check", "Comparing two independent readings of the same thing. Disagreements are flagged "
+             "for review; neither side is assumed right."),
+            ("Why no p-values", "Contacts share shafts and a patient, so they are not independent samples. A proper "
+             "test needs mixed-effects models across patients."),
+        ],
+        "distrust": [
+            "Transcription errors: the annotation file was typed from slides.",
+            "A target the keyword map cannot interpret is reported as not applicable, never guessed.",
+            "Differences between groups in one patient: too few independent samples for any conclusion.",
+        ],
+        "careful": None,
+        "code": [("src/urneuro/clinical.py", "reads annotations, builds labels and concordance tables")],
+        "checks": [
+            ("Why does this page report no statistical test?",
+             "Contacts share shafts and a patient, so they are not independent samples. A test treating them as "
+             "independent overstates certainty."),
+            ("The segmentation says white matter but the clinician's chart says grey. Which is right?",
+             "Neither is assumed right. The contact is flagged for review on the slices; partial-volume effects and "
+             "1 mm voxels make boundary contacts genuinely ambiguous."),
+            ("A contact has no annotation. Can you call it non-epileptic?",
+             "No. The source simply says nothing about it; absence of a label is not evidence of no involvement."),
+        ],
+        "videos": [V_SBM],
+    },
+    "electrode_placement": {
+        "title": "Electrode Placement (prototype)",
+        "what": "A prototype that places every contact automatically from the CT, for a person to review. The lab's "
+                "deliverables still use contacts placed by hand in YAEL.",
+        "parts": [
+            ("CT summary", "Voxel size and the brightest metal value (saturation shows as about 3070)."),
+            ("1 · Find shafts", "Straight lines of metal found in the CT, as a table and a 3D view."),
+            ("2 · Name the shafts", "Suggested shaft letters for each line; you confirm every row."),
+            ("3 · Place every contact", "Fits the contact pattern along each shaft; saturated shafts are estimated."),
+            ("4 · Review each shaft", "The CT cut along one shaft with its contacts drawn on, plus manual adjustments."),
+            ("5 · Export", "Saves the placement table; can also write into YAEL's files."),
+        ],
+        "try": [
+            "Click Find shafts and compare the number of lines with the number of planned shafts.",
+            "In step 2, compare the suggested letters with the implant map.",
+            "In step 4, pick a shaft: each circle should sit on its own bright contact.",
+            "Find a shaft marked estimated and see why its contacts are hard to see.",
+        ],
+        "read": [
+            ("line, length_mm", "Each metal line found and its length."),
+            ("deep_end, entry", "Brain region at the line's deep end and at its entry; these drive the naming suggestion."),
+            ("estimated", "The CT is saturated along the shaft, so contacts were placed from the tip using the expected spacing."),
+            ("Profile contrast", "How clearly the contacts stand out along the shaft; low values mean a harder shaft."),
+        ],
+        "concepts": [
+            ("Registration", "The CT was moved into the T1's space by a rigid registration (rotation and shift, no "
+             "stretching), done by ANTs through YAEL. Contacts placed in that space line up with the brain surfaces."),
+            ("RANSAC line finding", "Repeatedly picks a few metal points, fits a line, and keeps the line most "
+             "points agree with. It ignores stray bright voxels that do not fit."),
+            ("Tuned vs blind validation", "Placement matched hand placement within 0.09 mm (median) on six "
+             "subjects, but it was tuned on those same six. Only a blind test on new subjects shows real accuracy."),
+        ],
+        "distrust": [
+            "Estimated shafts: contacts are inferred, not seen (median 0.89 mm, up to 2.7 mm from hand placement).",
+            "Naming suggestions: they matched hand letters on 54 of 76 shafts only.",
+            "Crossing or curved shafts, and spacing outside 3.2–3.9 mm: untested.",
+        ],
+        "careful": "Do not click Fill YAEL plan or Fix YAEL channel numbers while learning: they write into YAEL's "
+                   "own files (a backup is kept). Save placement table only writes to outputs/.",
+        "code": [("src/urneuro/placement/ct.py", "reads the CT and its registration"),
+                 ("src/urneuro/placement/lines.py", "finds shafts"),
+                 ("src/urneuro/placement/naming.py", "suggests shaft letters"),
+                 ("src/urneuro/placement/contacts.py", "places contacts"),
+                 ("src/urneuro/placement/export.py", "writes the table and YAEL files")],
+        "checks": [
+            ("Why are contacts on some shafts marked \"estimated\"?",
+             "On some CTs the metal is saturated (too bright to tell contacts apart), so those contacts are placed "
+             "from the tip using the expected spacing instead of being seen."),
+            ("Placement agreed with hand placement to 0.09 mm. Why is that not proof it is accurate?",
+             "The method was tuned on the same subjects, and the reference is one person's hand placement, not ground truth."),
+            ("Why does a rigid registration suit CT to T1 in the same patient?",
+             "It is the same head, so only position and orientation differ; stretching would distort real anatomy. "
+             "Brain shift after implantation is the exception it cannot fix."),
+        ],
+        "videos": [V_REG, V_ANTS, V_YAEL, V_MNE],
     },
     "longitudinal": {
         "title": "Longitudinal MRI (prototype)",
         "what": "A prototype for repeat MRIs: it lists sessions, writes FreeSurfer's longitudinal commands (which "
                 "need explicit approval to run) and computes change over time.",
+        "parts": [
+            ("MRI session inventory", "Every MRI session found per subject; a CT is not counted as an MRI."),
+            ("Processing", "The base template's status, the commands to run, and an approval gate."),
+            ("Measurements and QC", "Checks that block change if any time point or region is missing, a trajectory "
+                                    "plot and change per year."),
+        ],
         "try": [
             "Read the session inventory: no subject has a real repeat MRI yet.",
             "Note that Launch stays disabled until you tick the approval box and type the subject ID.",
+            "If the synthetic demo is selected as data source, look at how annualized change uses the actual dates.",
         ],
-        "concept": ("Longitudinal stream",
-                    "FreeSurfer builds one template from all of a subject's time points, then re-processes each time "
-                    "point against it. That reduces noise compared with separate runs per scan."),
-        "check": ("Why is this page a low priority right now?",
-                  "There is no real repeat MRI to run it on; it has only been tested on synthetic data."),
-        "videos": [],
+        "read": [
+            ("base_status", "Whether the subject's within-subject template exists."),
+            ("annualized_change_mm_per_year", "Change from first to last time point, per year of actual time."),
+        ],
+        "concepts": [
+            ("Longitudinal stream", "FreeSurfer builds one template from all of a subject's time points, then "
+             "re-processes each against it. That reduces noise compared with separate runs per scan."),
+            ("Approval gate", "Commands that take hours and write into FreeSurfer folders run only after an explicit "
+             "approval, never by accident."),
+        ],
+        "distrust": [
+            "Everything here: it has only been tested on synthetic data.",
+            "Change across different FreeSurfer builds or streams: Urneuro blocks it.",
+        ],
+        "careful": "Do not click Launch: it starts recon-all runs that take hours.",
+        "code": [("src/urneuro/longitudinal.py", "inventory, commands, approval gate, change")],
+        "checks": [
+            ("Why is this page a low priority right now?",
+             "There is no real repeat MRI to run it on; it has only been tested on synthetic data."),
+            ("Why must change use actual scan dates rather than visit numbers?",
+             "Visits are not evenly spaced. Change per year needs the real time between scans."),
+            ("Why does one missing region at one time point block all change values?",
+             "Otherwise averages would mix different sets of regions at different times, and the change would be an artefact."),
+        ],
+        "videos": [V_FAIL],
     },
 }
+
+# Shown on the last page of the tour.
+AFTER_TOUR = ("To check your understanding of the code itself, read one test file in tests/ next to the module it "
+              "tests.", [V_PANDAS, V_TEST])
