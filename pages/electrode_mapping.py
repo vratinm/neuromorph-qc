@@ -13,6 +13,7 @@ from urneuro.electrodes import coordinates, importers, pipeline
 from urneuro.electrodes.mapping import MISSINGNESS
 
 st.title("Electrode-to-Cortex Mapping")
+ui.guide("electrode_mapping")
 cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:

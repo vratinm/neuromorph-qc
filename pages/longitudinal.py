@@ -8,6 +8,7 @@ from urneuro import longitudinal, ui
 from urneuro.config import output_dir
 
 st.title("Longitudinal MRI (prototype)")
+ui.guide("longitudinal")
 cfg = ui.cfg()
 recs = ui.registry()
 inv = longitudinal.inventory(cfg, recs)

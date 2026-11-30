@@ -18,6 +18,7 @@ from urneuro.figure_qc import consistency, reports, visualization
 from urneuro.qc import anatomical, manual
 
 st.title("Electrode Reconstruction Figure QC")
+ui.guide("figure_qc")
 cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:

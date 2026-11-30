@@ -11,6 +11,7 @@ from urneuro.config import output_dir
 from urneuro.figure_qc.visualization import decimate_cluster_values
 
 st.title("Cortical Thickness")
+ui.guide("thickness")
 cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:

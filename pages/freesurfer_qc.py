@@ -14,6 +14,7 @@ from urneuro.qc import anatomical, automated, manual, reports
 from urneuro.qc.automated import DK_REGIONS
 
 st.title("FreeSurfer Reconstruction QC")
+ui.guide("freesurfer_qc")
 cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:

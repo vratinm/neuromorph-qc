@@ -7,6 +7,7 @@ from urneuro import discovery, exports, ui
 from urneuro.config import output_dir
 
 st.title("Overview")
+ui.guide("overview")
 cfg = ui.cfg()
 recs = ui.registry()
 if not ui.need(bool(recs), "No subjects found. Configure `freesurfer.subjects_dirs` in config.local.yaml "

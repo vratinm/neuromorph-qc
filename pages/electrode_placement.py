@@ -15,6 +15,7 @@ from urneuro.placement import export
 from urneuro.placement.contacts import Adjust
 
 st.title("Electrode Placement (prototype)")
+ui.guide("electrode_placement")
 st.caption("Automatic contact placement from the registered CT. Contact positions matched hand placements within 1 mm "
            "for 99% of contacts visible in the CT (NM27 to NM32, 901 contacts); saturated CTs give estimates (up to "
            "2.7 mm off). Shaft naming suggestions matched the hand-assigned letters for 54 of 76 shafts: confirm every one.")

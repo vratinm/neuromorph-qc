@@ -65,6 +65,24 @@ def style() -> None:
     st.html(_CSS)
 
 
+def guide(page: str) -> None:
+    """Guided-tour panel for one page (text in guide.py); shown when the sidebar's Guided tour switch is on."""
+    from .guide import GUIDE
+    g = GUIDE.get(page)
+    if not g or not st.session_state.get("show_guide", True):
+        return
+    with st.container(border=True):
+        st.markdown(f"**Guided tour · {g['title']}**\n\n{g['what']}")
+        st.markdown("**Try this**\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(g["try"], 1)))
+        name, text = g["concept"]
+        st.markdown(f"**Concept: {name}.** {text}")
+        q, a = g["check"]
+        with st.expander(f"Check yourself: {q}"):
+            st.markdown(a)
+        if g["videos"]:
+            st.markdown("**Watch:** " + " · ".join(f"[{t}]({u})" for t, u in g["videos"]))
+
+
 def config_choice() -> str | None:
     env = os.environ.get("URNEURO_CONFIG") or os.environ.get("NEUROMORPH_CONFIG")   # old name still accepted
     opts = {"Site configuration (config.yaml + config.local.yaml)": None}
@@ -107,6 +125,9 @@ def refresh_registry() -> None:
 
 
 def sidebar() -> None:
+    st.session_state.setdefault("show_guide", True)
+    st.sidebar.toggle("Guided tour", key="show_guide",
+                      help="Adds a panel to the top of each page: what it shows, what to try, the concept behind it.")
     st.session_state["config_path"] = config_choice()
     c = cfg()
     if c.get("_synthetic_demo"):

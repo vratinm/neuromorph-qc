@@ -8,6 +8,7 @@ from urneuro import clinical, ui
 from urneuro.config import expand
 
 st.title("Clinical Annotations")
+ui.guide("clinical")
 cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:
