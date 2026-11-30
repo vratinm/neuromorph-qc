@@ -56,6 +56,24 @@ _CSS = """
 .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) svg{fill:var(--navy)!important;color:var(--navy)!important}
 .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) svg{fill:var(--green)!important;color:var(--green)!important}
 .stApp [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none}
+/* guided tour: the one all-green element, so it is never mistaken for the page itself */
+.stApp [class*="st-key-guide_"]{background:#eaf3ee;border:2px solid var(--green);border-radius:10px;padding:16px 18px;gap:.6rem}
+.stApp [class*="st-key-guide_"] p, .stApp [class*="st-key-guide_"] li, .stApp [class*="st-key-guide_"] strong,
+.stApp [class*="st-key-guide_"] span, .stApp [class*="st-key-guide_"] code{color:#1f4d39!important}
+.stApp [class*="st-key-guide_"] code{background:#d7e9df}
+.stApp [class*="st-key-guide_"] a, .stApp [class*="st-key-guide_"] a span{color:var(--green)!important;font-weight:500}
+.stApp [class*="st-key-guide_"] [data-testid="stExpander"] details{border:1.5px solid #93bfa8;background:#f6faf7}
+.stApp [class*="st-key-guide_"] [data-testid="stExpander"] summary svg{color:var(--green)!important;fill:var(--green)!important}
+.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] a{border:1.5px solid #93bfa8;background:#f6faf7;border-radius:6px}
+.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] svg{color:var(--green)!important;fill:var(--green)!important}
+.stApp [class*="st-key-guide_"] span.guide-badge{display:inline-block;background:var(--green);color:#ffffff!important;
+  padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  margin-right:8px;vertical-align:2px}
+.stApp [class*="st-key-guide_"] span.guide-title{font-weight:600;font-size:1.05rem}
+/* the sidebar switch that controls the tour carries the same green */
+.st-key-show_guide{background:#eaf3ee;border:1.5px solid var(--green);border-radius:8px;padding:6px 10px}
+.st-key-show_guide p{color:#1f4d39!important;font-weight:600!important}
+.st-key-show_guide input:checked + div, .st-key-show_guide [role="checkbox"][aria-checked="true"]{background:var(--green)!important}
 </style>
 """
 
@@ -72,8 +90,10 @@ def guide(page: str) -> None:
     if not g or not st.session_state.get("show_guide", True):
         return
     step = TOUR.index(page) + 1
-    with st.container(border=True):
-        st.markdown(f"**Guided tour · step {step} of {len(TOUR)} · {g['title']}**\n\n{g['what']}")
+    with st.container(key=f"guide_{page}"):   # the key gives the panel a CSS class: styled green in _CSS
+        st.markdown(f"<span class='guide-badge'>Guided tour · step {step} of {len(TOUR)}</span> "
+                    f"<span class='guide-title'>{g['title']}</span>", unsafe_allow_html=True)
+        st.markdown(g["what"])
         st.markdown("**Try this**\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(g["try"], 1)))
         if g.get("careful"):
             st.markdown(f"**Careful:** {g['careful']}")
