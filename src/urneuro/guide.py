@@ -94,7 +94,8 @@ GUIDE: dict[str, dict] = {
             ("Left vs right", "Left and right thickness per region, and the laterality index LI = (L − R)/(L + R)."),
             ("Distributions", "Histogram of every vertex's thickness, and regional values by hemisphere."),
             ("Surface map", "Thickness at every vertex on the pial, white or inflated surface. Hover shows the "
-                            "region; Highlight region shows one region in colour and the rest in grey."),
+                            "region and lobe; Isolate lobe or Highlight region shows one lobe or region in colour (or alone, with "
+                            "Hide the rest)."),
             ("Summary & exports", "Hemisphere and whole-cortex means, and download buttons with provenance."),
         ],
         "try": [

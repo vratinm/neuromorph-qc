@@ -20,3 +20,12 @@ def test_tie_goes_to_lower_label_and_order_matches_decimation():
     assert list(cluster_majority_label(inv, labels)) == [1, 2]
     Vc, _, _ = decimate_cluster_values(V, np.zeros((0, 3), int), np.ones(3), np.ones(3, bool), 2.0)
     assert len(Vc) == inv.max() + 1          # one label per displayed vertex, in the same order
+
+
+def test_lobes_cover_every_region_once():
+    from urneuro.regions import DK_REGIONS, LOBE_ORDER, LOBES
+    members = [r for lobe in LOBE_ORDER for r in LOBES[lobe]]
+    assert sorted(members) == sorted(DK_REGIONS) and len(members) == 34
+    # FreeSurfer's strict lobe grouping: 11 frontal, 5 parietal, 4 occipital, 9 temporal, 4 cingulate, 1 insula
+    assert [len(LOBES[lobe]) for lobe in LOBE_ORDER] == [11, 5, 4, 9, 4, 1]
+    assert "paracentral" in LOBES["Frontal"] and "entorhinal" in LOBES["Temporal"]

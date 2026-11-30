@@ -9,7 +9,7 @@ import streamlit as st
 from urneuro import exports, thickness, ui
 from urneuro.config import output_dir
 from urneuro.figure_qc.visualization import cluster_index, cluster_majority_label, decimate_cluster_values
-from urneuro.regions import DK_REGIONS, THICKNESS_NOTE
+from urneuro.regions import DK_REGIONS, LOBE_ORDER, LOBES, THICKNESS_NOTE
 
 NONE = "(none)"
 
@@ -56,7 +56,9 @@ with t_reg:
     fig = px.bar(d, x="mean_thickness_mm", y="region", orientation="h", error_x="thickness_sd_mm",
                  labels={"mean_thickness_mm": "ThickAvg (mm, FreeSurfer native)", "region": ""}, height=760)
     sel = st.session_state.get("thk_region", NONE)
-    fig.update_traces(marker_color=[ui.GREEN if r == sel else ui.NAVY for r in d["region"]])
+    lobe_now = st.session_state.get("thk_lobe", NONE)
+    green = {sel} if sel != NONE else set(LOBES.get(lobe_now, []))
+    fig.update_traces(marker_color=[ui.GREEN if r in green else ui.NAVY for r in d["region"]])
     ev = st.plotly_chart(fig, width="stretch", on_select="rerun", selection_mode="points", key="thk_bars")
     pts = ev["selection"]["points"] if ev else []
     clicked = pts[0].get("y") if pts else None
@@ -131,8 +133,13 @@ with t_map:
     cell = sc[2].slider("Display resolution (mm)", 1.0, 4.0, 2.0, 0.5,
                         help="Display-only vertex clustering; measurements always use full-resolution data.")
     rng = sc[3].slider("Colour range (mm)", 0.5, 5.0, (1.5, 3.5), 0.1)
-    sel = st.selectbox("Highlight region", [NONE] + sorted(DK_REGIONS), key="thk_region",
-                       help="Shows one Desikan–Killiany region in colour and the rest in grey. Hover anywhere for the region name.")
+    hc = st.columns([1, 2, 1])
+    lobe_sel = hc[0].selectbox("Isolate lobe", [NONE] + LOBE_ORDER, key="thk_lobe",
+                               help="FreeSurfer's strict lobe grouping of the 34 regions. Cingulate and insula are "
+                                    "kept apart from the four lobes; paracentral counts as frontal.")
+    sel = hc[1].selectbox("Highlight region", [NONE] + sorted(DK_REGIONS), key="thk_region",
+                          help="One Desikan–Killiany region in colour. Takes precedence over the lobe.")
+    hide = hc[2].toggle("Hide the rest", key="thk_hide", help="Show only the chosen region or lobe.")
     try:
         hd = thickness.load_hemisphere(rec.recon_dir, h, cfg, with_inflated=(surf == "inflated"))
         V = {"pial": hd.pial.vertices, "white": hd.white.vertices,
@@ -144,33 +151,49 @@ with t_map:
             lab = cluster_majority_label(cluster_index(V, cell), hd.annot.labels)   # display only
             names = np.array(hd.annot.names + ["unlabelled"], dtype=object)
             cname = names[np.where(lab >= 0, lab, len(hd.annot.names))]
-            hover = [f"{n}<br>{v:.2f} mm" if np.isfinite(v) else f"{n}<br>no valid thickness"
+            hover = [f"{n} ({DK_REGIONS[n][0].lower()})<br>{v:.2f} mm" if n in DK_REGIONS and np.isfinite(v)
+                     else f"{n}<br>{v:.2f} mm" if np.isfinite(v) else f"{n}<br>no valid thickness"
                      for n, v in zip(cname, vals)]
             xyz = dict(x=Vc[:, 0], y=Vc[:, 1], z=Vc[:, 2], text=hover, hovertemplate="%{text}<extra></extra>")
             colour = dict(intensity=np.nan_to_num(vals, nan=rng[0] - 1), cmin=rng[0], cmax=rng[1],
                           colorscale="Viridis", colorbar=dict(title="thickness (mm)"))
-            if sel != NONE and sel in hd.annot.names:
-                inside = (cname == sel)[Fc].sum(axis=1) >= 2          # faces mostly in the region
-                fig = go.Figure([
-                    go.Mesh3d(**xyz, i=Fc[~inside, 0], j=Fc[~inside, 1], k=Fc[~inside, 2], color="#d5d9df"),
-                    go.Mesh3d(**xyz, i=Fc[inside, 0], j=Fc[inside, 1], k=Fc[inside, 2], **colour)])
-                lobe, where, role = DK_REGIONS[sel]
-                row = reg[(reg.measurement_source == "freesurfer_native") & (reg.hemisphere == h)]
-                row = row.set_index("region")["mean_thickness_mm"].sort_values(ascending=False)
+            targets = [sel] if sel != NONE else (LOBES[lobe_sel] if lobe_sel != NONE else [])
+            native = reg[(reg.measurement_source == "freesurfer_native") & (reg.hemisphere == h)].set_index("region")
+            if targets and np.isin(cname, targets).any():
+                vin = np.isin(cname, targets)
+                inside = vin[Fc].sum(axis=1) >= 2                       # faces mostly in the region or lobe
+                shown = [go.Mesh3d(**xyz, i=Fc[inside, 0], j=Fc[inside, 1], k=Fc[inside, 2], **colour)]
+                if not hide:
+                    shown.insert(0, go.Mesh3d(**xyz, i=Fc[~inside, 0], j=Fc[~inside, 1], k=Fc[~inside, 2],
+                                              color="#d5d9df"))
+                fig = go.Figure(shown)
                 m = st.columns(3)
-                if sel in row.index:
-                    m[0].metric(f"{sel}, {h} ThickAvg", f"{row[sel]:.2f} mm")
-                    m[1].metric("Rank in this hemisphere", f"{list(row.index).index(sel) + 1} of {len(row)}",
-                                help="1 = thickest region")
-                m[2].metric("Lobe", lobe)
-                st.caption(f"{where}. Involved in: {role}.")
+                if sel != NONE:
+                    lobe, where, role = DK_REGIONS[sel]
+                    order = native["mean_thickness_mm"].sort_values(ascending=False)
+                    if sel in order.index:
+                        m[0].metric(f"{sel}, {h} ThickAvg", f"{order[sel]:.2f} mm")
+                        m[1].metric("Rank in this hemisphere", f"{list(order.index).index(sel) + 1} of {len(order)}",
+                                    help="1 = thickest region")
+                    m[2].metric("Lobe", lobe)
+                    st.caption(f"{where}. Involved in: {role}.")
+                else:
+                    part = native.loc[native.index.intersection(targets)]
+                    if len(part):
+                        wmean = float((part.mean_thickness_mm * part.surface_area_mm2).sum() / part.surface_area_mm2.sum())
+                        m[0].metric(f"{lobe_sel} lobe, {h}", f"{wmean:.2f} mm",
+                                    help="Mean of the regions' ThickAvg, weighted by region surface area.")
+                        thick, thin = part.mean_thickness_mm.idxmax(), part.mean_thickness_mm.idxmin()
+                        m[1].metric(f"Thickest region: {thick}", f"{part.mean_thickness_mm[thick]:.2f} mm")
+                        m[2].metric(f"Thinnest region: {thin}", f"{part.mean_thickness_mm[thin]:.2f} mm")
+                    st.caption(f"{lobe_sel}: {', '.join(LOBES[lobe_sel])}.")
             else:
                 fig = go.Figure(go.Mesh3d(**xyz, i=Fc[:, 0], j=Fc[:, 1], k=Fc[:, 2], **colour))
             eye = dict(x=-1.6 if h == "lh" else 1.6, y=0, z=0.2)
-            if sel != NONE and (cname == sel).any():           # look at the highlighted region from outside it
-                dv = Vc[cname == sel].mean(axis=0) - Vc.mean(axis=0)
+            if targets and np.isin(cname, targets).any():      # look at the highlighted part from outside it
+                dv = Vc[np.isin(cname, targets)].mean(axis=0) - Vc.mean(axis=0)
                 if np.linalg.norm(dv) > 1e-6:
-                    dv = dv / np.linalg.norm(dv) * 1.4
+                    dv = dv / np.linalg.norm(dv) * (1.4 if sel != NONE else 2.0)   # a lobe needs a wider view
                     eye = dict(x=float(dv[0]), y=float(dv[1]), z=float(dv[2]) + 0.2)
             fig.update_layout(scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
                                          zaxis_visible=False, camera=dict(eye=eye)), height=650,

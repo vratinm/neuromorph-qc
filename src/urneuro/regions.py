@@ -1,7 +1,9 @@
 """Plain-language notes on the 34 Desikan–Killiany cortical regions (interface content only; no computation).
 
-Used by the Cortical Thickness page's Regions tab. Each entry: (lobe, where it is, what it is involved in).
-Functions are simplified summaries for orientation, not a complete account.
+Used by the Cortical Thickness page's Regions tab and surface map. Each entry: (lobe, where it is, what it is
+involved in). Lobes follow FreeSurfer's strict lobe grouping (mri_annotation2label --lobesStrict): cingulate and
+insula are kept apart from the four lobes, and paracentral counts as frontal. Functions are simplified summaries
+for orientation, not a complete account.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ DK_REGIONS: dict[str, tuple[str, str, str]] = {
                             "Eye movements (frontal eye fields); attention; working memory"),
     "cuneus": ("Occipital", "Inner (medial) surface of the occipital lobe, above the calcarine sulcus",
                "Early vision (lower visual field)"),
-    "entorhinal": ("Temporal (medial)", "Front of the parahippocampal gyrus, beside the hippocampus",
+    "entorhinal": ("Temporal", "Front of the parahippocampal gyrus, beside the hippocampus",
                    "Gateway between the hippocampus and the rest of cortex; memory; often involved in mesial temporal epilepsy"),
     "fusiform": ("Temporal", "Underside of the temporal and occipital lobes",
                  "Recognising faces, written words and objects"),
@@ -34,9 +36,9 @@ DK_REGIONS: dict[str, tuple[str, str, str]] = {
                             "Valuing outcomes; reward; emotion"),
     "middletemporal": ("Temporal", "Middle gyrus of the outer temporal surface",
                        "Understanding language; knowledge of meaning; seeing motion (back part)"),
-    "parahippocampal": ("Temporal (medial)", "Parahippocampal gyrus, behind the entorhinal cortex",
+    "parahippocampal": ("Temporal", "Parahippocampal gyrus, behind the entorhinal cortex",
                         "Memory for places and scenes"),
-    "paracentral": ("Frontal / parietal", "Inner surface where the motor and sensory strips meet at the top",
+    "paracentral": ("Frontal", "Inner surface where the motor and sensory strips meet at the top",
                     "Movement and sensation of the leg and foot"),
     "parsopercularis": ("Frontal", "Back part of the inferior frontal gyrus (part of Broca's area)",
                         "Producing speech; planning articulation"),
@@ -78,3 +80,6 @@ THICKNESS_NOTE = (
     "among the thinnest. The temporal pole and entorhinal cortex sit near the skull base, where surfaces are least "
     "reliable: check them on slices before trusting their values."
 )
+
+LOBE_ORDER = ["Frontal", "Parietal", "Occipital", "Temporal", "Cingulate", "Insula"]
+LOBES: dict[str, list[str]] = {lobe: sorted(r for r, v in DK_REGIONS.items() if v[0] == lobe) for lobe in LOBE_ORDER}
