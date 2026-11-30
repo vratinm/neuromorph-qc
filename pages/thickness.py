@@ -8,7 +8,10 @@ import streamlit as st
 
 from urneuro import exports, thickness, ui
 from urneuro.config import output_dir
-from urneuro.figure_qc.visualization import decimate_cluster_values
+from urneuro.figure_qc.visualization import cluster_index, cluster_majority_label, decimate_cluster_values
+from urneuro.regions import DK_REGIONS, THICKNESS_NOTE
+
+NONE = "(none)"
 
 st.title("Cortical Thickness")
 ui.guide("thickness")
@@ -41,9 +44,10 @@ c2.caption(f"Extracted {pd.Timestamp(reg_p.stat().st_mtime, unit='s').strftime('
 reg = pd.read_csv(reg_p)
 asym = pd.read_csv(out / "hemispheric_asymmetry.csv")
 summ = pd.read_csv(out / "patient_thickness_summary.csv")
-tabs = st.tabs(["Regional", "Left vs right", "Distributions", "Surface map", "Summary & exports"])
+t_reg, t_learn, t_lr, t_dist, t_map, t_sum = st.tabs(
+    ["Regional", "Regions", "Left vs right", "Distributions", "Surface map", "Summary & exports"])
 
-with tabs[0]:
+with t_reg:
     nat = reg[reg.measurement_source == "freesurfer_native"]
     if not ui.need(len(nat) > 0, "Native aparc.stats not available for this subject."):
         st.stop()
@@ -51,14 +55,42 @@ with tabs[0]:
     d = nat[nat.hemisphere == hemi].sort_values("mean_thickness_mm")
     fig = px.bar(d, x="mean_thickness_mm", y="region", orientation="h", error_x="thickness_sd_mm",
                  labels={"mean_thickness_mm": "ThickAvg (mm, FreeSurfer native)", "region": ""}, height=760)
-    fig.update_traces(marker_color=ui.NAVY)
-    st.plotly_chart(fig, width="stretch")
+    sel = st.session_state.get("thk_region", NONE)
+    fig.update_traces(marker_color=[ui.GREEN if r == sel else ui.NAVY for r in d["region"]])
+    ev = st.plotly_chart(fig, width="stretch", on_select="rerun", selection_mode="points", key="thk_bars")
+    pts = ev["selection"]["points"] if ev else []
+    clicked = pts[0].get("y") if pts else None
+    if clicked and clicked != st.session_state.get("thk_bar_last"):   # a new click: highlight that region
+        st.session_state["thk_bar_last"] = clicked
+        st.session_state["thk_region"] = clicked
+        st.rerun()
+    st.caption("Click a bar to highlight that region here (green) and on the Surface map tab.")
     st.markdown("**Native vs independently computed** (uniform vertex mean over valid vertices of the label)")
     ui.df(d[["region", "mean_thickness_mm", "thickness_sd_mm", "surface_area_mm2", "vertex_count",
              "computed_mean_uniform_mm", "computed_mean_area_weighted_mm", "computed_vertex_count",
              "computed_minus_native_mm", "processing_status", "source_file"]].round(4))
 
-with tabs[1]:
+with t_learn:
+    st.markdown(THICKNESS_NOTE)
+    piv = reg[reg.measurement_source == "freesurfer_native"].pivot_table(
+        index="region", columns="hemisphere", values="mean_thickness_mm")
+    def _v(name, h):
+        return float(piv.at[name, h]) if name in piv.index and h in piv.columns else np.nan
+    rows = []
+    for name, (lobe, where, role) in DK_REGIONS.items():
+        left, right = _v(name, "lh"), _v(name, "rh")
+        li = (left - right) / (left + right) if np.isfinite(left) and np.isfinite(right) and left + right > 0 else np.nan
+        rows.append({"region": name, "lobe": lobe, "where": where, "involved in": role,
+                     "left mm": left, "right mm": right, "LI": li})
+    tbl = pd.DataFrame(rows).sort_values(["lobe", "region"])
+    lobes = st.multiselect("Lobe", sorted(tbl["lobe"].unique()), key="thk_lobes")
+    ui.df((tbl[tbl["lobe"].isin(lobes)] if lobes else tbl).round(3),
+          column_config={"where": st.column_config.TextColumn(width="large"),
+                         "involved in": st.column_config.TextColumn(width="large")})
+    st.caption(f"{rec.subject}'s FreeSurfer ThickAvg per hemisphere. LI = (L - R)/(L + R), positive = left thicker. "
+               "To see where a region is, click its bar on Regional or choose it under Highlight region on Surface map.")
+
+with t_lr:
     a = asym.dropna(subset=["laterality_index"]).sort_values("laterality_index")
     st.caption("LI = (Left − Right) / (Left + Right); positive = left thicker. Values: FreeSurfer native ThickAvg.")
     fig = go.Figure()
@@ -73,7 +105,7 @@ with tabs[1]:
     r.plotly_chart(fig2, width="stretch")
     ui.df(asym.round(4))
 
-with tabs[2]:
+with t_dist:
     z = np.load(out / "vertex_thickness.npz") if (out / "vertex_thickness.npz").exists() else None
     if ui.need(z is not None, "Vertex-level data unavailable (surfaces or thickness could not be read)."):
         rows = []
@@ -92,13 +124,15 @@ with tabs[2]:
                                y="mean_thickness_mm", points="all", hover_data=["region"],
                                labels={"mean_thickness_mm": "regional ThickAvg (mm)"}), width="stretch")
 
-with tabs[3]:
+with t_map:
     sc = st.columns(4)
     h = sc[0].radio("Hemisphere", ["lh", "rh"], horizontal=True, key="map_h")
     surf = sc[1].selectbox("Surface", ["pial", "white", "inflated"], key="map_s")
     cell = sc[2].slider("Display resolution (mm)", 1.0, 4.0, 2.0, 0.5,
                         help="Display-only vertex clustering; measurements always use full-resolution data.")
     rng = sc[3].slider("Colour range (mm)", 0.5, 5.0, (1.5, 3.5), 0.1)
+    sel = st.selectbox("Highlight region", [NONE] + sorted(DK_REGIONS), key="thk_region",
+                       help="Shows one Desikan–Killiany region in colour and the rest in grey. Hover anywhere for the region name.")
     try:
         hd = thickness.load_hemisphere(rec.recon_dir, h, cfg, with_inflated=(surf == "inflated"))
         V = {"pial": hd.pial.vertices, "white": hd.white.vertices,
@@ -107,20 +141,47 @@ with tabs[3]:
             st.info("Inflated surface not available.")
         else:
             Vc, Fc, vals = decimate_cluster_values(V, hd.white.faces, hd.thickness, hd.valid, cell)
-            fig = go.Figure(go.Mesh3d(x=Vc[:, 0], y=Vc[:, 1], z=Vc[:, 2], i=Fc[:, 0], j=Fc[:, 1], k=Fc[:, 2],
-                                      intensity=np.nan_to_num(vals, nan=rng[0] - 1), cmin=rng[0], cmax=rng[1],
-                                      colorscale="Viridis", colorbar=dict(title="thickness (mm)"),
-                                      hovertemplate="%{intensity:.2f} mm<extra></extra>"))
-            eye = dict(x=-2 if h == "lh" else 2, y=0, z=0.2)
+            lab = cluster_majority_label(cluster_index(V, cell), hd.annot.labels)   # display only
+            names = np.array(hd.annot.names + ["unlabelled"], dtype=object)
+            cname = names[np.where(lab >= 0, lab, len(hd.annot.names))]
+            hover = [f"{n}<br>{v:.2f} mm" if np.isfinite(v) else f"{n}<br>no valid thickness"
+                     for n, v in zip(cname, vals)]
+            xyz = dict(x=Vc[:, 0], y=Vc[:, 1], z=Vc[:, 2], text=hover, hovertemplate="%{text}<extra></extra>")
+            colour = dict(intensity=np.nan_to_num(vals, nan=rng[0] - 1), cmin=rng[0], cmax=rng[1],
+                          colorscale="Viridis", colorbar=dict(title="thickness (mm)"))
+            if sel != NONE and sel in hd.annot.names:
+                inside = (cname == sel)[Fc].sum(axis=1) >= 2          # faces mostly in the region
+                fig = go.Figure([
+                    go.Mesh3d(**xyz, i=Fc[~inside, 0], j=Fc[~inside, 1], k=Fc[~inside, 2], color="#d5d9df"),
+                    go.Mesh3d(**xyz, i=Fc[inside, 0], j=Fc[inside, 1], k=Fc[inside, 2], **colour)])
+                lobe, where, role = DK_REGIONS[sel]
+                row = reg[(reg.measurement_source == "freesurfer_native") & (reg.hemisphere == h)]
+                row = row.set_index("region")["mean_thickness_mm"].sort_values(ascending=False)
+                m = st.columns(3)
+                if sel in row.index:
+                    m[0].metric(f"{sel}, {h} ThickAvg", f"{row[sel]:.2f} mm")
+                    m[1].metric("Rank in this hemisphere", f"{list(row.index).index(sel) + 1} of {len(row)}",
+                                help="1 = thickest region")
+                m[2].metric("Lobe", lobe)
+                st.caption(f"{where}. Involved in: {role}.")
+            else:
+                fig = go.Figure(go.Mesh3d(**xyz, i=Fc[:, 0], j=Fc[:, 1], k=Fc[:, 2], **colour))
+            eye = dict(x=-1.6 if h == "lh" else 1.6, y=0, z=0.2)
+            if sel != NONE and (cname == sel).any():           # look at the highlighted region from outside it
+                dv = Vc[cname == sel].mean(axis=0) - Vc.mean(axis=0)
+                if np.linalg.norm(dv) > 1e-6:
+                    dv = dv / np.linalg.norm(dv) * 1.4
+                    eye = dict(x=float(dv[0]), y=float(dv[1]), z=float(dv[2]) + 0.2)
             fig.update_layout(scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
                                          zaxis_visible=False, camera=dict(eye=eye)), height=650,
                               margin=dict(l=0, r=0, t=10, b=0))
             st.plotly_chart(fig, width="stretch")
-            st.caption("Medial-wall / invalid clusters are drawn below the colour range (dark). Real measured values only.")
+            st.caption("Hover for the region name and thickness. Medial-wall / invalid clusters are drawn below the "
+                       "colour range (dark). Region shown per display cluster = its most common label. Real measured values only.")
     except thickness.ReconstructionError as e:
         st.error(str(e))
 
-with tabs[4]:
+with t_sum:
     ui.df(summ.round(4))
     for name in ("regional_thickness.csv", "hemispheric_asymmetry.csv", "patient_thickness_summary.csv",
                  "vertex_thickness.npz", "vertex_consistency_checks.csv"):

@@ -161,13 +161,30 @@ def decimate_cluster(V: np.ndarray, F: np.ndarray, cell_mm: float = 2.5) -> tupl
     return Vc, Fc
 
 
+def cluster_index(V: np.ndarray, cell_mm: float = 2.0) -> np.ndarray:
+    """Display-only grid clustering: for each vertex, the index of its cell_mm cube (same order as
+    decimate_cluster_values' output vertices)."""
+    key = np.floor(V / cell_mm).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    return inv.ravel()
+
+
+def cluster_majority_label(inv: np.ndarray, labels: np.ndarray) -> np.ndarray:
+    """Display-only: the most common label among each cluster's vertices (-1 = unlabelled). Ties go to the
+    lower label index, so the result is deterministic."""
+    unl = int(max(labels.max(), -1)) + 1          # an extra column that counts unlabelled vertices
+    lab = np.where(labels >= 0, labels, unl)
+    counts = np.zeros((inv.max() + 1, unl + 1), dtype=np.int64)
+    np.add.at(counts, (inv, lab), 1)
+    best = counts.argmax(axis=1)
+    return np.where(best == unl, -1, best)
+
+
 def decimate_cluster_values(V: np.ndarray, F: np.ndarray, values: np.ndarray, valid: np.ndarray,
                             cell_mm: float = 2.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Display-only decimation that also averages a per-vertex value over valid members of each cluster
     (NaN if a cluster has no valid vertex). Never used for measurement."""
-    key = np.floor(V / cell_mm).astype(np.int64)
-    _, inv = np.unique(key, axis=0, return_inverse=True)
-    inv = inv.ravel()
+    inv = cluster_index(V, cell_mm)
     n = inv.max() + 1
     Vc = np.zeros((n, 3))
     np.add.at(Vc, inv, V)

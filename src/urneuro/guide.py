@@ -89,16 +89,19 @@ GUIDE: dict[str, dict] = {
         "parts": [
             ("Regional", "Bar chart of FreeSurfer's ThickAvg per Desikan–Killiany region for one hemisphere, with "
                          "the comparison table below."),
+            ("Regions", "What each of the 34 regions is: lobe, where it sits, what it is involved in, and this "
+                        "subject's left and right values."),
             ("Left vs right", "Left and right thickness per region, and the laterality index LI = (L − R)/(L + R)."),
             ("Distributions", "Histogram of every vertex's thickness, and regional values by hemisphere."),
-            ("Surface map", "Thickness at every vertex on the inflated surface."),
+            ("Surface map", "Thickness at every vertex on the pial, white or inflated surface. Hover shows the "
+                            "region; Highlight region shows one region in colour and the rest in grey."),
             ("Summary & exports", "Hemisphere and whole-cortex means, and download buttons with provenance."),
         ],
         "try": [
             "On Regional, choose lh and find the thickest and the thinnest region.",
             "In the table, compare mean_thickness_mm with computed_mean_uniform_mm: they should agree to about 0.001 mm.",
-            "On Left vs right, find the region with the largest positive LI (left thicker).",
-            "On Surface map, rotate the brain and find where thickness is highest.",
+            "Click the thinnest bar, then open Surface map: that region is shown in colour, the rest in grey.",
+            "On Regions, read what the thickest and thinnest regions do, and compare left with right.",
         ],
         "read": [
             ("mean_thickness_mm", "FreeSurfer's ThickAvg from aparc.stats: the primary value."),
