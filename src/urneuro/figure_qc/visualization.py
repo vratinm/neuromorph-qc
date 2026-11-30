@@ -180,6 +180,34 @@ def cluster_majority_label(inv: np.ndarray, labels: np.ndarray) -> np.ndarray:
     return np.where(best == unl, -1, best)
 
 
+def surface_parts(F: np.ndarray, vertex_group: np.ndarray, n_groups: int, highlight: np.ndarray | None = None,
+                  opacity: list[float] | None = None, hide_rest: bool = False) -> list[dict]:
+    """Display only: split mesh faces into drawable parts by group (e.g. lobe) and by highlighted or not.
+
+    A face belongs to the group of at least two of its vertices (else its second vertex's). With ``highlight``
+    (a per-vertex mask), faces with two or more highlighted vertices are coloured and the rest are grey, or left
+    out with ``hide_rest``. Groups with opacity 0 are left out. Returns dicts: group, coloured, faces, opacity.
+    """
+    a, b, c = vertex_group[F[:, 0]], vertex_group[F[:, 1]], vertex_group[F[:, 2]]
+    fg = np.where((a == b) | (a == c), a, b)
+    hi = highlight[F].sum(axis=1) >= 2 if highlight is not None else np.ones(len(F), bool)
+    parts = []
+    for g in range(n_groups):
+        o = 1.0 if opacity is None else float(opacity[g])
+        if o <= 0:
+            continue
+        for coloured, mask in ((True, (fg == g) & hi), (False, (fg == g) & ~hi)):
+            if mask.any() and (coloured or not hide_rest):
+                parts.append({"group": g, "coloured": coloured, "faces": F[mask], "opacity": o})
+    return parts
+
+
+def compact_faces(F: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Display only: the vertices a set of faces uses, and the faces renumbered to index into that subset."""
+    used, inv = np.unique(F, return_inverse=True)
+    return used, inv.reshape(F.shape)
+
+
 def decimate_cluster_values(V: np.ndarray, F: np.ndarray, values: np.ndarray, valid: np.ndarray,
                             cell_mm: float = 2.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Display-only decimation that also averages a per-vertex value over valid members of each cluster

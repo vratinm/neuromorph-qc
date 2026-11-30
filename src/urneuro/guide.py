@@ -95,7 +95,7 @@ GUIDE: dict[str, dict] = {
             ("Distributions", "Histogram of every vertex's thickness, and regional values by hemisphere."),
             ("Surface map", "Thickness at every vertex on the pial, white or inflated surface. Hover shows the "
                             "region and lobe; Isolate lobe or Highlight region shows one lobe or region in colour (or alone, with "
-                            "Hide the rest)."),
+                            "Hide the rest). Advanced view sets each lobe's opacity."),
             ("Summary & exports", "Hemisphere and whole-cortex means, and download buttons with provenance."),
         ],
         "try": [

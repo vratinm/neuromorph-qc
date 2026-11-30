@@ -29,3 +29,19 @@ def test_lobes_cover_every_region_once():
     # FreeSurfer's strict lobe grouping: 11 frontal, 5 parietal, 4 occipital, 9 temporal, 4 cingulate, 1 insula
     assert [len(LOBES[lobe]) for lobe in LOBE_ORDER] == [11, 5, 4, 9, 4, 1]
     assert "paracentral" in LOBES["Frontal"] and "entorhinal" in LOBES["Temporal"]
+
+
+def test_surface_parts_split_by_group_highlight_and_opacity():
+    from urneuro.figure_qc.visualization import compact_faces, surface_parts
+    # 6 vertices: group 0 = vertices 0-2, group 1 = vertices 3-5; two faces, one per group
+    F = np.array([[0, 1, 2], [3, 4, 5]])
+    group = np.array([0, 0, 0, 1, 1, 1])
+    parts = surface_parts(F, group, 2)
+    assert [(p["group"], p["coloured"], len(p["faces"]), p["opacity"]) for p in parts] == [(0, True, 1, 1.0), (1, True, 1, 1.0)]
+    hl = np.array([1, 1, 0, 0, 0, 0], bool)                 # face 0 is highlighted (2 of 3 vertices)
+    parts = surface_parts(F, group, 2, hl, [0.5, 1.0])
+    assert [(p["group"], p["coloured"], p["opacity"]) for p in parts] == [(0, True, 0.5), (1, False, 1.0)]
+    assert [p["group"] for p in surface_parts(F, group, 2, hl, hide_rest=True)] == [0]
+    assert [p["group"] for p in surface_parts(F, group, 2, opacity=[0.0, 1.0])] == [1]    # opacity 0 hides
+    used, f = compact_faces(F[1:])
+    assert list(used) == [3, 4, 5] and f.tolist() == [[0, 1, 2]]

@@ -8,7 +8,8 @@ import streamlit as st
 
 from urneuro import exports, thickness, ui
 from urneuro.config import output_dir
-from urneuro.figure_qc.visualization import cluster_index, cluster_majority_label, decimate_cluster_values
+from urneuro.figure_qc.visualization import (cluster_index, cluster_majority_label, compact_faces,
+                                            decimate_cluster_values, surface_parts)
 from urneuro.regions import DK_REGIONS, LOBE_ORDER, LOBES, THICKNESS_NOTE
 
 NONE = "(none)"
@@ -140,6 +141,21 @@ with t_map:
     sel = hc[1].selectbox("Highlight region", [NONE] + sorted(DK_REGIONS), key="thk_region",
                           help="One Desikan–Killiany region in colour. Takes precedence over the lobe.")
     hide = hc[2].toggle("Hide the rest", key="thk_hide", help="Show only the chosen region or lobe.")
+    GROUPS = LOBE_ORDER + ["Other"]                      # Other = medial wall and unlabelled areas
+    with st.expander("Advanced view: lobe opacity"):
+        adv = st.toggle("Use per-lobe opacity", key="thk_adv",
+                        help="Make lobes see-through to look at others. Works with Isolate lobe, Highlight region "
+                             "and Hide the rest. 0 hides a lobe.")
+        oc = st.columns(4)
+        for gi, g in enumerate(GROUPS):
+            oc[gi % 4].slider(g if g != "Other" else "Medial wall / other", 0.0, 1.0, 1.0, 0.05,
+                              key=f"thk_op_{g}", disabled=not adv)
+        def _reset_opacity():
+            for g in GROUPS:
+                st.session_state[f"thk_op_{g}"] = 1.0
+        st.button("Reset all to 1", key="thk_op_reset", on_click=_reset_opacity, disabled=not adv)
+        st.caption("Overlapping see-through surfaces can draw in the wrong order from some angles; rotate slightly "
+                   "if a lobe looks patchy. Display only: measurements are unaffected.")
     try:
         hd = thickness.load_hemisphere(rec.recon_dir, h, cfg, with_inflated=(surf == "inflated"))
         V = {"pial": hd.pial.vertices, "white": hd.white.vertices,
@@ -154,19 +170,28 @@ with t_map:
             hover = [f"{n} ({DK_REGIONS[n][0].lower()})<br>{v:.2f} mm" if n in DK_REGIONS and np.isfinite(v)
                      else f"{n}<br>{v:.2f} mm" if np.isfinite(v) else f"{n}<br>no valid thickness"
                      for n, v in zip(cname, vals)]
-            xyz = dict(x=Vc[:, 0], y=Vc[:, 1], z=Vc[:, 2], text=hover, hovertemplate="%{text}<extra></extra>")
-            colour = dict(intensity=np.nan_to_num(vals, nan=rng[0] - 1), cmin=rng[0], cmax=rng[1],
-                          colorscale="Viridis", colorbar=dict(title="thickness (mm)"))
+            inten = np.nan_to_num(vals, nan=rng[0] - 1)
             targets = [sel] if sel != NONE else (LOBES[lobe_sel] if lobe_sel != NONE else [])
             native = reg[(reg.measurement_source == "freesurfer_native") & (reg.hemisphere == h)].set_index("region")
-            if targets and np.isin(cname, targets).any():
-                vin = np.isin(cname, targets)
-                inside = vin[Fc].sum(axis=1) >= 2                       # faces mostly in the region or lobe
-                shown = [go.Mesh3d(**xyz, i=Fc[inside, 0], j=Fc[inside, 1], k=Fc[inside, 2], **colour)]
-                if not hide:
-                    shown.insert(0, go.Mesh3d(**xyz, i=Fc[~inside, 0], j=Fc[~inside, 1], k=Fc[~inside, 2],
-                                              color="#d5d9df"))
-                fig = go.Figure(shown)
+            vin = np.isin(cname, targets) if targets else np.zeros(len(cname), bool)
+            lobe_of = {r: v[0] for r, v in DK_REGIONS.items()}
+            vgroup = np.array([GROUPS.index(lobe_of.get(n, "Other")) for n in cname])
+            opac = [st.session_state.get(f"thk_op_{g}", 1.0) if adv else 1.0 for g in GROUPS]
+            traces, first_colour = [], True
+            for p in surface_parts(Fc, vgroup, len(GROUPS), vin if vin.any() else None, opac, hide):
+                used, f = compact_faces(p["faces"])          # each part carries only its own points
+                kw = dict(x=Vc[used, 0], y=Vc[used, 1], z=Vc[used, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
+                          text=[hover[u] for u in used], hovertemplate="%{text}<extra></extra>",
+                          opacity=p["opacity"], name=GROUPS[p["group"]])
+                if p["coloured"]:
+                    kw.update(intensity=inten[used], cmin=rng[0], cmax=rng[1], colorscale="Viridis",
+                              colorbar=dict(title="thickness (mm)"), showscale=first_colour)
+                    first_colour = False
+                else:
+                    kw["color"] = "#d5d9df"
+                traces.append(go.Mesh3d(**kw))
+            fig = go.Figure(traces)
+            if vin.any():
                 m = st.columns(3)
                 if sel != NONE:
                     lobe, where, role = DK_REGIONS[sel]
@@ -187,11 +212,9 @@ with t_map:
                         m[1].metric(f"Thickest region: {thick}", f"{part.mean_thickness_mm[thick]:.2f} mm")
                         m[2].metric(f"Thinnest region: {thin}", f"{part.mean_thickness_mm[thin]:.2f} mm")
                     st.caption(f"{lobe_sel}: {', '.join(LOBES[lobe_sel])}.")
-            else:
-                fig = go.Figure(go.Mesh3d(**xyz, i=Fc[:, 0], j=Fc[:, 1], k=Fc[:, 2], **colour))
             eye = dict(x=-1.6 if h == "lh" else 1.6, y=0, z=0.2)
-            if targets and np.isin(cname, targets).any():      # look at the highlighted part from outside it
-                dv = Vc[np.isin(cname, targets)].mean(axis=0) - Vc.mean(axis=0)
+            if vin.any():                                      # look at the highlighted part from outside it
+                dv = Vc[vin].mean(axis=0) - Vc.mean(axis=0)
                 if np.linalg.norm(dv) > 1e-6:
                     dv = dv / np.linalg.norm(dv) * (1.4 if sel != NONE else 2.0)   # a lobe needs a wider view
                     eye = dict(x=float(dv[0]), y=float(dv[1]), z=float(dv[2]) + 0.2)
