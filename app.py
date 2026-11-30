@@ -10,7 +10,11 @@ import streamlit as st
 
 from urneuro import ui
 
-st.set_page_config(page_title="Urneuro", layout="wide")
+from urneuro.config import PROJECT_ROOT
+
+BRAND = PROJECT_ROOT / "static" / "brand"
+st.set_page_config(page_title="Urneuro", page_icon=str(BRAND / "urneuro_favicon.png"), layout="wide")
+st.logo(str(BRAND / "urneuro_icon.png"), size="large")
 
 ui.style()
 ui.sidebar()
