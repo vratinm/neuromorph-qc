@@ -112,3 +112,65 @@ def test_plotly_surface_uses_symmetric_diverging_scale(data):
     fig = lf.surface_plotly(g["pial"], g["faces"], g["labels"], synthetic.REGIONS, diff, "rh", "medial")
     m = fig.data[0]
     assert m.cmin == pytest.approx(-m.cmax)
+
+
+# ------------------------------------------------------- presentation settings (non-patient cohorts, caveats)
+
+def _all_text(fig):
+    return _texts(fig) + " " + " ".join(t.get_text() for ax in fig.axes for t in
+                                        [ax.xaxis.label, ax.yaxis.label] + ax.get_yticklabels())
+
+
+def test_default_wording_is_unchanged(data):
+    _, ch, _ = data
+    t = _all_text(lf.heatmap_change(ch, synthetic=True).fig)
+    assert "patients" in t and "Caveat" not in t
+
+
+def test_unit_noun_and_caveat_reach_every_regional_figure(data):
+    c, ch, _ = data
+    st = {"unit_noun": "subject", "caveat": "acquisition changed between visits"}
+    res = ls.regional_change(ch, synthetic=True)
+    traj = ls.trajectory_model(c["thickness"], "lh", ch["region"].iloc[0], synthetic=True)
+    for b in (lf.heatmap_change(ch, synthetic=True, settings=st), lf.forest_regional(res, synthetic=True, settings=st),
+              lf.change_distribution(ch, synthetic=True, settings=st), lf.trajectories(traj, synthetic=True, settings=st)):
+        t = _all_text(b.fig)
+        assert "patient" not in t.lower(), b.name
+        assert "subject" in t and "Caveat: acquisition changed between visits" in t, b.name
+
+
+def test_nominal_dates_are_labelled(data):
+    c, ch, _ = data
+    traj = ls.trajectory_model(c["thickness"], "lh", ch["region"].iloc[0], synthetic=True)
+    assert "actual scan dates" in _all_text(lf.trajectories(traj, synthetic=True).fig)
+    t = _all_text(lf.trajectories(traj, synthetic=True, settings={"dates_nominal": True}).fig)
+    assert "NOMINAL" in t and "actual scan dates" not in t
+
+
+def test_forest_top_n_keeps_largest_and_says_so(data):
+    _, ch, _ = data
+    res = ls.regional_change(ch, synthetic=True)
+    full = ls.results_frame(res)
+    full = full[np.isfinite(full["estimate"].astype(float))]
+    b = lf.forest_regional(res, synthetic=True, top_n=5)
+    assert len(b.data) == 5 and b.name == "forest_regional_top5"
+    assert set(b.data["region"]) == set(full.loc[full["estimate"].abs().nlargest(5).index, "region"])
+    assert f"Showing the 5 of {len(full)} regions" in _texts(b.fig)
+    assert lf.forest_regional(res, synthetic=True).name == "forest_regional"
+
+
+def test_groups_order_heatmap_rows_and_colour_trajectories(data):
+    c, ch, _ = data
+    subs = sorted(ch["subject"].unique())
+    grp = {s: ("B" if i % 2 else "A") for i, s in enumerate(subs)}
+    b = lf.heatmap_change(ch, synthetic=True, settings={"groups": grp})
+    assert [grp[s] for s in b.data["subject"]] == sorted(grp[s] for s in subs)        # rows grouped
+    traj = ls.trajectory_model(c["thickness"], "lh", ch["region"].iloc[0], synthetic=True)
+    leg = lf.trajectories(traj, synthetic=True, settings={"groups": grp}).fig.axes[0].get_legend()
+    labels = [t.get_text() for t in leg.get_texts()]
+    assert any(l.startswith("A (n=") for l in labels) and any(l.startswith("B (n=") for l in labels)
+
+
+def test_hemisphere_mean_title_is_readable():
+    assert lf._region_title("lh.__hemisphere_mean__") == "left hemisphere mean thickness"
+    assert lf._region_title("rh.insula") == "rh.insula"

@@ -114,6 +114,31 @@ def _sym(values: Any, q: float = 0.98) -> float:
     return float(np.quantile(v, q)) if len(v) and np.quantile(v, q) > 0 else 1.0
 
 
+def _noun(settings: dict | None, plural: bool = True) -> str:
+    """'patients' by default; settings['unit_noun'] (e.g. 'subject') for cohorts that are not patients."""
+    n = (settings or {}).get("unit_noun", "patient")
+    return n + "s" if plural else n
+
+
+def _foot(settings: dict | None, text: str = "") -> str:
+    """Footer text plus settings['caveat'] (shown on the figure, not only in the settings JSON)."""
+    cav = (settings or {}).get("caveat", "")
+    return " ".join(x for x in (text, f"Caveat: {cav}" if cav else "") if x)
+
+
+def _groups(settings: dict | None) -> dict[str, str]:
+    return dict((settings or {}).get("groups") or {})
+
+
+GROUP_COLOURS = (NAVY, GREEN, "#7a5c99", "#b5651d")
+
+
+def _region_title(region: str) -> str:
+    h, _, r = str(region).partition(".")
+    side = {"lh": "left hemisphere", "rh": "right hemisphere"}.get(h, h)
+    return f"{side} mean thickness" if r == "__hemisphere_mean__" else str(region)
+
+
 # ---------------------------------------------------------------------------------- regional change figures
 
 def heatmap_change(change: pd.DataFrame, measure: str = "annualized", synthetic: bool = False,
@@ -123,6 +148,9 @@ def heatmap_change(change: pd.DataFrame, measure: str = "annualized", synthetic:
     d = change.assign(unit=change["hemisphere"] + "." + change["region"])
     order = d.groupby("unit")[col].mean().sort_values().index.tolist()
     m = d.pivot(index="subject", columns="unit", values=col).reindex(columns=order)
+    grp = _groups(settings)
+    if grp:
+        m = m.loc[sorted(m.index, key=lambda s: (grp.get(s, "~"), s))]
     lim = _sym(m.to_numpy())
     fig, ax = _new((max(5.5, 0.32 * m.shape[1] + 2.5), max(3.0, 0.28 * m.shape[0] + 2.2)))
     ax.add_patch(plt.Rectangle((-0.5, -0.5), m.shape[1], m.shape[0], fill=False, hatch="////", edgecolor=LINE,
@@ -130,24 +158,38 @@ def heatmap_change(change: pd.DataFrame, measure: str = "annualized", synthetic:
     im = ax.imshow(np.ma.masked_invalid(m.to_numpy(float)), cmap=DIVERGING, vmin=-lim, vmax=lim, aspect="auto",
                    interpolation="nearest", zorder=1)
     ax.set_xticks(range(m.shape[1]), m.columns, rotation=60, ha="right", fontsize=7)
-    ax.set_yticks(range(m.shape[0]), m.index, fontsize=7)
+    ax.set_yticks(range(m.shape[0]), [f"{s} ({grp[s]})" if s in grp else s for s in m.index], fontsize=7)
+    if grp:
+        rows = [grp.get(s) for s in m.index]
+        for i in range(1, len(rows)):
+            if rows[i] != rows[i - 1]:
+                ax.axhline(i - 0.5, color=INK, lw=1.2)
     ax.set_xlabel("hemisphere.region (ordered by cohort mean change)")
-    ax.set_ylabel("patient")
+    ax.set_ylabel(_noun(settings, False))
     cb = fig.colorbar(im, ax=ax, shrink=0.8, pad=0.02)
     cb.set_label(f"{measure} change ({units}); scale ±{lim:.3g}, centred at 0")
-    _finish(fig, f"Thickness change by patient and region ({measure})",
-            f"{m.shape[0]} patients × {m.shape[1]} hemisphere-regions; {_interval_text(change)}; "
+    _finish(fig, f"Thickness change by {_noun(settings, False)} and region ({measure})",
+            f"{m.shape[0]} {_noun(settings)} × {m.shape[1]} hemisphere-regions; {_interval_text(change)}; "
             f"hatched = not measured at both time points (not filled). Blue = thinning.", synthetic, label,
-            "FreeSurfer longitudinal stream, aparc ThickAvg.")
+            _foot(settings, "FreeSurfer longitudinal stream, aparc ThickAvg."))
     return FigureBundle("heatmap_change", fig, m.reset_index(), {**(settings or {}), "measure": measure,
                                                                   "colour_limit": lim, "colormap": DIVERGING})
 
 
 def forest_regional(results: list[StatResult], synthetic: bool = False, label: str = "EXPLORATORY",
-                    settings: dict | None = None, title: str = "Regional thickness change") -> FigureBundle:
-    """Ranked estimates with CIs. Filled marker = survives the stated correction; open = does not; × = not tested."""
+                    settings: dict | None = None, title: str = "Regional thickness change",
+                    top_n: int | None = None) -> FigureBundle:
+    """Ranked estimates with CIs. Filled marker = survives the stated correction; open = does not; × = not tested.
+
+    ``top_n`` shows only the n regions with the largest |estimate| (for slides); the subtitle says how many of how
+    many are shown, and correction is still across all tested regions.
+    """
     df = results_frame(results)
-    df = df[np.isfinite(df["estimate"].astype(float))].sort_values("estimate")
+    df = df[np.isfinite(df["estimate"].astype(float))]
+    n_all = len(df)
+    if top_n and len(df) > top_n:
+        df = df.loc[df["estimate"].astype(float).abs().sort_values(ascending=False).index[:top_n]]
+    df = df.sort_values("estimate")
     fig, ax = _new((6.4, max(2.6, 0.22 * len(df) + 1.8)))
     y = np.arange(len(df))
     for i, (_, r) in enumerate(df.iterrows()):
@@ -165,10 +207,15 @@ def forest_regional(results: list[StatResult], synthetic: bool = False, label: s
     ax.set_xlabel(f"mean change ({units}) with {int(df['ci_level'].iloc[0] * 100) if len(df) else 95}% CI")
     corr = df["correction"].iloc[0] if len(df) else "none"
     cim = df["ci_method"].iloc[0] if len(df) else ""
-    sub = (f"{df['n_patients'].max() if len(df) else 0} patients; one value per patient per region; CI: {cim}. "
+    shown = (f"Showing the {len(df)} of {n_all} regions with the largest |change|; correction across all {n_all}. "
+             if len(df) < n_all else "")
+    sub = (f"{shown}{df['n_patients'].max() if len(df) else 0} {_noun(settings)}; one value per "
+           f"{_noun(settings, False)} per region; CI: {cim}. "
            f"Filled = adjusted p < {df['alpha'].iloc[0] if len(df) else 0.05} ({corr}); open = not; × = not tested.")
-    _finish(fig, title, sub, synthetic, label, "Patients are the independent units.")
-    return FigureBundle("forest_regional", fig, df, {**(settings or {})})
+    _finish(fig, title, sub, synthetic, label,
+            _foot(settings, f"{_noun(settings).capitalize()} are the independent units."))
+    return FigureBundle("forest_regional" if len(df) == n_all else f"forest_regional_top{len(df)}", fig, df,
+                        {**(settings or {}), "top_n": top_n, "n_regions_total": n_all})
 
 
 def change_distribution(change: pd.DataFrame, measure: str = "annualized", synthetic: bool = False,
@@ -183,12 +230,13 @@ def change_distribution(change: pd.DataFrame, measure: str = "annualized", synth
             ax.hist(v, bins=bins, histtype="step", lw=1.4, color=c, label=f"{h} (n={len(v)}, median {v.median():+.4f})")
             ax.axvline(v.median(), color=c, lw=0.9, ls="--")
     ax.axvline(0, color=INK, lw=0.7)
-    ax.set_xlabel(f"{measure} change ({units}), one value per patient-region")
-    ax.set_ylabel("patient-regions")
+    ax.set_xlabel(f"{measure} change ({units}), one value per {_noun(settings, False)}-region")
+    ax.set_ylabel(f"{_noun(settings, False)}-regions")
     ax.legend(fontsize=7)
     _finish(fig, f"Distribution of regional change ({measure})",
-            f"{change['subject'].nunique()} patients, {len(change)} patient-regions (not independent: regions are "
-            f"nested in patients); {_interval_text(change)}.", synthetic, label)
+            f"{change['subject'].nunique()} {_noun(settings)}, {len(change)} {_noun(settings, False)}-regions (not "
+            f"independent: regions are nested in {_noun(settings)}); {_interval_text(change)}.", synthetic, label,
+            _foot(settings))
     return FigureBundle("change_distribution", fig, change[["subject", "hemisphere", "region", col]],
                         {**(settings or {}), "measure": measure})
 
@@ -198,9 +246,16 @@ def trajectories(result: StatResult, synthetic: bool = False, label: str = "EXPL
     """Individual trajectories (thin) and the mixed-model cohort line with its 95% CI band."""
     fig, ax = _new((5.6, 3.6))
     d = result.extra.get("data", pd.DataFrame())
+    grp = _groups(settings)
+    gcol = {g: GROUP_COLOURS[i % len(GROUP_COLOURS)] for i, g in enumerate(sorted(set(grp.values())))}
+    seen = set()
     for s, g in d.groupby("subject"):
         g = g.sort_values("years")
-        ax.plot(g["years"], g["mean_thickness_mm"], color=NAVY2, lw=0.8, marker="o", ms=2.5)
+        gname = grp.get(s)
+        lab = f"{gname} (n={sum(1 for v in grp.values() if v == gname)})" if gname and gname not in seen else None
+        seen.add(gname)
+        ax.plot(g["years"], g["mean_thickness_mm"], color=gcol.get(gname, NAVY2), lw=0.8, marker="o", ms=2.5,
+                alpha=0.75 if gname else 1, label=lab)
     band = pd.DataFrame()
     if result.estimated:
         t = np.linspace(0, result.extra["years_max"], 50)
@@ -209,16 +264,21 @@ def trajectories(result: StatResult, synthetic: bool = False, label: str = "EXPL
         mu = result.extra["intercept"] + result.extra["slope"] * t
         se = np.sqrt(np.einsum("ij,jk,ik->i", X, C, X))
         z = 1.959963984540054
-        ax.fill_between(t, mu - z * se, mu + z * se, color=NAVY, alpha=0.18, lw=0)
-        ax.plot(t, mu, color=NAVY, lw=2)
+        ax.fill_between(t, mu - z * se, mu + z * se, color=INK if grp else NAVY, alpha=0.12, lw=0)
+        ax.plot(t, mu, color=INK if grp else NAVY, lw=2, label="all (mixed model, 95% CI)" if grp else None)
         band = pd.DataFrame({"years": t, "fitted_mm": mu, "ci_low": mu - z * se, "ci_high": mu + z * se})
-    ax.set_xlabel("years since the patient's baseline (actual scan dates)")
+    nominal = (settings or {}).get("dates_nominal")
+    ax.set_xlabel(f"years since the {_noun(settings, False)}'s baseline "
+                  f"({'NOMINAL dates: the dataset gives none' if nominal else 'actual scan dates'})")
     ax.set_ylabel("ThickAvg (mm)")
+    if grp:
+        ax.legend(fontsize=7, loc="best")
     est = (f"slope {result.estimate:+.4f} mm/year (95% CI {result.ci_low:+.4f} to {result.ci_high:+.4f})"
            if result.estimated else "slope not estimated: " + "; ".join(result.warnings))
-    _finish(fig, f"Thickness trajectories, {result.region}",
-            f"{result.n_patients} patients, {result.n_sessions} sessions. {result.model}. {est}. Line and band: "
-            "cohort fixed effect (centred covariates).", synthetic, label)
+    _finish(fig, f"Thickness trajectories, {_region_title(result.region)}",
+            f"{result.n_patients} {_noun(settings)}, {result.n_sessions} sessions. "
+            f"{result.model.replace('patient', _noun(settings, False))}. {est}. Line and band: "
+            "cohort fixed effect (centred covariates).", synthetic, label, _foot(settings))
     data = d.assign(kind="observed")
     if len(band):
         data = pd.concat([data, band.assign(kind="model")], ignore_index=True)
@@ -313,9 +373,9 @@ def surface_maps(V: np.ndarray, F: np.ndarray, labels: np.ndarray, names: list[s
               for c, st in CAT_STYLE.items() if (contacts["category"] == c).any()]
         fig.legend(handles=hs, loc="lower right", fontsize=7, ncol=len(hs))
     _finish(fig, f"Cohort regional thickness, {hemi}: baseline, follow-up and change",
-            f"{n_patients} patients; {interval}. Regional cohort means painted on {surface_name} (display only; "
-            "grey = no value). Baseline and follow-up share one scale; change uses a symmetric scale centred at 0.",
-            synthetic, label, "Identical cameras for every row.")
+            f"{n_patients} {_noun(settings)}; {interval}. Regional cohort means painted on {surface_name} (display "
+            "only; grey = no value). Baseline and follow-up share one scale; change uses a symmetric scale centred "
+            "at 0.", synthetic, label, _foot(settings, "Identical cameras for every row."))
     data = pd.DataFrame({"region": sorted(set(baseline) | set(followup) | set(difference))})
     for k, v in rows:
         data[k] = data["region"].map(v)
