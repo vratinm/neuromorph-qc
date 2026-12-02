@@ -155,7 +155,10 @@ def write_subject(subjects_dir: str | Path, subject: str = "SYNTH01", level: int
     _write_volumes(sd, geo, scanner)
     (sd / "scripts" / "build-stamp.txt").write_text("freesurfer-SYNTHETIC-7.3.2-00000000-test\n")
     log = sd / "scripts" / "recon-all.log"
-    log.write_text("SYNTHETIC\norig.nofix lheno =  -12, rheno = -8\n7 defects found, arbitrating\n"
+    log.write_text("SYNTHETIC\nVolume information for SYNTHETIC/mri/rawavg.mgz\n"
+                   "    dimensions: 256 x 256 x 256\n   voxel sizes: 1.000000, 1.000000, 1.000000\n"
+                   "Orientation   : LIA\n"
+                   "orig.nofix lheno =  -12, rheno = -8\n7 defects found, arbitrating\n"
                    "5 defects found, arbitrating\n#@#%# recon-all-run-time-hours 0.000\n")
     status = "#@# MotionCor SYNTHETIC\n" + (f"recon-all -s {subject} finished without error at SYNTHETIC\n"
                                             if finished else "")

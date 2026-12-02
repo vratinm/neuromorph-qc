@@ -115,5 +115,6 @@ clinical:
 
 longitudinal:
   min_interval_days: 30
+  voxel_size_tolerance_mm: 0.05   # acquisition_settings_match: max per-axis voxel-size difference between time points
 
 subjects: {}                     # per-subject overrides, e.g. expected inventories (put in config.local.yaml)

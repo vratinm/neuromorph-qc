@@ -224,6 +224,7 @@ def qc(cfg: dict, subject: str, thick: pd.DataFrame | None = None) -> pd.DataFra
     else:
         add("base_includes_all_timepoints", sorted(p["base_tps"]) == sorted(t["tp"] for t in tps),
             f"base-tps {p['base_tps']} vs configured {[t['tp'] for t in tps]}")
+    _acquisition_check(p, lcfg, add)
     unknown = [t["tp"] for t in tps if not t["long_build"]]
     add("freesurfer_build_known", not unknown,
         f"no build stamp for longitudinal run(s): {unknown}" if unknown else "build stamp present for every run")
@@ -245,6 +246,45 @@ def qc(cfg: dict, subject: str, thick: pd.DataFrame | None = None) -> pd.DataFra
             f"missing (timepoint:hemisphere.region): {gaps[:8]}" + (f" (+{len(gaps) - 8} more)" if len(gaps) > 8 else "")
             if gaps else f"{len(grid)} hemisphere-region pairs present at all {len(tps)} time points")
     return pd.DataFrame(rows)
+
+
+def _acquisition_check(p: dict, lcfg: dict, add) -> None:
+    """Warn when the input scans of a subject's time points have different voxel sizes.
+
+    Reads each cross-sectional run's recon-all.log (FreeSurfer's mri_info of the input). Voxel sizes are
+    compared along anatomical axes (left-right, anterior-posterior, inferior-superior), so a scan stored in a
+    different order is not flagged, but one acquired at a different resolution or slice direction is.
+    A mismatch is a warning, not a blocking error: change is still computed, but part of it may come from the
+    acquisition rather than the brain.
+    """
+    tps = p["timepoints"]
+    if len(tps) < 2:
+        return
+    tol = float(lcfg.get("voxel_size_tolerance_mm", 0.05))
+    geo = {t["tp"]: fsio.recon_input_geometry(Path(t["cross_dir"])) if t["cross_dir"] else None for t in tps}
+    missing = [tp for tp, g in geo.items() if g is None]
+    if missing:
+        add("acquisition_settings_match", False,
+            f"input scan settings not found in the cross-sectional recon-all.log for {missing}; "
+            "cannot check whether the scans were acquired the same way", "warning")
+        return
+    desc = "; ".join(f"{tp}: {g.label()}" for tp, g in geo.items())
+    by_axis = {tp: g.voxel_by_axis() for tp, g in geo.items()}
+    if all(by_axis.values()):
+        first = next(iter(by_axis.values()))
+        diffs = sorted({ax for v in by_axis.values() for ax in v if abs(v[ax] - first[ax]) > tol})
+        how = f"voxel size differs along {', '.join(diffs)}" if diffs else ""
+    else:   # orientation missing or oblique: compare the sorted sizes only
+        first = sorted(next(iter(geo.values())).voxel_mm)
+        diffs = [tp for tp, g in geo.items() if len(g.voxel_mm) != len(first)
+                 or any(abs(a - b) > tol for a, b in zip(sorted(g.voxel_mm), first))]
+        how = "voxel sizes differ (orientation unavailable, compared without axis)" if diffs else ""
+    if diffs:
+        add("acquisition_settings_match", False,
+            f"{how} (tolerance {tol} mm). {desc}. Thickness change between these scans mixes brain change with "
+            "acquisition change; interpret with caution.", "warning")
+    else:
+        add("acquisition_settings_match", True, f"same voxel size along each axis (tolerance {tol} mm). {desc}")
 
 
 def change_table(thick: pd.DataFrame) -> pd.DataFrame:

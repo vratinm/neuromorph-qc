@@ -425,9 +425,11 @@ GUIDE: dict[str, dict] = {
                                     "plot and change per year."),
         ],
         "try": [
-            "Read the session inventory: no subject has a real repeat MRI yet.",
+            "Read the session inventory: the only real repeat MRIs are 12 public test subjects (DS174_*, from OpenNeuro "
+            "ds000174), not patients.",
             "Note that Launch stays disabled until you tick the approval box and type the subject ID.",
-            "If the synthetic demo is selected as data source, look at how annualized change uses the actual dates.",
+            "Pick a DS174 subject and read the acquisition_settings_match warning under the QC table: its two scans were "
+            "acquired at different voxel sizes.",
         ],
         "read": [
             ("base_status", "Whether the subject's within-subject template exists."),
@@ -440,14 +442,18 @@ GUIDE: dict[str, dict] = {
              "approval, never by accident."),
         ],
         "distrust": [
-            "Everything here: it has only been tested on synthetic data.",
+            "The change values: the pipeline has run end to end on 12 public test subjects, but nothing here has been "
+            "validated against an independent measure.",
             "Change across different FreeSurfer builds or streams: Urneuro blocks it.",
+            "Change between scans acquired at different voxel sizes: Urneuro warns (acquisition_settings_match) but "
+            "still shows the values.",
         ],
         "careful": "Do not click Launch: it starts recon-all runs that take hours.",
         "code": [("src/urneuro/longitudinal.py", "inventory, commands, approval gate, change")],
         "checks": [
-            ("Why is this page a low priority right now?",
-             "There is no real repeat MRI to run it on; it has only been tested on synthetic data."),
+            ("Why can the ds000174 change values not be read as brain change?",
+             "Every subject's baseline was 0.88 x 1.2 x 0.88 mm and the follow-up 1 mm, so part of the measured "
+             "thinning may come from the acquisition; acquisition_settings_match flags this."),
             ("Why must change use actual scan dates rather than visit numbers?",
              "Visits are not evenly spaced. Change per year needs the real time between scans."),
             ("Why does one missing region at one time point block all change values?",

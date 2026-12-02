@@ -88,3 +88,97 @@ def test_inventory_marks_single_session_ineligible(cfg):
     recs = discovery.discover(cfg)
     inv = longitudinal.inventory(cfg, recs)
     assert not inv.set_index("subject").loc["SYNTH01", "eligible"]
+
+
+# ------------------------------------------------------------------------- acquisition_settings_match
+
+_REAL_FORMAT_BLOCK = """ mri_info /data/fs/SUBJ_BL/mri/rawavg.mgz
+
+rawavg.mgz ========================================
+Volume information for /data/fs/SUBJ_BL/mri/rawavg.mgz
+          type: MGH
+    dimensions: 256 x 182 x 256
+   voxel sizes: 0.880000, 1.200000, 0.880000
+          type: FLOAT (3)
+            TR: 0.00 msec, TE: 0.00 msec, TI: 0.00 msec, flip angle: 0.00 degrees
+talairach xfm :
+Orientation   : LAS
+Primary Slice Direction: axial
+
+Volume information for /data/fs/SUBJ_BL/mri/orig.mgz
+    dimensions: 256 x 256 x 256
+   voxel sizes: 1.000000, 1.000000, 1.000000
+Orientation   : LIA
+"""
+
+
+def _set_input(sd, tp, vox, ori, dims=(256, 256, 256)):
+    log = sd / tp / "scripts" / "recon-all.log"
+    log.write_text(f"Volume information for /x/{tp}/mri/rawavg.mgz\n"
+                   f"    dimensions: {' x '.join(map(str, dims))}\n"
+                   f"   voxel sizes: {', '.join(f'{v:.6f}' for v in vox)}\n"
+                   f"Orientation   : {ori}\n")
+
+
+def _acq(cfg):
+    q = longitudinal.run_subject(cfg, "SYNTHL")
+    return q, q["qc"].set_index("check").loc["acquisition_settings_match"]
+
+
+def test_parse_input_geometry_from_real_log_format(tmp_path):
+    from urneuro import freesurfer_io as fsio
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "recon-all.log").write_text(_REAL_FORMAT_BLOCK)
+    g = fsio.recon_input_geometry(tmp_path)                     # the rawavg block, not the conformed orig.mgz
+    assert g.dims == (256, 182, 256) and g.voxel_mm == (0.88, 1.2, 0.88) and g.orientation == "LAS"
+    assert g.voxel_by_axis() == {"LR": 0.88, "AP": 1.2, "IS": 0.88}
+    assert fsio.recon_input_geometry(tmp_path / "nowhere") is None
+
+
+def test_synthetic_demo_scans_match(lcfg):
+    cfg, _ = lcfg
+    _, r = _acq(cfg)
+    assert r["passed"] and "same voxel size" in r["detail"]
+
+
+def test_different_resolution_warns_but_does_not_block(lcfg):
+    cfg, sd = lcfg
+    _set_input(sd, "SYNTHL_tp1", (0.88, 1.2, 0.88), "LAS", (256, 182, 256))   # the ds000174 baseline protocol
+    _set_input(sd, "SYNTHL_tp2", (1.0, 1.0, 1.0), "PIR", (256, 256, 170))      # its 1 mm follow-up protocol
+    res, r = _acq(cfg)
+    assert not r["passed"] and r["severity"] == "warning"
+    assert "LR" in r["detail"] and "AP" in r["detail"] and "IS" in r["detail"]
+    assert res["blocking"].empty and len(res["change"])              # still computed, but flagged
+
+
+def test_same_resolution_stored_in_other_order_passes(lcfg):
+    cfg, sd = lcfg
+    _set_input(sd, "SYNTHL_tp1", (0.88, 1.2, 0.88), "LAS")
+    _set_input(sd, "SYNTHL_tp2", (1.2, 0.88, 0.88), "ALS")      # same anatomical voxel, axes stored differently
+    _, r = _acq(cfg)
+    assert r["passed"]
+
+
+def test_different_slice_direction_warns(lcfg):
+    cfg, sd = lcfg
+    _set_input(sd, "SYNTHL_tp1", (0.88, 1.2, 0.88), "LAS")      # thick axis anterior-posterior
+    _set_input(sd, "SYNTHL_tp2", (0.88, 0.88, 1.2), "LAS")      # thick axis inferior-superior
+    _, r = _acq(cfg)
+    assert not r["passed"] and "AP, IS" in r["detail"]
+
+
+def test_within_tolerance_passes_and_tolerance_is_configurable(lcfg):
+    cfg, sd = lcfg
+    _set_input(sd, "SYNTHL_tp1", (1.0, 1.0, 1.0), "LIA")
+    _set_input(sd, "SYNTHL_tp2", (1.02, 1.0, 1.0), "LIA")
+    assert _acq(cfg)[1]["passed"]
+    cfg.setdefault("longitudinal", {})["voxel_size_tolerance_mm"] = 0.01
+    assert not _acq(cfg)[1]["passed"]
+
+
+def test_missing_scan_settings_cannot_verify(lcfg):
+    cfg, sd = lcfg
+    (sd / "SYNTHL_tp2" / "scripts" / "recon-all.log").write_text("no mri_info here\n")
+    res, r = _acq(cfg)
+    assert not r["passed"] and r["severity"] == "warning" and "cannot check" in r["detail"]
+    assert res["blocking"].empty

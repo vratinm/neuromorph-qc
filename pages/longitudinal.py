@@ -56,6 +56,8 @@ q = res["qc"]
 ui.df(q)
 if len(res["blocking"]):
     st.error("Change not computed: " + ", ".join(res["blocking"]["check"]))
+for _, w in q[(~q["passed"]) & (q["severity"] == "warning")].iterrows():
+    st.warning(f"**{w['check']}**: {w['detail']}")
 th = res["thickness"]
 if len(th):
     regs = sorted(r for r in th["region"].unique() if r != "__hemisphere_mean__")

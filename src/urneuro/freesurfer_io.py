@@ -319,6 +319,60 @@ def parse_recon_logs(subject_dir: Path) -> ReconLogInfo:
     return info
 
 
+@dataclass(frozen=True)
+class InputGeometry:
+    """Geometry of the scan a cross-sectional run started from, as FreeSurfer's mri_info reported it."""
+    dims: tuple[int, ...]
+    voxel_mm: tuple[float, ...]
+    orientation: str | None          # e.g. "LAS": axis i points Left, j Anterior, k Superior
+    source: str
+
+    def voxel_by_axis(self) -> dict[str, float] | None:
+        """Voxel size along the left-right ("LR"), anterior-posterior ("AP") and inferior-superior ("IS") axes.
+
+        None when the orientation string does not name one axis of each kind (e.g. oblique or missing).
+        """
+        if not self.orientation or len(self.orientation) != 3 or len(self.voxel_mm) != 3:
+            return None
+        axis = {"L": "LR", "R": "LR", "A": "AP", "P": "AP", "S": "IS", "I": "IS"}
+        names = [axis.get(c) for c in self.orientation.upper()]
+        if None in names or len(set(names)) != 3:
+            return None
+        return dict(zip(names, self.voxel_mm))
+
+    def label(self) -> str:
+        vox = "x".join(f"{v:g}" for v in self.voxel_mm)
+        dims = "x".join(str(d) for d in self.dims)
+        return f"{vox} mm voxels, {dims}, {self.orientation or 'orientation unknown'}"
+
+
+def recon_input_geometry(subject_dir: Path) -> InputGeometry | None:
+    """Input-scan geometry recorded in scripts/recon-all.log (the mri_info block for mri/rawavg.mgz).
+
+    rawavg.mgz is the input T1 (or the average of several inputs, in the first input's space) before
+    FreeSurfer conforms it to 1 mm. Returns None when the log or that block is absent. Read-only.
+    """
+    rlog = subject_dir / "scripts" / "recon-all.log"
+    if not rlog.exists():
+        return None
+    lines = rlog.read_text(errors="replace").splitlines()
+    for i, ln in enumerate(lines):
+        if ln.startswith("Volume information for") and ln.rstrip().endswith("mri/rawavg.mgz"):
+            dims = vox = ori = None
+            for ln2 in lines[i + 1:i + 60]:
+                if ln2.startswith("Volume information for") or ln2.startswith("#@#"):
+                    break
+                if (m := re.match(r"\s*dimensions:\s*(\d+(?:\s*x\s*\d+)*)", ln2)):
+                    dims = tuple(int(x) for x in re.findall(r"\d+", m.group(1)))
+                elif (m := re.match(r"\s*voxel sizes:\s*(.+)", ln2)):
+                    vox = tuple(float(x) for x in re.findall(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", m.group(1)))
+                elif (m := re.match(r"Orientation\s*:\s*([A-Z]+)", ln2)):
+                    ori = m.group(1)
+            if dims and vox:
+                return InputGeometry(dims, vox, ori, f"{rlog.name}: mri_info of mri/rawavg.mgz")
+    return None
+
+
 def read_lut(fs_home: str | None) -> dict[int, str]:
     """FreeSurferColorLUT index → name. Empty dict if FreeSurfer is not available."""
     if not fs_home:
