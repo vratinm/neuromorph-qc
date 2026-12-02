@@ -57,6 +57,7 @@ append-only CSVs, so the history is kept.
 5. **Electrode Figure QC:** interactive 3D reconstruction (presentation/diagnostic), inventory, geometry, geodesic diagnostics, figure-to-data validation, checklist, MRI–CT slice review, exports.
 6. **Clinical Annotations:** contact labels from clinical sources (interictal populations, seizure involvement, stimulation), thickness by label group (descriptive), grey/white and planned-target concordance.
 7. **Longitudinal MRI:** session inventory, `recon-all -base/-long` status and commands (launch needs explicit approval), trajectories, change, QC.
+8. **Longitudinal Analytics:** cohort change statistics (paired change with CIs, BH/Holm, mixed models with actual dates, change vs baseline spike rate with within/between-patient terms, SOZ/irritative contrasts, leave-one-patient-out and QC sensitivity) and publication figures (SVG/PDF/300 dpi PNG with plotted data and settings). Electrophysiology analyses run only on a labelled SYNTHETIC cohort until real repeat MRIs and spike rates exist; see `docs/LONGITUDINAL_ANALYTICS_AUDIT.md`.
 
 Pages that need optional inputs (electrodes, CT, repeat MRI) explain what is missing and stay usable without them.
 

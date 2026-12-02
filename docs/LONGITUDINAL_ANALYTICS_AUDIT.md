@@ -112,12 +112,21 @@ Common to all analyses:
 
 ## 7. Implemented on branch `urneuro-longitudinal-figures`
 
-See the end of this section (kept up to date with the code).
-
 * `src/urneuro/longitudinal_stats.py`: pure functions. Cohort assembly from configured subjects (QC carried along); baseline/follow-up selection; analysis A (t and bootstrap CIs, dz, BH/Holm); analysis B (MixedLM with actual years); contact→region aggregation with distance/spike thresholds and category priority; analyses C and D with within/between decomposition; leave-one-patient-out; outlier, QC-exclusion and distance-threshold sensitivity. Every result is a `StatResult` record with research question, model, DV/IV, n patients/sessions/observations/contacts, estimate, CI, p, adjusted p, diagnostics, warnings and a generated plain-language summary.
 * `src/urneuro/longitudinal_figures.py`: matplotlib publication figures (heatmap, forest, trajectories, distribution, four-view surface triptych, electrode overlay, change vs spike rate, category comparison, robustness forest). The surface maps also have an interactive Plotly version built with the existing display helpers. Export writes SVG + PDF + 300 dpi PNG + plotted data CSV + settings JSON. SYNTHETIC inputs carry a watermark and a title prefix.
 * `src/urneuro/synthetic.py`: `research_cohort()`, a SYNTHETIC multi-patient cohort with known injected effects, contacts on the synthetic surface, baseline spike rates and categories. `write_subject`/`write_longitudinal_demo` take per-region offsets.
 * `pages/longitudinal_research.py` ("Longitudinal Analytics").
 * Tests: `tests/test_longitudinal_stats.py`, `tests/test_longitudinal_figures.py`.
+
+How it was verified (tests/test_longitudinal_stats.py, tests/test_longitudinal_figures.py; 29 tests, full suite 156 passing):
+
+* hand-computed paired change, annualization (actual days / 365.25), t-intervals, Cohen's dz and BH/Holm values; BH/Holm against `statsmodels.stats.multitest`; one-sample p against `scipy.stats.ttest_1samp`;
+* t-interval coverage over 400 simulated datasets (92–98 %); bootstrap and t intervals agree for normal data;
+* MixedLM equals the paired comparison in a balanced two-time-point design (slope to 1e-8, SE to 0.1 %) and equals OLS when the patient variance is 0;
+* injected SYNTHETIC effects are recovered (within-patient spike slope −0.004 inside its CI; between-patient effect 0 inside its CI; CI coverage ≥ 80 % over 25 cohorts of 10 patients, which shows that Wald CIs are near nominal but not above it with few patients); no effect is produced when none is injected; acquisition bias is isolated to the flagged subjects and removed by QC exclusion;
+* end to end through FreeSurfer-format files written by `synthetic.write_longitudinal_demo` (region-specific ThickAvg offsets recovered to the 3-decimal rounding of aparc.stats), including an `acquisition_settings_match` failure carried into the cohort QC table;
+* figures: SVG/PDF/PNG + data CSV + settings JSON written; PNG at 300 dpi; SYNTHETIC watermark present only for synthetic inputs; missing heatmap cells stay missing; symmetric change scales; identical cameras across baseline/follow-up/difference rows.
+
+The page was run headless (Streamlit AppTest and Chromium) on the SYNTHETIC cohort and on the demo configuration (FreeSurfer-format files): no exceptions, empty states shown where spike rates or categories do not exist. It has **not** been run on real ds000174 outputs (they are only on the user's Mac and Quest).
 
 Not done (still MISSING): reading `<tp>_to_<base>.lta` for electrode overlays on real longitudinal surfaces; vertex-wise change at contacts; any real spike-rate input or detector; fsaverage-based group maps; random-slope models (need ≥3 time points per patient); a validated, independent check of change values on real data.
