@@ -144,6 +144,10 @@ def _group_colours(groups: dict[str, str]) -> dict[str, str]:
     return {g: GROUP_COLOURS[i % len(GROUP_COLOURS)] for i, g in enumerate(levels)}
 
 
+def _slug(text: str) -> str:
+    return "".join(c if c.isalnum() else "_" for c in str(text).lower()).strip("_") or "group"
+
+
 def _region_title(region: str) -> str:
     h, _, r = str(region).partition(".")
     side = {"lh": "left hemisphere", "rh": "right hemisphere"}.get(h, h)
@@ -591,16 +595,17 @@ def _draw_faces(ax, V, F, rgba, elev, azim):
 
 def vertex_map_figure(vs: StatResult | Any, surfaces: dict, sulc: dict, surface_name: str = "pial",
                       template: str = "fsaverage6", fwhm: int = 10, title: str = "", synthetic: bool = False,
-                      label: str = "EXPLORATORY", settings: dict | None = None) -> FigureBundle:
+                      label: str = "EXPLORATORY", settings: dict | None = None,
+                      t_max: float | None = None) -> FigureBundle:
     """Vertex-wise t map on a template surface, lateral and medial views of both hemispheres (rows) × (columns).
 
     ``vs`` is a :class:`~urneuro.longitudinal_stats.VertexStats`. Only vertices passing its threshold are coloured;
     the rest of the cortex is grey (shaded by sulcal depth). Colour scales: |t| from 0 to the 98th percentile of
-    |t| among coloured vertices (at least 4).
+    |t| among coloured vertices (at least 4), unless ``t_max`` is given (use one value for maps shown together).
     """
     hemis = [h for h in ("lh", "rh") if h in surfaces]
     sig_t = np.concatenate([np.abs(vs.t[h][vs.significant[h]]) for h in hemis]) if vs.n_significant else np.array([])
-    tmax = max(4.0, float(np.quantile(sig_t, 0.98))) if len(sig_t) else 4.0
+    tmax = t_max or (max(4.0, float(np.quantile(sig_t, 0.98))) if len(sig_t) else 4.0)   # t_max: share a scale
     plt.rcParams.update({**_RC, "font.family": _font()})
     fig = plt.figure(figsize=(8.6, 7.2))
     gs = fig.add_gridspec(3, 2, height_ratios=[1, 1, 0.06], hspace=0.04, wspace=0.04)
@@ -619,6 +624,8 @@ def vertex_map_figure(vs: StatResult | Any, surfaces: dict, sulc: dict, surface_
     if vs.kind == "two_group":     # the sign is a difference in rate, not absolute thinning or thickening
         names = (f"Faster thinning in the {vs.comparison} group than the {vs.reference} group",
                  f"Slower thinning in the {vs.comparison} group than the {vs.reference} group")
+    elif vs.within:
+        names = (f"Thinning over time in the {vs.within} group", f"Thickening over time in the {vs.within} group")
     else:
         names = ("Thinning over time", "Thickening over time")
     for k, (cm, name, lo) in enumerate((("Blues", names[0], 0.45), ("YlOrRd", names[1], 0.35))):
@@ -631,7 +638,8 @@ def vertex_map_figure(vs: StatResult | Any, surfaces: dict, sulc: dict, surface_
         cb.ax.tick_params(labelsize=7)
     thr = (f"FDR q < {vs.q} across {vs.n_tested:,} cortex vertices" if vs.threshold == "fdr"
            else f"uncorrected p < {vs.q} (exploratory)")
-    what = ("mean change ≠ 0 (one-sample t)" if vs.kind == "one_sample"
+    what = (f"{vs.within} group only: mean change ≠ 0 (one-sample t)" if vs.within else
+            "mean change ≠ 0 (one-sample t)" if vs.kind == "one_sample"
             else f"{vs.comparison} − {vs.reference} (Welch t; " +
             ", ".join(f"{k} n={v}" for k, v in vs.n_groups.items()) + ")")
     found = (f"{vs.n_significant:,} vertices coloured" if vs.n_significant else
@@ -646,10 +654,11 @@ def vertex_map_figure(vs: StatResult | Any, surfaces: dict, sulc: dict, surface_
         rows.append(pd.DataFrame({"hemisphere": h, "vertex": np.arange(len(vs.t[h])), "estimate": vs.estimate[h],
                                   "t": vs.t[h], "p": vs.p[h], "p_adjusted": vs.p_adjusted[h],
                                   "significant": vs.significant[h], "cortex": vs.mask[h]}))
-    return FigureBundle("vertex_map_" + vs.kind, fig, pd.concat(rows, ignore_index=True),
+    name = "vertex_map_" + (f"within_{_slug(vs.within)}" if vs.within else vs.kind)
+    return FigureBundle(name, fig, pd.concat(rows, ignore_index=True),
                         {**(settings or {}), "template": template, "surface": surface_name, "fwhm_mm": fwhm,
                          "threshold": vs.threshold, "q": vs.q, "n_significant": vs.n_significant,
-                         "n_tested": vs.n_tested, "t_colour_max": tmax})
+                         "n_tested": vs.n_tested, "t_colour_max": tmax, "within_group": vs.within})
 
 
 # ------------------------------------------------------------------------------------------ group comparison

@@ -311,7 +311,9 @@ with t_surf:
         from pathlib import Path
         tsub = Path(tdir).expanduser()
         v1 = st.columns(3)
-        vkind = v1[0].radio("Test", ["change ≠ 0", "group difference"], horizontal=True, key="lr_vkind")
+        vkind = v1[0].radio("Test", ["change ≠ 0", "within one group", "group difference"], horizontal=True,
+                            key="lr_vkind", help="change ≠ 0: everyone together. Within one group: the same test "
+                                                 "inside one group only. Group difference: one group minus the other.")
         vthr = v1[1].radio("Threshold", ["fdr", "uncorrected"], horizontal=True, key="lr_vthr",
                            format_func={"fdr": "FDR q < 0.05", "uncorrected": "uncorrected p < 0.001"}.get)
         vsurf = v1[2].radio("Surface", ["pial", "inflated"], horizontal=True, key="lr_vsurf")
@@ -328,14 +330,25 @@ with t_surf:
         if missing:
             st.warning(f"No resampled maps for {len(missing)} subject(s), left out: {', '.join(sorted(missing))}")
         gmap = {s_: str(v_) for s_, v_ in zip(covs["subject"], covs[colour_by])} if colour_by != "(none)" else None
-        if vkind == "group difference" and not gmap:
-            st.info("Choose a two-level grouping under Figure labels → Colour / group by.")
+        if vkind != "change ≠ 0" and not gmap:
+            st.info("Choose a grouping under Figure labels → Colour / group by.")
         else:
-            VS = ls.vertex_change_stats(vmaps, vmasks, gmap if vkind == "group difference" else None,
-                                        threshold=vthr, q=0.05 if vthr == "fdr" else 0.001,
-                                        units=ls.MEASURES[measure][1])
+            wgrp = None
+            if vkind == "within one group":
+                lv = sorted(set(gmap.values()))
+                wgrp = st.radio("Group", lv, horizontal=True, key="lr_vwithin")
+            vq = 0.05 if vthr == "fdr" else 0.001
+            VS = ls.vertex_change_stats(vmaps, vmasks, gmap if vkind != "change ≠ 0" else None, threshold=vthr,
+                                        q=vq, units=ls.MEASURES[measure][1], within=wgrp)
+            tshared = None
+            if wgrp is not None:          # one colour scale for both groups, so switching compares like with like
+                both = [ls.vertex_change_stats(vmaps, vmasks, gmap, threshold=vthr, q=vq, within=w_)
+                        for w_ in sorted(set(gmap.values()))]
+                sig_t = np.concatenate([np.abs(v_.t[h_][v_.significant[h_]]) for v_ in both for h_ in v_.t])
+                tshared = max(4.0, float(np.quantile(sig_t, 0.98))) if len(sig_t) else None
+                st.caption("Both groups are drawn on one shared colour scale.")
             show(lf.vertex_map_figure(VS, vsurfs, vsulc, vsurf, tsub.name, int(lcfg.get("fsaverage_fwhm", 10)),
-                                      synthetic=is_synth, label=label, settings=settings))
+                                      synthetic=is_synth, label=label, settings=settings, t_max=tshared))
 
 with t_spk:
     if not has_rates:

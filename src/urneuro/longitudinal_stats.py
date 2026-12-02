@@ -702,6 +702,7 @@ class VertexStats:
     comparison: str = ""
     reference: str = ""
     n_groups: dict[str, int] = field(default_factory=dict)
+    within: str = ""                           # one_sample restricted to this group ("" = everyone)
 
     @property
     def n_significant(self) -> int:
@@ -738,7 +739,7 @@ def fsaverage_change_maps(change: pd.DataFrame, thick: pd.DataFrame, map_dir: st
 
 def vertex_change_stats(maps: dict[str, dict[str, np.ndarray]], masks: dict[str, np.ndarray],
                         groups: dict[str, str] | None = None, reference: str | None = None, q: float = 0.05,
-                        threshold: str = "fdr", units: str = "mm/year") -> VertexStats:
+                        threshold: str = "fdr", units: str = "mm/year", within: str | None = None) -> VertexStats:
     """Vertex-wise test of change. ``maps[hemi][subject]`` = per-vertex change; ``masks[hemi]`` = cortex vertices.
 
     Without ``groups``: one-sample t-test of the change against 0 at every vertex (n−1 df). With two groups:
@@ -746,9 +747,18 @@ def vertex_change_stats(maps: dict[str, dict[str, np.ndarray]], masks: dict[str,
     together. ``threshold='fdr'`` marks adjusted p < q; ``'uncorrected'`` marks raw p < q (exploratory only).
     Smoothed neighbouring vertices are not independent: FDR here controls the expected proportion of false vertices,
     not of false clusters.
+
+    ``within`` (with ``groups``): a one-sample test of change inside that group only, e.g. cannabis users alone.
     """
     hemis = [h for h in ("lh", "rh") if h in maps]
     subs = sorted(set.intersection(*[{k for k in maps[h] if not k.startswith("_")} for h in hemis]))
+    if within is not None:
+        if not groups:
+            raise ValueError("within= needs groups")
+        subs = [x for x in subs if groups.get(x) == within]
+        if len(subs) < 3:
+            raise ValueError(f"only {len(subs)} subjects in group {within!r}: need at least 3")
+        groups = None
     est, t, p, mk = {}, {}, {}, {}
     comp = ref = ""
     ng: dict[str, int] = {}
@@ -790,7 +800,7 @@ def vertex_change_stats(maps: dict[str, dict[str, np.ndarray]], masks: dict[str,
         sig[h] = mk[h] & np.isfinite(crit) & (crit < q)
     return VertexStats(kind="one_sample" if groups is None else "two_group", estimate=est, t=t, p=p,
                        p_adjusted=padj, significant=sig, mask=mk, n=len(subs), threshold=threshold, q=q,
-                       units=units, comparison=comp, reference=ref, n_groups=ng)
+                       units=units, comparison=comp, reference=ref, n_groups=ng, within=within or "")
 
 
 # ----------------------------------------------------------------------- contacts → regions (electrophysiology)

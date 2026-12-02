@@ -120,3 +120,30 @@ def test_vertex_figure_renders_grey_when_nothing_passes(tmp_path):
     b0 = lf.vertex_map_figure(null, surfaces, sulc, synthetic=True)
     if null.n_significant == 0:
         assert "the map is all grey" in " ".join(t.get_text() for t in b0.fig.texts)
+
+
+def test_within_group_is_one_sample_on_that_group_only(tmp_path):
+    groups = {f"s{i}": ("user" if i % 2 else "control") for i in range(12)}
+    maps, masks = _maps(n=12, effect=0.0, groups=groups, group_effect=-0.06, seed=9)
+    vu = ls.vertex_change_stats(maps, masks, groups=groups, within="user")
+    vc = ls.vertex_change_stats(maps, masks, groups=groups, within="control")
+    assert vu.kind == "one_sample" and vu.within == "user" and vu.n == 6 and vc.n == 6
+    X = np.vstack([maps["lh"][s] for s in sorted(groups) if groups[s] == "user"])
+    ref = stats.ttest_1samp(X[:, :360], 0)
+    assert np.allclose(vu.t["lh"][:360], ref.statistic) and np.allclose(vu.p["lh"][:360], ref.pvalue)
+    assert vu.significant["lh"][:60].mean() > 0.8 and vc.significant["lh"][:60].mean() < 0.2   # only users changed
+    g = {h: synthetic.hemisphere_geometry(h, 2) for h in ("lh", "rh")}
+    nv = {h: len(g[h]["pial"]) for h in g}
+    rng = np.random.default_rng(3)
+    gm = {h: {s: rng.normal(0, 0.02, nv[h]) for s in groups} for h in g}
+    v = ls.vertex_change_stats(gm, {h: np.ones(nv[h], bool) for h in g}, groups=groups, within="user")
+    b = lf.vertex_map_figure(v, {h: (g[h]["pial"], g[h]["faces"]) for h in g}, {h: np.zeros(nv[h]) for h in g},
+                             synthetic=True)
+    titles = [a.get_title() for a in b.fig.axes if a.get_title()]
+    assert "Thinning over time in the user group\nevidence strength (t)" in titles
+    assert "user group only" in " ".join(t.get_text() for t in b.fig.texts)
+    assert b.name == "vertex_map_within_user" and b.settings["within_group"] == "user"
+    with pytest.raises(ValueError):
+        ls.vertex_change_stats(maps, masks, within="user")                       # needs groups
+    with pytest.raises(ValueError):
+        ls.vertex_change_stats(maps, masks, groups={"s0": "x", "s1": "y"}, within="x")   # too few
