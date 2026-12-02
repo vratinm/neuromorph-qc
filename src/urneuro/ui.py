@@ -16,63 +16,92 @@ DEMO_CONFIG = PROJECT_ROOT / "demo_data" / "config.demo.yaml"
 
 NAVY, GREEN = "#1e3a5f", "#2d6a4f"   # the only two accent colours (see .streamlit/config.toml)
 
-# Battleplan style (~/Documents/Research Weekly Battleplan/battleplan-style-guide.md): text is black only, hierarchy
-# comes from weight and size; section headings are small letter-spaced capitals; panels are white with 2px borders.
+# Clinical-neurotech style (2026-12-01; in the spirit of the Neuralink / Precision Neuroscience sites, nothing of
+# theirs copied): text is black only; light Inter Tight headings with tight tracking; IBM Plex Mono uppercase labels;
+# hairline panels; pill buttons. Navy and pine green are data/accent colours; the guided tour alone is green.
 _CSS = """
 <style>
-:root{--ink:#0b0d10;--navy:#1e3a5f;--green:#2d6a4f;--navy-2:#8aa3c4;--line:#e6e8ec;--line-2:#d5d9df}
-/* no grey text anywhere */
+:root{--ink:#0b0d10;--navy:#1e3a5f;--green:#2d6a4f;--navy-2:#8aa3c4;--line:#ececea;--line-2:#e3e3e0;--soft:#f5f5f3;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+/* black text everywhere; nothing grey */
 .stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] *{color:var(--ink)!important;opacity:1!important;font-weight:300}
-.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] p{color:var(--ink)!important;opacity:1!important;font-weight:500}
 .stApp [data-testid="stTooltipIcon"] svg, .stApp [data-testid="stTooltipHoverTarget"] svg{color:var(--ink)!important;stroke:var(--ink)}
-.stApp [data-baseweb="tab"] p{color:var(--ink)!important;font-weight:300}
-.stApp [data-baseweb="tab"][aria-selected="true"] p{font-weight:600}
 .stApp [data-testid="stMarkdownContainer"] small{color:var(--ink)}
-.stApp input::placeholder, .stApp textarea::placeholder{color:var(--ink);opacity:.45}
-/* headings: page title like the wordmark; sections as small capitals over a hairline */
-.stApp h1{font-weight:300!important;letter-spacing:.12em;text-transform:uppercase;font-size:1.75rem!important}
-.stApp h2, .stApp h3{font-size:.8rem!important;font-weight:600!important;letter-spacing:.14em;text-transform:uppercase;
-  border-top:1px solid var(--line);padding-top:1.1rem!important;margin-top:.9rem}
-.stApp h4, .stApp h5, .stApp h6{font-size:.9rem!important;font-weight:600!important}
-/* sidebar: wordmark above the page list; the current page is a filled navy pill */
-[data-testid="stSidebarNav"]::before{content:"Urneuro";display:block;text-align:center;font-weight:300;font-size:24px;
-  letter-spacing:.16em;text-transform:uppercase;color:var(--ink);padding:.2rem 0 1rem}
-[data-testid="stSidebarNav"] a{border-radius:6px}
-[data-testid="stSidebarNav"] a span{color:var(--ink)!important;font-weight:400}
-[data-testid="stSidebarNav"] a[aria-current="page"]{background:var(--navy)!important}
-[data-testid="stSidebarNav"] a[aria-current="page"] span{color:#ffffff!important;font-weight:500}
-[data-testid="stSidebarNav"] a:not([aria-current="page"]):hover{background:#edf1f6}
-/* panels: white, 2px light border, no fill, no shadow */
-.stApp [data-testid="stExpander"] details{border:2px solid var(--line-2);border-radius:10px}
-.stApp [data-testid="stExpander"] summary p{font-weight:500}
-.stApp [data-testid="stAlertContainer"]{background:#ffffff!important;border:2px solid var(--line-2);border-radius:10px;color:var(--ink)}
-.stApp [data-testid="stAlertContainer"] *{color:var(--ink)!important}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){border-color:var(--navy);border-left-width:6px}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) p{font-weight:500}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){border-color:var(--navy-2);border-left-width:6px}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){border-color:var(--green);border-left-width:6px}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]){border-left-width:6px}
-.stApp [data-testid="stAlertContainer"] svg{fill:var(--ink)!important;color:var(--ink)!important}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) svg{fill:var(--navy)!important;color:var(--navy)!important}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) svg{fill:var(--green)!important;color:var(--green)!important}
+.stApp input::placeholder, .stApp textarea::placeholder{color:var(--ink);opacity:.4}
+/* small monospaced uppercase labels: widget labels, tabs, metric labels, section heads */
+.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] p{color:var(--ink)!important;opacity:1!important;
+  font-family:var(--mono)!important;font-size:.68rem!important;font-weight:500!important;letter-spacing:.09em;text-transform:uppercase}
+.stApp [data-baseweb="tab"] p{color:var(--ink)!important;font-family:var(--mono);font-size:.72rem;font-weight:400;
+  letter-spacing:.09em;text-transform:uppercase}
+.stApp [data-baseweb="tab"][aria-selected="true"] p{font-weight:500}
+.stApp [data-baseweb="tab-highlight"]{background:var(--ink)!important;height:1.5px!important}
+.stApp [data-baseweb="tab-border"]{background:var(--line)!important;height:1px!important}
+.stApp [data-testid="stMetricLabel"] p{font-family:var(--mono);font-size:.68rem!important;letter-spacing:.09em;text-transform:uppercase}
+.stApp [data-testid="stMetricValue"]{font-weight:300!important;letter-spacing:-.03em}
+/* switches and checkboxes keep normal text (their label sits beside the control and must not be cut short) */
+.stApp [data-testid="stCheckbox"] [data-testid="stWidgetLabel"], .stApp [data-testid="stCheckbox"] [data-testid="stWidgetLabel"] p,
+.stApp [data-testid="stToggle"] [data-testid="stWidgetLabel"], .stApp [data-testid="stToggle"] [data-testid="stWidgetLabel"] p{
+  font-family:inherit!important;font-size:.9rem!important;font-weight:400!important;letter-spacing:normal;text-transform:none}
+/* selected items in multiselects: light outlined chips, not black blocks */
+.stApp [data-testid="stMultiSelectTagsContainer"] > span > span{background:var(--soft)!important;border:1px solid var(--line-2);
+  border-radius:999px!important}
+.stApp [data-testid="stMultiSelectTagsContainer"] > span > span *{color:var(--ink)!important;fill:var(--ink)!important}
+.stApp [data-testid="stCheckbox"] [data-testid="stWidgetLabel"] p{white-space:normal!important;overflow:visible!important}
+/* headings: large, light, tight tracking; sections as mono labels over a hairline */
+.stApp h1{font-weight:300!important;letter-spacing:-.035em;font-size:2.7rem!important;line-height:1.05!important;
+  padding-bottom:.4rem!important}
+.stApp h2, .stApp h3{font-family:var(--mono)!important;font-size:.74rem!important;font-weight:500!important;
+  letter-spacing:.12em;text-transform:uppercase;border-top:1px solid var(--line);padding-top:1.3rem!important;margin-top:1.4rem}
+.stApp h4, .stApp h5, .stApp h6{font-size:1rem!important;font-weight:500!important;letter-spacing:-.01em}
+/* frosted header bar */
+.stApp [data-testid="stHeader"]{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+/* sidebar: light wordmark; pages as plain text, the current page as a black outlined pill */
+[data-testid="stSidebarNav"]::before{content:"Urneuro";display:block;font-weight:300;font-size:28px;letter-spacing:-.04em;
+  color:var(--ink);padding:.1rem .75rem 1.1rem}
+[data-testid="stSidebarNav"] a{border-radius:999px;border:1px solid transparent}
+[data-testid="stSidebarNav"] a span{color:var(--ink)!important;font-weight:400;letter-spacing:-.005em}
+[data-testid="stSidebarNav"] a[aria-current="page"]{background:transparent!important;border-color:var(--ink)}
+[data-testid="stSidebarNav"] a[aria-current="page"] span{font-weight:500}
+[data-testid="stSidebarNav"] a:not([aria-current="page"]):hover{background:var(--soft)}
+/* buttons: outlined pills that fill black on hover; primary is filled black */
+.stApp [data-testid^="stBaseButton"]{border:1px solid var(--ink)!important;background:transparent;color:var(--ink);
+  font-weight:400;letter-spacing:-.005em;box-shadow:none!important}
+.stApp [data-testid^="stBaseButton"]:hover{background:var(--ink)!important;color:#ffffff!important}
+.stApp [data-testid^="stBaseButton"]:hover p{color:#ffffff!important}
+.stApp [data-testid="stBaseButton-primary"]{background:var(--ink)!important;color:#ffffff!important}
+.stApp [data-testid="stBaseButton-primary"] p{color:#ffffff!important}
+.stApp [data-testid="stBaseButton-primary"]:hover{background:var(--navy)!important;border-color:var(--navy)!important}
+/* panels: hairlines, generous radius, no fill, no shadow */
+.stApp [data-testid="stExpander"] details{border:1px solid var(--line-2);border-radius:14px}
+.stApp [data-testid="stExpander"] summary p{font-weight:400;letter-spacing:-.005em}
 .stApp [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none}
-/* guided tour: the one all-green element, so it is never mistaken for the page itself */
-.stApp [class*="st-key-guide_"]{background:#eaf3ee;border:2px solid var(--green);border-radius:10px;padding:16px 18px;gap:.6rem}
+.stApp [data-testid="stAlertContainer"]{background:#ffffff!important;border:1px solid var(--line-2);border-left:3px solid var(--ink);
+  border-radius:12px;color:var(--ink)}
+.stApp [data-testid="stAlertContainer"] *{color:var(--ink)!important}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){border-left-color:var(--ink)}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) p{font-weight:500}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){border-left-color:var(--navy)}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){border-left-color:var(--green)}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]){border-left-color:var(--navy-2)}
+.stApp [data-testid="stAlertContainer"] svg{fill:var(--ink)!important;color:var(--ink)!important}
+.stApp code{font-family:var(--mono)}
+/* guided tour: still the one all-green element */
+.stApp [class*="st-key-guide_"]{background:#f1f7f3;border:1px solid var(--green);border-radius:16px;padding:18px 20px;gap:.6rem}
 .stApp [class*="st-key-guide_"] p, .stApp [class*="st-key-guide_"] li, .stApp [class*="st-key-guide_"] strong,
 .stApp [class*="st-key-guide_"] span, .stApp [class*="st-key-guide_"] code{color:#1f4d39!important}
-.stApp [class*="st-key-guide_"] code{background:#d7e9df}
+.stApp [class*="st-key-guide_"] code{background:#dcece3}
 .stApp [class*="st-key-guide_"] a, .stApp [class*="st-key-guide_"] a span{color:var(--green)!important;font-weight:500}
-.stApp [class*="st-key-guide_"] [data-testid="stExpander"] details{border:1.5px solid #93bfa8;background:#f6faf7}
+.stApp [class*="st-key-guide_"] [data-testid="stExpander"] details{border:1px solid #93bfa8;background:#f8fbf9}
 .stApp [class*="st-key-guide_"] [data-testid="stExpander"] summary svg{color:var(--green)!important;fill:var(--green)!important}
-.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] a{border:1.5px solid #93bfa8;background:#f6faf7;border-radius:6px}
+.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] a{border:1px solid #93bfa8;background:#f8fbf9;border-radius:999px}
 .stApp [class*="st-key-guide_"] [data-testid="stPageLink"] svg{color:var(--green)!important;fill:var(--green)!important}
 .stApp [class*="st-key-guide_"] span.guide-badge{display:inline-block;background:var(--green);color:#ffffff!important;
-  padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
-  margin-right:8px;vertical-align:2px}
-.stApp [class*="st-key-guide_"] span.guide-title{font-weight:600;font-size:1.05rem}
-/* the sidebar switch that controls the tour carries the same green */
-.st-key-show_guide{background:#eaf3ee;border:1.5px solid var(--green);border-radius:8px;padding:6px 10px}
-.st-key-show_guide p{color:#1f4d39!important;font-weight:600!important}
+  padding:3px 11px;border-radius:999px;font-family:var(--mono);font-size:.66rem;font-weight:500;letter-spacing:.1em;
+  text-transform:uppercase;margin-right:8px;vertical-align:2px}
+.stApp [class*="st-key-guide_"] span.guide-title{font-weight:400;font-size:1.15rem;letter-spacing:-.02em}
+.st-key-show_guide{background:#f1f7f3;border:1px solid var(--green);border-radius:999px;padding:6px 12px}
+.st-key-show_guide p{color:#1f4d39!important;font-weight:500!important}
 .st-key-show_guide input:checked + div, .st-key-show_guide [role="checkbox"][aria-checked="true"]{background:var(--green)!important}
 </style>
 """
