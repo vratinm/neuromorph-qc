@@ -27,10 +27,11 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib import colors as mcolors  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
+from scipy import stats as sstats  # noqa: E402
 
 from .config import PROJECT_ROOT  # noqa: E402
 from .longitudinal_stats import (CATEGORY_ORDER, MEASURES, SYNTHETIC_LABEL, StatResult,  # noqa: E402
-                                 results_frame)
+                                 group_levels, results_frame)
 
 INK, NAVY, GREEN, NAVY2, LINE = "#0b0d10", "#1e3a5f", "#2d6a4f", "#8aa3c4", "#d5d9df"
 DIVERGING, SEQUENTIAL = "RdBu_r", "viridis"
@@ -131,6 +132,16 @@ def _groups(settings: dict | None) -> dict[str, str]:
 
 
 GROUP_COLOURS = (NAVY, GREEN, "#7a5c99", "#b5651d")
+
+
+def _group_colours(groups: dict[str, str]) -> dict[str, str]:
+    """Same colour for the same group in every figure: a control-like reference in navy, the other group (e.g.
+    cannabis users) in pine green; with more than two groups, the palette in order."""
+    levels = sorted(set(groups.values()))
+    if len(levels) == 2:
+        comp, ref = group_levels(groups)
+        return {ref: NAVY, comp: GREEN}
+    return {g: GROUP_COLOURS[i % len(GROUP_COLOURS)] for i, g in enumerate(levels)}
 
 
 def _region_title(region: str) -> str:
@@ -247,7 +258,7 @@ def trajectories(result: StatResult, synthetic: bool = False, label: str = "EXPL
     fig, ax = _new((5.6, 3.6))
     d = result.extra.get("data", pd.DataFrame())
     grp = _groups(settings)
-    gcol = {g: GROUP_COLOURS[i % len(GROUP_COLOURS)] for i, g in enumerate(sorted(set(grp.values())))}
+    gcol = _group_colours(grp)
     seen = set()
     for s, g in d.groupby("subject"):
         g = g.sort_values("years")
@@ -543,6 +554,186 @@ def robustness_figure(table: pd.DataFrame, title: str, units: str, synthetic: bo
     _finish(fig, title, f"Leave-one-patient-out range {lo.min():+.4g} to {lo.max():+.4g} ({flips} sign change(s)). "
             "Descriptive: these refits are not additional tests." if len(lo) else "", synthetic, label)
     return FigureBundle("robustness", fig, t, {**(settings or {})})
+
+
+# -------------------------------------------------------------------------------------- vertex-wise maps
+
+def _face_rgba(F: np.ndarray, sulc: np.ndarray, t: np.ndarray, sig: np.ndarray, tmax: float) -> np.ndarray:
+    """Face colours: grey cortex shaded by sulcal depth; significant faces (≥2 of 3 vertices significant) coloured
+    by t: thinning (t < 0) in Blues, thickening (t > 0) in YlOrRd, both scaled by |t| up to ``tmax``."""
+    sf = np.nanmean(sulc[F], axis=1)
+    g = np.where(sf > 0, 0.55, 0.78)                       # sulci darker, gyri lighter (FreeSurfer convention)
+    rgba = np.c_[g, g, g, np.ones(len(F))]
+    fs = sig[F].sum(axis=1) >= 2
+    tf = np.nanmean(np.where(sig[F], t[F], np.nan), axis=1)
+    norm = np.clip(np.abs(np.nan_to_num(tf)) / tmax, 0, 1)
+    neg, pos = fs & (tf < 0), fs & (tf > 0)
+    rgba[neg] = plt.get_cmap("Blues")(0.45 + 0.55 * norm[neg])
+    rgba[pos] = plt.get_cmap("YlOrRd")(0.35 + 0.65 * norm[pos])
+    return rgba
+
+
+def _draw_faces(ax, V, F, rgba, elev, azim):
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    shade = 0.62 + 0.38 * np.clip(n @ _view_dir(elev, azim), 0, 1)
+    c = rgba.copy()
+    c[:, :3] *= shade[:, None]
+    ax.add_collection3d(Poly3DCollection(V[F], facecolors=c, edgecolor="none"))
+    mid, rng = V.mean(0), (V.max(0) - V.min(0)).max() / 2
+    for setlim, k in ((ax.set_xlim, 0), (ax.set_ylim, 1), (ax.set_zlim, 2)):
+        setlim(mid[k] - rng, mid[k] + rng)
+    ax.set_box_aspect((1, 1, 1), zoom=1.55)
+    ax.view_init(elev, azim)
+    ax.set_axis_off()
+
+
+def vertex_map_figure(vs: StatResult | Any, surfaces: dict, sulc: dict, surface_name: str = "pial",
+                      template: str = "fsaverage6", fwhm: int = 10, title: str = "", synthetic: bool = False,
+                      label: str = "EXPLORATORY", settings: dict | None = None) -> FigureBundle:
+    """Vertex-wise t map on a template surface, lateral and medial views of both hemispheres (rows) × (columns).
+
+    ``vs`` is a :class:`~urneuro.longitudinal_stats.VertexStats`. Only vertices passing its threshold are coloured;
+    the rest of the cortex is grey (shaded by sulcal depth). Colour scales: |t| from 0 to the 98th percentile of
+    |t| among coloured vertices (at least 4).
+    """
+    hemis = [h for h in ("lh", "rh") if h in surfaces]
+    sig_t = np.concatenate([np.abs(vs.t[h][vs.significant[h]]) for h in hemis]) if vs.n_significant else np.array([])
+    tmax = max(4.0, float(np.quantile(sig_t, 0.98))) if len(sig_t) else 4.0
+    plt.rcParams.update({**_RC, "font.family": _font()})
+    fig = plt.figure(figsize=(8.6, 7.2))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1, 1, 0.06], hspace=0.04, wspace=0.04)
+    for j, h in enumerate(hemis):
+        V, F = surfaces[h]
+        rgba = _face_rgba(F, sulc[h], vs.t[h], vs.significant[h], tmax)
+        for i, view in enumerate(("lateral", "medial")):
+            el, az = VIEWS[h][view]
+            ax = fig.add_subplot(gs[i, j], projection="3d")
+            _draw_faces(ax, V, F, rgba, el, az)
+            if i == 0:
+                ax.set_title({"lh": "Left", "rh": "Right"}[h], fontsize=10)
+            if j == 0:
+                ax.text2D(-0.06, 0.5, view, transform=ax.transAxes, rotation=90, va="center", ha="right",
+                          fontsize=8.5)
+    for k, (cm, name, lo) in enumerate((("Blues", "thinning", 0.45), ("YlOrRd", "thickening", 0.35))):
+        cax = fig.add_subplot(gs[2, k])
+        sm = plt.cm.ScalarMappable(norm=mcolors.Normalize(0, tmax),
+                                   cmap=mcolors.LinearSegmentedColormap.from_list(
+                                       name, plt.get_cmap(cm)(np.linspace(lo, 1, 64))))
+        cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
+        cb.ax.set_title(f"{name}: |t|", fontsize=7.5, pad=3)
+        cb.ax.tick_params(labelsize=7)
+    thr = (f"FDR q < {vs.q} across {vs.n_tested:,} cortex vertices" if vs.threshold == "fdr"
+           else f"uncorrected p < {vs.q} (exploratory)")
+    what = ("mean change ≠ 0 (one-sample t)" if vs.kind == "one_sample"
+            else f"{vs.comparison} − {vs.reference} (Welch t; " +
+            ", ".join(f"{k} n={v}" for k, v in vs.n_groups.items()) + ")")
+    found = (f"{vs.n_significant:,} vertices coloured" if vs.n_significant else
+             "no vertex passes the threshold: the map is all grey")
+    _finish(fig, title or f"Vertex-wise thickness change ({vs.units})",
+            f"{vs.n} {_noun(settings)}; {what}; {thr}; {found}. {template} {surface_name} surface, thickness smoothed "
+            f"{fwhm} mm FWHM within cortex; grey = not significant (darker = sulci).", synthetic, label,
+            _foot(settings, "Neighbouring vertices are correlated after smoothing: FDR bounds the share of false "
+                            "vertices, not of false clusters."))
+    rows = []
+    for h in hemis:
+        rows.append(pd.DataFrame({"hemisphere": h, "vertex": np.arange(len(vs.t[h])), "estimate": vs.estimate[h],
+                                  "t": vs.t[h], "p": vs.p[h], "p_adjusted": vs.p_adjusted[h],
+                                  "significant": vs.significant[h], "cortex": vs.mask[h]}))
+    return FigureBundle("vertex_map_" + vs.kind, fig, pd.concat(rows, ignore_index=True),
+                        {**(settings or {}), "template": template, "surface": surface_name, "fwhm_mm": fwhm,
+                         "threshold": vs.threshold, "q": vs.q, "n_significant": vs.n_significant,
+                         "n_tested": vs.n_tested, "t_colour_max": tmax})
+
+
+# ------------------------------------------------------------------------------------------ group comparison
+
+def group_comparison_figure(overall: StatResult, regional: list[StatResult], usage: pd.Series | None = None,
+                            usage_label: str = "", top_n: int = 12, synthetic: bool = False,
+                            label: str = "EXPLORATORY", settings: dict | None = None) -> FigureBundle:
+    """Two groups compared: (a) each subject's whole-cortex change by group with group means and 95% CIs and the
+    Welch difference; (b) optionally change against a continuous usage score (e.g. a questionnaire total), points
+    coloured by group; (c) regional differences (comparison − reference) for the ``top_n`` largest, with CIs.
+
+    The comparison group is drawn in pine green (squares), the reference in navy (circles): told apart by colour,
+    lightness and marker. ``usage`` is indexed by subject.
+    """
+    comp, ref = overall.extra["comparison"], overall.extra["reference"]
+    col = overall.dv.split(" ")[0]
+    units = overall.estimate_units
+    v = overall.extra["values"].copy()
+    style = {comp: dict(color=GREEN, marker="s"), ref: dict(color=NAVY, marker="o")}
+    has_usage = usage is not None and len(usage.dropna())
+    ncols = 3 if has_usage else 2
+    fig, axes = _new((12.5 if has_usage else 9.6, 5.4), ncols=ncols,
+                     gridspec_kw={"width_ratios": [1, 1.1, 1.5] if has_usage else [1, 1.5]})
+    # (a) individual values + group mean ± CI
+    ax = axes[0]
+    rng = np.random.default_rng(0)
+    for i, g in enumerate([ref, comp]):
+        x = v.loc[v["group"] == g, col].to_numpy(float)
+        ax.scatter(i + rng.uniform(-0.12, 0.12, len(x)), x, s=26, facecolors="white", edgecolors=style[g]["color"],
+                   marker=style[g]["marker"], linewidths=1.2, zorder=3)
+        if len(x) > 1:
+            m, se = x.mean(), x.std(ddof=1) / np.sqrt(len(x))
+            h = se * sstats.t.ppf(0.975, len(x) - 1)
+            ax.errorbar(i + 0.3, m, yerr=h, fmt=style[g]["marker"], color=style[g]["color"], ms=7, capsize=4, lw=1.6)
+    ax.axhline(0, color=INK, lw=0.6)
+    ax.set_xticks([0, 1], [f"{ref}\n(n={int((v['group'] == ref).sum())})", f"{comp}\n(n={int((v['group'] == comp).sum())})"])
+    ax.set_xlim(-0.5, 1.6)
+    ax.set_ylabel(f"whole-cortex change ({units})")
+    ax.set_title("a  each subject, group mean ± 95% CI", loc="left", fontsize=8.5)
+    diff = (f"{comp} − {ref}: {overall.estimate:+.4f} {units}\n95% CI {overall.ci_low:+.4f} to {overall.ci_high:+.4f}"
+            f"\nWelch p = {overall.p:.2g}" if overall.estimated and np.isfinite(overall.p) else "not tested")
+    ax.text(0.02, 0.02, diff, transform=ax.transAxes, fontsize=7, va="bottom")
+    data = v.assign(panel="a")
+    # (b) change vs usage score
+    if has_usage:
+        bx = axes[1]
+        u = v.assign(usage=v["subject"].map(usage)).dropna(subset=["usage"])
+        for g in (ref, comp):
+            w = u[u["group"] == g]
+            bx.scatter(w["usage"], w[col], s=30, color=style[g]["color"], marker=style[g]["marker"], label=g,
+                       edgecolors="white", linewidths=0.6, zorder=3)
+        if len(u) >= 4 and u["usage"].nunique() > 2:
+            rho, pr = sstats.spearmanr(u["usage"], u[col])
+            bx.text(0.02, 0.02, f"Spearman rho = {rho:+.2f}, p = {pr:.2g} (n={len(u)})", transform=bx.transAxes,
+                    fontsize=7, va="bottom")
+            data = pd.concat([data, u.assign(panel="b")], ignore_index=True)
+        bx.axhline(0, color=INK, lw=0.6)
+        bx.set_xlabel(usage_label or "usage score")
+        bx.set_ylabel(f"whole-cortex change ({units})")
+        bx.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0.03, 0.9))
+        bx.set_title("b  change vs " + (usage_label or "usage score"), loc="left", fontsize=8.5)
+    # (c) regional differences
+    cx = axes[-1]
+    rf = results_frame(regional)
+    rf = rf[np.isfinite(rf["estimate"].astype(float))]
+    n_all = len(rf)
+    if top_n and len(rf) > top_n:
+        rf = rf.loc[rf["estimate"].astype(float).abs().sort_values(ascending=False).index[:top_n]]
+    rf = rf.sort_values("estimate")
+    for i, (_, r) in enumerate(rf.iterrows()):
+        if np.isfinite(r["ci_low"]):
+            cx.plot([r["ci_low"], r["ci_high"]], [i, i], color=GREEN, lw=1.1)
+        surv = r["survives_correction"]
+        cx.plot(r["estimate"], i, marker="s", ms=4.5, color=GREEN, mfc=GREEN if surv else "white")
+    cx.axvline(0, color=INK, lw=0.7)
+    cx.set_yticks(range(len(rf)), rf["region"], fontsize=6.5)
+    corr = {"bh": "BH", "holm": "Holm"}.get(rf["correction"].iloc[0], "none") if len(rf) else "none"
+    nsurv = int(sum(bool(r.survives_correction) for r in regional if r.survives_correction is not None))
+    cx.set_xlabel(f"{comp} − {ref} ({units}), 95% CI")
+    cx.set_title(f"c  regions: largest {len(rf)} of {n_all}; {nsurv} survive {corr}", loc="left", fontsize=8.5)
+    data = pd.concat([data, rf.assign(panel="c")], ignore_index=True)
+    _finish(fig, f"Thickness change: {comp} vs {ref}",
+            f"{len(v)} {_noun(settings)} ({int((v['group'] == comp).sum())} {comp}, {int((v['group'] == ref).sum())} "
+            f"{ref}); one change value per {_noun(settings, False)}; Welch t-tests. Filled = adjusted p < "
+            f"{overall.alpha} ({corr}); open = not.", synthetic, label,
+            _foot(settings, f"{_noun(settings).capitalize()} are the independent units."))
+    return FigureBundle("group_comparison", fig, data,
+                        {**(settings or {}), "comparison": comp, "reference": ref, "top_n": top_n,
+                         "usage": usage_label})
 
 
 # -------------------------------------------------------------------------------------------------- export

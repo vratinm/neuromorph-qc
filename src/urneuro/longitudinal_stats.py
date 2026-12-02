@@ -86,6 +86,7 @@ class StatResult:
     limitations: list[str] = field(default_factory=list)
     strengthen: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
+    noun: str = "patient"                     # what each independent unit is called in the summary
 
     @property
     def estimated(self) -> bool:
@@ -130,7 +131,7 @@ def _num(v: float, units: str) -> str:
 def plain_language(r: StatResult) -> str:
     """Generated description of one result: what was measured and tested, the estimate, and how to read it."""
     head = (f"[{SYNTHETIC_LABEL}] " if r.synthetic else "") + f"{r.label} analysis. "
-    what = (f"Measured: {r.dv} ({r.unit_of_analysis}; {r.n_patients} patients, {r.n_sessions} MRI sessions, "
+    what = (f"Measured: {r.dv} ({r.unit_of_analysis}; {r.n_patients} {r.noun}s, {r.n_sessions} MRI sessions, "
             f"{r.n_observations} observations" + (f", {r.n_contacts} contacts" if r.n_contacts else "") + "). "
             f"Tested: {r.research_question} Model: {r.model}.")
     if not r.estimated:
@@ -511,6 +512,285 @@ def trajectory_model(thick: pd.DataFrame, hemisphere: str, region: str, covariat
                       extra={"intercept": float(fe["Intercept"]), "slope": float(fe["years"]),
                              "cov": cov.to_numpy().tolist(), "years_max": float(d["years"].max()),
                              "data": obs}, **base)
+
+
+# ----------------------------------------------------------------------------- analysis G: group comparison
+
+_REFERENCE_NAMES = ("control", "controls", "hc", "healthy", "healthy control", "healthy controls")
+
+
+def group_levels(groups: dict[str, str], reference: str | None = None) -> tuple[str, str]:
+    """(comparison, reference) for exactly two groups. The reference defaults to a level named like 'control',
+    else the alphabetically first level. Differences are always comparison − reference."""
+    levels = sorted({str(v) for v in groups.values()})
+    if len(levels) != 2:
+        raise ValueError(f"group comparison needs exactly two groups, got {levels}")
+    if reference is None:
+        reference = next((lv for lv in levels if lv.strip().lower() in _REFERENCE_NAMES), levels[0])
+    if reference not in levels:
+        raise ValueError(f"reference {reference!r} is not one of {levels}")
+    return next(lv for lv in levels if lv != reference), reference
+
+
+def _welch(x: np.ndarray, y: np.ndarray, ci_level: float) -> dict[str, float]:
+    """Welch two-sample comparison of means (x − y), with Welch–Satterthwaite df and Hedges' g."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    nx, ny = len(x), len(y)
+    out = {"n_x": nx, "n_y": ny, "mean_x": float(x.mean()) if nx else np.nan,
+           "mean_y": float(y.mean()) if ny else np.nan}
+    out.update(diff=out["mean_x"] - out["mean_y"], se=np.nan, df=np.nan, t=np.nan, p=np.nan, low=np.nan,
+               high=np.nan, hedges_g=np.nan, sd_x=np.nan, sd_y=np.nan)
+    if nx < 2 or ny < 2:
+        return out
+    vx, vy = x.var(ddof=1), y.var(ddof=1)
+    out.update(sd_x=float(np.sqrt(vx)), sd_y=float(np.sqrt(vy)))
+    se = np.sqrt(vx / nx + vy / ny)
+    if se <= 0:
+        return out
+    df = se ** 4 / ((vx / nx) ** 2 / (nx - 1) + (vy / ny) ** 2 / (ny - 1))
+    tcrit = stats.t.ppf(0.5 + ci_level / 2, df)
+    sp = np.sqrt(((nx - 1) * vx + (ny - 1) * vy) / (nx + ny - 2))
+    j = 1 - 3 / (4 * (nx + ny) - 9)                      # small-sample correction (Hedges)
+    out.update(se=float(se), df=float(df), t=float(out["diff"] / se), low=float(out["diff"] - tcrit * se),
+               high=float(out["diff"] + tcrit * se), hedges_g=float(j * out["diff"] / sp) if sp > 0 else np.nan)
+    out["p"] = float(2 * stats.t.sf(abs(out["t"]), df))
+    return out
+
+
+def subject_summary_change(change_all: pd.DataFrame, measure: str = "annualized") -> pd.DataFrame:
+    """One value per subject: the mean over hemispheres of the hemisphere-mean thickness change (whole cortex)."""
+    col, _ = MEASURES[measure]
+    h = change_all[change_all["region"] == HEMI_MEAN]
+    if h.empty:
+        return pd.DataFrame(columns=["subject", col, "n_hemispheres"])
+    return (h.groupby("subject")[col].agg(["mean", "size"]).rename(columns={"mean": col, "size": "n_hemispheres"})
+            .reset_index())
+
+
+def _group_record(region: str, measure: str, comp: str, ref: str, w: dict, ci_level: float, correction: str,
+                  alpha: float, label: str, synthetic: bool, noun: str, tested: bool, warn: list[str]) -> StatResult:
+    col, units = MEASURES[measure]
+    return StatResult(
+        analysis="G_group_difference_in_change", region=region, term=f"{comp} − {ref}",
+        research_question=f"does the {measure} thickness change in {region} differ between {comp} and {ref}?",
+        model="Welch two-sample t-test on one change value per " + noun, dv=f"{col} ({units})",
+        iv=f"group ({comp} − {ref})", unit_of_analysis=f"one value per {noun}",
+        estimate=w["diff"] if w["n_x"] and w["n_y"] else np.nan, estimate_units=units,
+        ci_low=w["low"] if tested else np.nan, ci_high=w["high"] if tested else np.nan, ci_level=ci_level,
+        ci_method="Welch t (Satterthwaite df)", p=w["p"] if tested else np.nan, correction=correction, alpha=alpha,
+        n_patients=w["n_x"] + w["n_y"], n_sessions=2 * (w["n_x"] + w["n_y"]), n_observations=w["n_x"] + w["n_y"],
+        label=label, synthetic=synthetic,
+        diagnostics={f"n_{comp}": w["n_x"], f"n_{ref}": w["n_y"], f"mean_{comp}": w["mean_x"],
+                     f"mean_{ref}": w["mean_y"], f"sd_{comp}": w["sd_x"], f"sd_{ref}": w["sd_y"], "se": w["se"],
+                     "t": w["t"], "df": w["df"], "hedges_g": w["hedges_g"]},
+        warnings=warn,
+        confounders=["age", "sex", "head size", "scan interval", "scanner or protocol differences between groups"],
+        alternatives=["a group difference in acquisition or scan interval", "chance (few subjects per group)"],
+        limitations=["two independent groups: no matching or covariate adjustment",
+                     "a scanner change shared by both groups cancels here; one confined to a group does not"],
+        strengthen=["more subjects per group", "identical acquisition at both visits", "age- and sex-matched groups"],
+        extra={"comparison": comp, "reference": ref}, noun=noun)
+
+
+def group_change(change: pd.DataFrame, groups: dict[str, str], measure: str = "annualized",
+                 reference: str | None = None, correction: str = "bh", ci_level: float = 0.95,
+                 min_per_group: int = 3, label: str = EXPLORATORY, synthetic: bool = False, alpha: float = 0.05,
+                 noun: str = "patient") -> list[StatResult]:
+    """Analysis G: per hemisphere × region, does the per-subject change differ between two groups?
+
+    One change value per subject (from :func:`paired_change`), so subjects are the independent units. Welch t-test
+    (unequal variances); estimate = comparison − reference with a Welch CI and Hedges' g. Regions with fewer than
+    ``min_per_group`` subjects in either group are described but not tested. ``correction`` across tested regions.
+    Subjects without a group are left out (counted in each record's warnings).
+    """
+    col, _ = MEASURES[measure]
+    comp, ref = group_levels(groups, reference)
+    results: list[StatResult] = []
+    if change.empty:
+        return results
+    d = change.assign(group=change["subject"].map(groups))
+    n_ungrouped = int(d.loc[d["group"].isna(), "subject"].nunique())
+    d = d.dropna(subset=["group"])
+    for (h, r), g in d.groupby(["hemisphere", "region"], sort=True):
+        x = g.loc[g["group"] == comp, col].to_numpy(float)
+        y = g.loc[g["group"] == ref, col].to_numpy(float)
+        w = _welch(x, y, ci_level)
+        tested = min(len(x), len(y)) >= min_per_group
+        warn = ([f"{n_ungrouped} {noun}(s) without a group left out"] if n_ungrouped else []) + \
+               ([] if tested else [f"fewer than {min_per_group} {noun}s in a group: described, not tested"])
+        results.append(_group_record(f"{h}.{r}", measure, comp, ref, w, ci_level, correction, alpha, label,
+                                     synthetic, noun, tested, warn))
+    for r, q in zip(results, adjust_pvalues([r.p for r in results], correction)):
+        r.p_adjusted = float(q)
+    return results
+
+
+def group_change_overall(change_all: pd.DataFrame, groups: dict[str, str], measure: str = "annualized",
+                         reference: str | None = None, ci_level: float = 0.95, label: str = EXPLORATORY,
+                         synthetic: bool = False, alpha: float = 0.05, noun: str = "patient") -> StatResult:
+    """Whole-cortex group difference: Welch test on :func:`subject_summary_change` (one value per subject)."""
+    col, _ = MEASURES[measure]
+    comp, ref = group_levels(groups, reference)
+    v = subject_summary_change(change_all, measure)
+    v = v.assign(group=v["subject"].map(groups)).dropna(subset=["group"])
+    x, y = v.loc[v["group"] == comp, col].to_numpy(float), v.loc[v["group"] == ref, col].to_numpy(float)
+    w = _welch(x, y, ci_level)
+    tested = min(len(x), len(y)) >= 2
+    r = _group_record("mean of both hemispheres", measure, comp, ref, w, ci_level, "none", alpha, label,
+                      synthetic, noun, tested, [] if tested else ["fewer than 2 per group: not tested"])
+    r.extra["values"] = v
+    return r
+
+
+def group_time_model(thick: pd.DataFrame, groups: dict[str, str], hemisphere: str, region: str,
+                     reference: str | None = None, label: str = EXPLORATORY, synthetic: bool = False,
+                     ci_level: float = 0.95, noun: str = "patient") -> StatResult:
+    """Analysis G (model form): thickness ~ years × group + (1 | subject), REML. Estimate = the years:group
+    interaction, the difference in rate of change (comparison − reference, mm/year), over actual dates."""
+    comp, ref = group_levels(groups, reference)
+    d = thick[(thick["hemisphere"] == hemisphere) & (thick["region"] == region)].copy()
+    d["group"] = d["subject"].map(groups)
+    d = d.dropna(subset=["group", "mean_thickness_mm"])
+    d["date"] = pd.to_datetime(d["acquisition_date"], errors="coerce")
+    d = d.dropna(subset=["date"])
+    d["years"] = (d["date"] - d.groupby("subject")["date"].transform("min")).dt.days / 365.25
+    d["is_comp"] = (d["group"] == comp).astype(float)
+    np_, ns = int(d["subject"].nunique()), int(len(d.drop_duplicates(["subject", "timepoint"])))
+    base = dict(analysis="G_group_by_time", region=f"{hemisphere}.{region}", term=f"years × ({comp} − {ref})",
+                research_question=f"does the rate of thickness change in {hemisphere}.{region} differ between "
+                                  f"{comp} and {ref}?",
+                model=f"linear mixed model, thickness ~ years × group + (1 | {noun}), REML",
+                dv="mean_thickness_mm (mm)", iv=f"years × group ({comp} − {ref})",
+                unit_of_analysis=f"one value per {noun} per MRI session", estimate_units="mm/year",
+                ci_level=ci_level, ci_method="Wald (normal approximation)", n_patients=np_, n_sessions=ns,
+                n_observations=int(len(d)), label=label, synthetic=synthetic,
+                confounders=["age", "sex", "scan interval", "acquisition differences between groups"],
+                alternatives=["a group difference in acquisition", "chance (few subjects per group)"],
+                limitations=["with two time points per subject this equals comparing annualized change",
+                             "Wald CIs are anti-conservative with few subjects"],
+                strengthen=["more subjects", "≥3 time points", "identical acquisition"],
+                extra={"comparison": comp, "reference": ref}, noun=noun)
+    if np_ < 4 or d.groupby("group")["subject"].nunique().min() < 2 or ns <= np_:
+        return StatResult(estimate=np.nan, warnings=["need ≥2 subjects with repeat scans in each group"], **base)
+    fit, msgs = _fit_mixedlm("mean_thickness_mm ~ years * is_comp", d)
+    if fit is None:
+        return StatResult(estimate=np.nan, warnings=msgs, **base)
+    diag, w2 = _mixed_diag(fit, d)
+    ci = fit.conf_int(alpha=1 - ci_level).loc["years:is_comp"]
+    return StatResult(estimate=float(fit.fe_params["years:is_comp"]), ci_low=float(ci.iloc[0]),
+                      ci_high=float(ci.iloc[1]), p=float(fit.pvalues["years:is_comp"]), diagnostics=diag,
+                      warnings=w2 + msgs, **{**base, "extra": {**base["extra"],
+                                                               "slope_reference": float(fit.fe_params["years"])}})
+
+
+# ---------------------------------------------------------------------------- analysis V: vertex-wise change
+
+@dataclass
+class VertexStats:
+    """Per-vertex result on a common template (e.g. fsaverage6), one entry per hemisphere."""
+    kind: str                                  # "one_sample" (change ≠ 0) or "two_group" (comparison − reference)
+    estimate: dict[str, np.ndarray]            # mean change, or difference in mean change (mm/year)
+    t: dict[str, np.ndarray]
+    p: dict[str, np.ndarray]
+    p_adjusted: dict[str, np.ndarray]          # BH across all cortex vertices of both hemispheres together
+    significant: dict[str, np.ndarray]         # p_adjusted < q (or p < alpha when threshold="uncorrected")
+    mask: dict[str, np.ndarray]                # cortex vertices that were tested
+    n: int
+    threshold: str
+    q: float
+    units: str = "mm/year"
+    comparison: str = ""
+    reference: str = ""
+    n_groups: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def n_significant(self) -> int:
+        return int(sum(int(v.sum()) for v in self.significant.values()))
+
+    @property
+    def n_tested(self) -> int:
+        return int(sum(int(m.sum()) for m in self.mask.values()))
+
+
+def fsaverage_change_maps(change: pd.DataFrame, thick: pd.DataFrame, map_dir: str, hemi: str,
+                          template: str = "fsaverage6", fwhm: int = 10, measure: str = "annualized") -> dict:
+    """Per subject: (follow-up − baseline) thickness on the template, from the resampled longitudinal runs
+    ``<tp>.long.<base>.<hemi>.thickness.fwhm<F>.<template>.mgh`` in ``map_dir``. ``measure`` 'annualized' divides by
+    the subject's actual interval (from :func:`paired_change`); 'absolute' does not. Subjects with a missing map are
+    left out (listed in the returned dict under the key ``"_missing"``)."""
+    import nibabel as nib
+    from pathlib import Path
+    bases = thick.groupby("subject")["base"].first().to_dict()
+    per = change.drop_duplicates("subject").set_index("subject")
+    out, missing = {}, []
+    for s, r in per.iterrows():
+        f = [Path(map_dir) / f"{tp}.long.{bases[s]}.{hemi}.thickness.fwhm{fwhm}.{template}.mgh"
+             for tp in (r["baseline_tp"], r["followup_tp"])]
+        if not all(x.exists() for x in f):
+            missing.append(s)
+            continue
+        a, b = (np.asarray(nib.load(str(x)).get_fdata(), float).ravel() for x in f)
+        d = b - a
+        out[s] = d / r["interval_years"] if measure == "annualized" else d
+    out["_missing"] = missing
+    return out
+
+
+def vertex_change_stats(maps: dict[str, dict[str, np.ndarray]], masks: dict[str, np.ndarray],
+                        groups: dict[str, str] | None = None, reference: str | None = None, q: float = 0.05,
+                        threshold: str = "fdr", units: str = "mm/year") -> VertexStats:
+    """Vertex-wise test of change. ``maps[hemi][subject]`` = per-vertex change; ``masks[hemi]`` = cortex vertices.
+
+    Without ``groups``: one-sample t-test of the change against 0 at every vertex (n−1 df). With two groups:
+    Welch t-test of comparison − reference. p-values are BH-adjusted across every tested vertex of both hemispheres
+    together. ``threshold='fdr'`` marks adjusted p < q; ``'uncorrected'`` marks raw p < q (exploratory only).
+    Smoothed neighbouring vertices are not independent: FDR here controls the expected proportion of false vertices,
+    not of false clusters.
+    """
+    hemis = [h for h in ("lh", "rh") if h in maps]
+    subs = sorted(set.intersection(*[{k for k in maps[h] if not k.startswith("_")} for h in hemis]))
+    est, t, p, mk = {}, {}, {}, {}
+    comp = ref = ""
+    ng: dict[str, int] = {}
+    for h in hemis:
+        X = np.vstack([maps[h][s] for s in subs])
+        m = masks[h].astype(bool) & np.all(np.isfinite(X), axis=0)
+        e, tt, pp = (np.full(X.shape[1], np.nan) for _ in range(3))
+        if groups is None:
+            n = X.shape[0]
+            mu, sd = X.mean(0), X.std(0, ddof=1)
+            ok = m & (sd > 0)
+            e[m] = mu[m]
+            tt[ok] = mu[ok] / (sd[ok] / np.sqrt(n))
+            pp[ok] = 2 * stats.t.sf(np.abs(tt[ok]), n - 1)
+        else:
+            comp, ref = group_levels({s: groups[s] for s in subs if s in groups}, reference)
+            gx = [i for i, s in enumerate(subs) if groups.get(s) == comp]
+            gy = [i for i, s in enumerate(subs) if groups.get(s) == ref]
+            ng = {comp: len(gx), ref: len(gy)}
+            A, B = X[gx], X[gy]
+            vx, vy = A.var(0, ddof=1) / len(gx), B.var(0, ddof=1) / len(gy)
+            se = np.sqrt(vx + vy)
+            ok = m & (se > 0)
+            e[m] = (A.mean(0) - B.mean(0))[m]
+            tt[ok] = e[ok] / se[ok]
+            df = (vx + vy) ** 2 / (vx ** 2 / (len(gx) - 1) + vy ** 2 / (len(gy) - 1))
+            pp[ok] = 2 * stats.t.sf(np.abs(tt[ok]), df[ok])
+        est[h], t[h], p[h], mk[h] = e, tt, pp, m
+    allp = np.concatenate([p[h][mk[h]] for h in hemis])
+    adj_all = adjust_pvalues(allp, "bh")
+    padj, sig, i = {}, {}, 0
+    for h in hemis:
+        a = np.full_like(p[h], np.nan)
+        k = int(mk[h].sum())
+        a[mk[h]] = adj_all[i:i + k]
+        i += k
+        padj[h] = a
+        crit = a if threshold == "fdr" else p[h]
+        sig[h] = mk[h] & np.isfinite(crit) & (crit < q)
+    return VertexStats(kind="one_sample" if groups is None else "two_group", estimate=est, t=t, p=p,
+                       p_adjusted=padj, significant=sig, mask=mk, n=len(subs), threshold=threshold, q=q,
+                       units=units, comparison=comp, reference=ref, n_groups=ng)
 
 
 # ----------------------------------------------------------------------- contacts → regions (electrophysiology)

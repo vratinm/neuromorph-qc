@@ -193,9 +193,9 @@ regions = ls.aggregate_contacts(contacts, dist, spike_thr, agg) if contacts is n
 sf = ls.structure_function_table(change, regions) if len(regions) else pd.DataFrame()
 has_rates = contacts is not None and "spike_rate_per_min" in contacts and contacts["spike_rate_per_min"].notna().any()
 
-t_reg, t_traj, t_surf, t_spk, t_cat, t_rob, t_exp = st.tabs(
-    ["Regional change", "Trajectories", "Surface maps", "Change vs spiking", "SOZ / irritative", "Robustness",
-     "Export"])
+t_reg, t_traj, t_grp, t_surf, t_spk, t_cat, t_rob, t_exp = st.tabs(
+    ["Regional change", "Trajectories", "Group comparison", "Surface maps", "Change vs spiking", "SOZ / irritative",
+     "Robustness", "Export"])
 
 with t_reg:
     A = ls.regional_change(change, measure, correction, ci_method, min_patients=int(min_p), label=label,
@@ -221,6 +221,35 @@ with t_traj:
                             cov_pick, label=label, synthetic=is_synth)
     show(lf.trajectories(B, **kw))
     report([B])
+
+with t_grp:
+    two = [c for c in cov_cols if covs[c].nunique() == 2]
+    if not ui.need(bool(two), "No covariate splits the subjects into exactly two groups. Add one under "
+                   "`subjects.<S>.covariates` in the config (e.g. `group: control`)."):
+        pass
+    else:
+        g1 = st.columns(3)
+        gcol = g1[0].selectbox("Compare groups by", two, index=two.index(colour_by) if colour_by in two else 0,
+                               key="lr_gcol")
+        gmap = {s_: str(v_) for s_, v_ in zip(covs["subject"], covs[gcol]) if pd.notna(v_)}
+        levels = sorted(set(gmap.values()))
+        comp_d, ref_d = ls.group_levels(gmap)
+        ref_g = g1[1].selectbox("Reference group", levels, index=levels.index(ref_d), key="lr_gref")
+        num = [c for c in cov_cols if c != gcol and pd.api.types.is_numeric_dtype(covs[c])]
+        use_c = g1[2].selectbox("Also plot change against (numeric)", ["(none)"] + num, key="lr_guse",
+                                help="e.g. a cannabis-use questionnaire total. Points stay coloured by group.")
+        G_all = ls.group_change_overall(change_all, gmap, measure, ref_g, label=label, synthetic=is_synth, noun=noun)
+        G_reg = ls.group_change(change, gmap, measure, ref_g, correction, label=label, synthetic=is_synth, noun=noun,
+                                min_per_group=int(min_p))
+        usage = covs.set_index("subject")[use_c] if use_c != "(none)" else None
+        show(lf.group_comparison_figure(G_all, G_reg, usage=usage, usage_label=use_c if usage is not None else "",
+                                        top_n=int(top_n) or 12, **kw))
+        G_mod = ls.group_time_model(thick[thick["subject"].isin(change["subject"].unique())], gmap, "lh", ls.HEMI_MEAN,
+                                    ref_g, label=label, synthetic=is_synth, noun=noun)
+        st.caption("Model check (left hemisphere mean thickness): thickness ~ years × group + (1 | subject). With two "
+                   "time points per subject its interaction equals the difference in annualized change.")
+        report([G_all, G_mod])
+        results.extend(G_reg)
 
 with t_surf:
     hemi = st.radio("Hemisphere", ["lh", "rh"], horizontal=True, key="lr_surf_h")
@@ -267,6 +296,46 @@ with t_surf:
                                           units=ls.MEASURES[measure][1], contacts=overlay,
                                           title=("SYNTHETIC — " if is_synth else "") + f"cohort mean {measure} change"),
                         width="stretch")
+
+    # ---- vertex-wise maps on a common template (needs resampled maps; see longitudinal.fsaverage_maps_dir)
+    st.subheader("Vertex-wise maps (template space)")
+    vdir, tdir = lcfg.get("fsaverage_maps_dir"), lcfg.get("template_subject_dir")
+    if source == SYNTH or not vdir or not tdir:
+        st.info("Vertex-wise maps need each longitudinal run's thickness resampled to a template (FreeSurfer "
+                "mri_surf2surf or -qcache) and the template's surfaces. Set `longitudinal.fsaverage_maps_dir` and "
+                "`longitudinal.template_subject_dir` in the config.")
+    elif measure not in ("absolute", "annualized"):
+        st.info("Vertex-wise maps are available for the absolute and annualized change measures.")
+    else:
+        import nibabel as nib
+        from pathlib import Path
+        tsub = Path(tdir).expanduser()
+        v1 = st.columns(3)
+        vkind = v1[0].radio("Test", ["change ≠ 0", "group difference"], horizontal=True, key="lr_vkind")
+        vthr = v1[1].radio("Threshold", ["fdr", "uncorrected"], horizontal=True, key="lr_vthr",
+                           format_func={"fdr": "FDR q < 0.05", "uncorrected": "uncorrected p < 0.001"}.get)
+        vsurf = v1[2].radio("Surface", ["pial", "inflated"], horizontal=True, key="lr_vsurf")
+        vmaps, vmasks, vsurfs, vsulc, missing = {}, {}, {}, {}, set()
+        for h in ("lh", "rh"):
+            m = ls.fsaverage_change_maps(change_all, thick, str(Path(vdir).expanduser()), h, tsub.name,
+                                         int(lcfg.get("fsaverage_fwhm", 10)), measure)
+            missing |= set(m.pop("_missing"))
+            vmaps[h] = m
+            vsurfs[h] = nib.freesurfer.read_geometry(str(tsub / "surf" / f"{h}.{vsurf}"))
+            vsulc[h] = nib.freesurfer.read_morph_data(str(tsub / "surf" / f"{h}.sulc"))
+            cl = nib.freesurfer.read_label(str(tsub / "label" / f"{h}.cortex.label"))
+            vmasks[h] = np.isin(np.arange(len(vsulc[h])), cl)
+        if missing:
+            st.warning(f"No resampled maps for {len(missing)} subject(s), left out: {', '.join(sorted(missing))}")
+        gmap = {s_: str(v_) for s_, v_ in zip(covs["subject"], covs[colour_by])} if colour_by != "(none)" else None
+        if vkind == "group difference" and not gmap:
+            st.info("Choose a two-level grouping under Figure labels → Colour / group by.")
+        else:
+            VS = ls.vertex_change_stats(vmaps, vmasks, gmap if vkind == "group difference" else None,
+                                        threshold=vthr, q=0.05 if vthr == "fdr" else 0.001,
+                                        units=ls.MEASURES[measure][1])
+            show(lf.vertex_map_figure(VS, vsurfs, vsulc, vsurf, tsub.name, int(lcfg.get("fsaverage_fwhm", 10)),
+                                      synthetic=is_synth, label=label, settings=settings))
 
 with t_spk:
     if not has_rates:
