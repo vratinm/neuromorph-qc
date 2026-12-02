@@ -18,6 +18,7 @@ dependencies = [
     "pyyaml>=6",
     "matplotlib>=3.8",
     "pyarrow>=14",
+    "statsmodels>=0.14",
 ]
 
 [project.optional-dependencies]

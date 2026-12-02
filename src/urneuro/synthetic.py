@@ -125,8 +125,10 @@ def hemisphere_geometry(hemi: str, level: int = 4, radius: float = 28.0) -> dict
 
 
 def write_subject(subjects_dir: str | Path, subject: str = "SYNTH01", level: int = 4,
-                  stats_offset: float = 0.0, finished: bool = True) -> Path:
-    """Write a synthetic FreeSurfer subject. ``stats_offset`` shifts the native ThickAvg (longitudinal demos)."""
+                  stats_offset: float = 0.0, finished: bool = True,
+                  region_offsets: dict[str, float] | None = None) -> Path:
+    """Write a synthetic FreeSurfer subject. ``stats_offset`` shifts the native ThickAvg (longitudinal demos);
+    ``region_offsets`` adds a further shift to named regions' ThickAvg only (MeanThickness is unchanged)."""
     if not subject.startswith("SYNTH"):
         raise ValueError("synthetic subject IDs must start with 'SYNTH'")
     sd = Path(subjects_dir) / subject
@@ -151,7 +153,7 @@ def write_subject(subjects_dir: str | Path, subject: str = "SYNTH01", level: int
         nib.freesurfer.write_morph_data(str(sd / "surf" / f"{h}.area"), area.astype(np.float32))
         nib.freesurfer.write_annot(str(sd / "label" / f"{h}.aparc.annot"), g["labels"], _ctab(len(REGIONS)),
                                    REGIONS, fill_ctab=True)
-        _write_stats(sd / "stats" / f"{h}.aparc.stats", subject, h, g, area, stats_offset)
+        _write_stats(sd / "stats" / f"{h}.aparc.stats", subject, h, g, area, stats_offset, region_offsets)
     _write_volumes(sd, geo, scanner)
     (sd / "scripts" / "build-stamp.txt").write_text("freesurfer-SYNTHETIC-7.3.2-00000000-test\n")
     log = sd / "scripts" / "recon-all.log"
@@ -175,7 +177,8 @@ def vertex_areas(v: np.ndarray, f: np.ndarray) -> np.ndarray:
     return a
 
 
-def _write_stats(path: Path, subject: str, hemi: str, g: dict, area: np.ndarray, offset: float) -> None:
+def _write_stats(path: Path, subject: str, hemi: str, g: dict, area: np.ndarray, offset: float,
+                 region_offsets: dict[str, float] | None = None) -> None:
     lines = ["# Table of FreeSurfer cortical parcellation anatomical statistics ", "# SYNTHETIC",
              "# generating_program urneuro.synthetic", "# cvs_version SYNTHETIC-7.3.2",
              f"# subjectname {subject}", f"# hemi {hemi}", "# user should-not-be-exported",
@@ -194,7 +197,7 @@ def _write_stats(path: Path, subject: str, hemi: str, g: dict, area: np.ndarray,
         m = g["labels"] == k
         if not m.any():
             continue
-        ta = float(t[m].mean()) + offset
+        ta = float(t[m].mean()) + offset + float((region_offsets or {}).get(name, 0.0))
         lines.append(f"{name:<40} {int(m.sum()):6d} {area[m].sum():6.0f} {area[m].sum() * ta:6.0f} "
                      f"{ta:6.3f} {t[m].std():5.3f} 0.100 0.020 5 1.0")
     path.write_text("\n".join(lines) + "\n")
@@ -262,20 +265,143 @@ def write_rave_electrodes(path: str | Path, subject: str = "SYNTH01") -> Path:
 
 def write_longitudinal_demo(subjects_dir: str | Path, subject: str = "SYNTHL", level: int = 3,
                             dates: tuple[str, ...] = ("2020-01-15", "2021-07-15"),
-                            offsets: tuple[float, ...] = (0.0, -0.045)) -> dict:
+                            offsets: tuple[float, ...] = (0.0, -0.045),
+                            region_offsets: tuple[dict[str, float] | None, ...] | None = None) -> dict:
     """SYNTHETIC longitudinal dataset in FreeSurfer's naming: <tp>, <base>, <tp>.long.<base>.
 
+    ``region_offsets`` (one dict or None per time point) adds region-specific ThickAvg shifts.
     Returns the per-subject config block (timepoints, base) to merge into ``cfg['subjects']``.
     """
     sd = Path(subjects_dir)
     base = f"{subject}_base"
     tps = [f"{subject}_tp{i + 1}" for i in range(len(dates))]
-    for tp, off in zip(tps, offsets):
-        write_subject(sd, tp, level=level, stats_offset=off)
+    roff = list(region_offsets) if region_offsets is not None else [None] * len(tps)
+    for tp, off, ro in zip(tps, offsets, roff):
+        write_subject(sd, tp, level=level, stats_offset=off, region_offsets=ro)
         long_name = f"{tp}.long.{base}"
-        write_subject(sd, "SYNTH_tmp", level=level, stats_offset=off)
+        write_subject(sd, "SYNTH_tmp", level=level, stats_offset=off, region_offsets=ro)
         (sd / "SYNTH_tmp").rename(sd / long_name)
     write_subject(sd, base, level=level)
     (sd / base / "base-tps").write_text("\n".join(tps) + "\n")
     return {"timepoints": [{"id": tp, "acquisition_date": d} for tp, d in zip(tps, dates)],
             "longitudinal_base": base, "longitudinal_subjects_dir": str(sd)}
+
+
+# ------------------------------------------------------------------------------------ research cohort (tables)
+
+SYNTHETIC_LABEL = "SYNTHETIC DEMONSTRATION — not research data"
+_REGION_MEAN_MM = {"superiorfrontal": 2.75, "precentral": 2.55, "postcentral": 2.15, "superiorparietal": 2.30,
+                   "lateraloccipital": 2.25, "superiortemporal": 2.85, "middletemporal": 2.95, "insula": 3.05}
+
+
+def research_cohort(n_patients: int = 10, seed: int = 0, n_timepoints: int = 2, base_rate: float = -0.015,
+                    spike_effect_within: float = -0.004, spike_effect_between: float = 0.0,
+                    slope_sd: float = 0.004, intercept_sd: float = 0.12, measurement_sd: float = 0.02,
+                    n_acquisition_mismatch: int = 2, acquisition_bias: float = -0.03, level: int = 3,
+                    contacts_per_region: tuple[int, int] = (2, 4)) -> dict:
+    """SYNTHETIC multi-patient longitudinal cohort with baseline SEEG-like spike rates and KNOWN effects.
+
+    Nothing here describes a person. Regions are the synthetic sectors (:data:`REGIONS`), so the same labels exist on
+    the synthetic surface (:func:`hemisphere_geometry`) and the contacts can be drawn on it.
+
+    Generative model (per patient p, region r; t in years since that patient's baseline):
+
+    * true annualized change ``c_pr = base_rate + u_p + β_w·(s_pr − s̄_p) + β_b·(s̄_p − s̄)`` for regions sampled by
+      electrodes (``s`` = region spike rate, spikes/min; ``s̄_p`` = patient mean over sampled regions), and
+      ``base_rate + u_p`` elsewhere; ``u_p ~ N(0, slope_sd)``;
+    * observed thickness ``y_prt = μ_r + a_p + e_pr + c_pr·t + ε``, ``a_p ~ N(0, intercept_sd)``,
+      ``e_pr ~ N(0, 0.05)``, ``ε ~ N(0, measurement_sd)``;
+    * ``n_acquisition_mismatch`` patients have every follow-up shifted by ``acquisition_bias`` mm (an acquisition
+      change, flagged as failing ``acquisition_settings_match``), which is NOT part of the true change.
+
+    Spike rates are one baseline (SEEG admission) measurement per contact: they are not longitudinal.
+    Returns tables: ``thickness`` (same columns as longitudinal.thickness_table), ``contacts``, ``covariates``,
+    ``qc`` (per subject) and ``truth`` (injected parameters and the per-region true change).
+    """
+    rng = np.random.default_rng(seed)
+    regs = [r for r in REGIONS if r != "unknown"]
+    geo = {h: hemisphere_geometry(h, level) for h in ("lh", "rh")}
+    th_rows, ct_rows, cov_rows, qc_rows, truth_rows = [], [], [], [], []
+    mismatch = set(rng.choice(n_patients, size=min(n_acquisition_mismatch, n_patients), replace=False).tolist())
+    patients = []
+    for p in range(n_patients):
+        sid = f"SYNTHR{p + 1:02d}"
+        hemi = "lh" if rng.random() < 0.5 else "rh"
+        sampled = list(rng.choice(regs, size=5, replace=False))
+        soz = sampled[0]
+        irritative = sampled[1:1 + int(rng.integers(1, 3))]
+        factor = float(np.exp(rng.normal(0, 0.4)))          # between-patient differences in overall spiking
+        rate = {}
+        for r in sampled:
+            if r == soz:
+                rate[r] = 8.0 * factor * float(np.exp(rng.normal(0, 0.25)))
+            elif r in irritative:
+                rate[r] = 4.0 * factor * float(np.exp(rng.normal(0, 0.25)))
+            else:
+                rate[r] = float(rng.uniform(0.0, 0.4))
+        patients.append({"sid": sid, "hemi": hemi, "sampled": sampled, "soz": soz, "irritative": irritative,
+                         "rate": rate})
+    grand = float(np.mean([np.mean(list(pt["rate"].values())) for pt in patients]))
+    for p, pt in enumerate(patients):
+        sid, hemi = pt["sid"], pt["hemi"]
+        pmean = float(np.mean(list(pt["rate"].values())))
+        u_p, a_p = rng.normal(0, slope_sd), rng.normal(0, intercept_sd)
+        start = np.datetime64("2018-01-01") + np.timedelta64(int(rng.integers(0, 720)), "D")
+        gaps = rng.uniform(1.0, 4.0, size=n_timepoints - 1)
+        years = np.r_[0.0, np.cumsum(gaps)]
+        dates = [str(start + np.timedelta64(int(round(y * 365.25)), "D")) for y in years]
+        bad = p in mismatch
+        cov_rows.append({"subject": sid, "age_at_baseline": float(np.round(rng.uniform(18, 50), 1)),
+                         "sex": "F" if rng.random() < 0.5 else "M", "implanted_hemisphere": hemi})
+        qc_rows.append({"subject": sid, "acquisition_settings_match": not bad, "blocking_checks": "",
+                        "n_timepoints": n_timepoints, "synthetic": True})
+        for h in ("lh", "rh"):
+            for r in regs:
+                s = pt["rate"].get(r) if h == hemi else None
+                c = base_rate + u_p + (spike_effect_within * (s - pmean) + spike_effect_between * (pmean - grand)
+                                       if s is not None else 0.0)
+                mu = _REGION_MEAN_MM[r] + a_p + rng.normal(0, 0.05)
+                truth_rows.append({"subject": sid, "hemisphere": h, "region": r, "true_annualized_change": c,
+                                   "true_baseline_mm": mu, "region_spike_rate": s})
+                for k, (y, d) in enumerate(zip(years, dates)):
+                    val = mu + c * y + rng.normal(0, measurement_sd) + (acquisition_bias if bad and k > 0 else 0.0)
+                    th_rows.append({"subject": sid, "timepoint": f"{sid}_tp{k + 1}", "acquisition_date": d,
+                                    "stream": "longitudinal", "base": f"{sid}_base", "hemisphere": h, "region": r,
+                                    "mean_thickness_mm": float(val), "surface_area_mm2": np.nan,
+                                    "source_file": "SYNTHETIC", "build": "freesurfer-SYNTHETIC-7.3.2"})
+        g = geo[hemi]
+        names = np.array(REGIONS)[g["labels"]]
+        n = 0
+        for r in pt["sampled"]:
+            idx = np.flatnonzero(names == r)
+            for _ in range(int(rng.integers(contacts_per_region[0], contacts_per_region[1] + 1))):
+                n += 1
+                v = int(rng.choice(idx))
+                off = float(rng.normal(0, 1.8))                      # radial offset from mid-thickness (mm)
+                pos = g["centre"] + (g["radius"] + g["thickness"][v] / 2 + off) * g["unit"][v]
+                if r == pt["soz"]:
+                    cr = pt["rate"][r] * float(np.exp(rng.normal(0, 0.2)))
+                elif r in pt["irritative"]:
+                    cr = pt["rate"][r] * float(np.exp(rng.normal(0, 0.2)))
+                else:
+                    cr = float(rng.uniform(0.0, 0.4))
+                ct_rows.append({"subject": sid, "contact_id": f"{chr(64 + 1 + (n - 1) // 6)}{(n - 1) % 6 + 1}",
+                                "hemisphere": hemi, "anatomical_region": r, "nearest_vertex": v,
+                                "dist_mid_vertex_mm": abs(off), "x_native": pos[0], "y_native": pos[1],
+                                "z_native": pos[2], "spike_rate_per_min": cr,
+                                "recording_minutes": 60.0, "spike_measure": "baseline SEEG admission (single epoch)",
+                                "ictal_contact": "onset" if r == pt["soz"] else "",
+                                "spike_maximal": "major" if r in pt["irritative"] else "",
+                                "synthetic": True})
+    truth = {"base_rate": base_rate, "spike_effect_within": spike_effect_within,
+             "spike_effect_between": spike_effect_between, "slope_sd": slope_sd, "intercept_sd": intercept_sd,
+             "measurement_sd": measurement_sd, "acquisition_bias": acquisition_bias,
+             "acquisition_mismatch_subjects": sorted(f"SYNTHR{i + 1:02d}" for i in mismatch),
+             "regions": pd_frame(truth_rows), "seed": seed, "label": SYNTHETIC_LABEL}
+    return {"thickness": pd_frame(th_rows), "contacts": pd_frame(ct_rows), "covariates": pd_frame(cov_rows),
+            "qc": pd_frame(qc_rows), "truth": truth, "level": level, "synthetic": True}
+
+
+def pd_frame(rows: list[dict]):
+    import pandas as pd
+    return pd.DataFrame(rows)
