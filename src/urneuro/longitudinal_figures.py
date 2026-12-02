@@ -616,13 +616,18 @@ def vertex_map_figure(vs: StatResult | Any, surfaces: dict, sulc: dict, surface_
             if j == 0:
                 ax.text2D(-0.06, 0.5, view, transform=ax.transAxes, rotation=90, va="center", ha="right",
                           fontsize=8.5)
-    for k, (cm, name, lo) in enumerate((("Blues", "thinning", 0.45), ("YlOrRd", "thickening", 0.35))):
+    if vs.kind == "two_group":     # the sign is a difference in rate, not absolute thinning or thickening
+        names = (f"Faster thinning in the {vs.comparison} group than the {vs.reference} group",
+                 f"Slower thinning in the {vs.comparison} group than the {vs.reference} group")
+    else:
+        names = ("Thinning over time", "Thickening over time")
+    for k, (cm, name, lo) in enumerate((("Blues", names[0], 0.45), ("YlOrRd", names[1], 0.35))):
         cax = fig.add_subplot(gs[2, k])
         sm = plt.cm.ScalarMappable(norm=mcolors.Normalize(0, tmax),
                                    cmap=mcolors.LinearSegmentedColormap.from_list(
-                                       name, plt.get_cmap(cm)(np.linspace(lo, 1, 64))))
+                                       cm, plt.get_cmap(cm)(np.linspace(lo, 1, 64))))
         cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
-        cb.ax.set_title(f"{name}: |t|", fontsize=7.5, pad=3)
+        cb.ax.set_title(f"{name}\nevidence strength (t)", fontsize=7.5, pad=3)
         cb.ax.tick_params(labelsize=7)
     thr = (f"FDR q < {vs.q} across {vs.n_tested:,} cortex vertices" if vs.threshold == "fdr"
            else f"uncorrected p < {vs.q} (exploratory)")

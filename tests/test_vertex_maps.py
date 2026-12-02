@@ -70,6 +70,17 @@ def test_two_group_matches_welch_and_finds_group_effect():
     ref = stats.ttest_ind(u[:, :360], c[:, :360], equal_var=False)
     assert np.allclose(vs.t["rh"][:360], ref.statistic) and np.allclose(vs.p["rh"][:360], ref.pvalue)
     assert vs.significant["rh"][:60].mean() > 0.8
+    g = {h: synthetic.hemisphere_geometry(h, 2) for h in ("lh", "rh")}
+    nv = {h: len(g[h]["pial"]) for h in g}
+    rng = np.random.default_rng(2)
+    gm = {h: {s: rng.normal(0, 0.02, nv[h]) for s in groups} for h in g}
+    vg = ls.vertex_change_stats(gm, {h: np.ones(nv[h], bool) for h in g}, groups=groups)
+    b = lf.vertex_map_figure(vg, {h: (g[h]["pial"], g[h]["faces"]) for h in g},
+                             {h: np.zeros(nv[h]) for h in g}, synthetic=True)
+    titles = [a.get_title() for a in b.fig.axes if a.get_title()]
+    assert "Faster thinning in the user group than the control group\nevidence strength (t)" in titles
+    assert "Slower thinning in the user group than the control group\nevidence strength (t)" in titles
+    assert not any(t.startswith("Thinning over time") for t in titles)
 
 
 def test_uncorrected_threshold_uses_raw_p():
