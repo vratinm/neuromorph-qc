@@ -55,7 +55,7 @@ def report(rs) -> None:
 
 # ------------------------------------------------------------------------------------------------ settings
 configured = [s for s in (cfg.get("subjects") or {}) if longitudinal.timepoints_from_config(cfg, s)]
-c0 = st.columns([2, 1, 2])
+c0 = st.columns([2, 1.4, 2])
 source = c0[0].radio("Data", [REAL, SYNTH], index=0 if configured else 1, key="lr_source")
 label = c0[1].radio("Analysis label", [ls.EXPLORATORY, ls.PRESPECIFIED], key="lr_label",
                     help="PRESPECIFIED only for an analysis written down (protocol, preregistration) before the data "
@@ -160,8 +160,33 @@ settings = {"data_source": "SYNTHETIC research_cohort" if source == SYNTH else "
             "generated_at": datetime.now().isoformat(timespec="seconds")}
 if source == SYNTH:
     settings.update(synthetic_patients=n_pat, synthetic_seed=int(seed), injected_within_effect=float(eff))
+
+# ------------------------------------------------------------------- figure labels (what the figures say)
+lcfg = cfg.get("longitudinal") or {}
+n_bad = int((qc["acquisition_settings_match"] == False).sum()) if len(qc) and not excl_qc else 0   # noqa: E712
+auto_cav = (f"scan protocol differed between visits for {n_bad} of {change['subject'].nunique()} "
+            f"{lcfg.get('figure_unit_noun', 'patient')}s (acquisition_settings_match), so change mixes brain and "
+            "acquisition effects." if n_bad else "")
+with st.expander("Figure labels (wording, caveat, grouping)", expanded=bool(n_bad)):
+    f1 = st.columns(4)
+    nouns = ["patient", "subject", "participant"]
+    noun = f1[0].selectbox("Call each person a", nouns, key="lr_noun",
+                           index=nouns.index(lcfg.get("figure_unit_noun", "patient"))
+                           if lcfg.get("figure_unit_noun", "patient") in nouns else 0)
+    nominal = f1[1].toggle("Dates are nominal", value=bool(lcfg.get("dates_nominal", False)), key="lr_nominal",
+                           help="Say on the figures that acquisition dates are placeholders, not real scan dates.")
+    grp_cols = [c for c in covs.columns if c != "subject" and covs[c].nunique() <= 6] if len(covs) else []
+    colour_by = f1[2].selectbox("Colour / group by", ["(none)"] + grp_cols, key="lr_groupby")
+    top_n = f1[3].number_input("Forest: show top N regions (0 = all)", 0, 200, 0, key="lr_topn",
+                               help="For slides. Correction is still across all tested regions.")
+    caveat = st.text_area("Caveat printed on every figure", value=" ".join(
+        x for x in (lcfg.get("figure_caveat", ""), auto_cav) if x), key="lr_caveat", height=70)
+groups = (dict(zip(covs["subject"], covs[colour_by].astype(str)))
+          if colour_by != "(none)" and len(covs) else {})
+settings.update(unit_noun=noun, dates_nominal=nominal, caveat=caveat.strip(),
+                groups={s: g for s, g in groups.items() if s in set(change["subject"])}, forest_top_n=int(top_n))
 kw = dict(synthetic=is_synth, label=label, settings=settings)
-st.caption(f"{change['subject'].nunique()} patients · {change.groupby(['hemisphere', 'region']).ngroups} "
+st.caption(f"{change['subject'].nunique()} {noun}s · {change.groupby(['hemisphere', 'region']).ngroups} "
            f"hemisphere-regions · {ls.MEASURES[measure][1]} · {label}" + (" · SYNTHETIC" if is_synth else ""))
 
 regions = ls.aggregate_contacts(contacts, dist, spike_thr, agg) if contacts is not None else pd.DataFrame()
@@ -177,7 +202,7 @@ with t_reg:
                            synthetic=is_synth)
     results.extend(A)
     show(lf.heatmap_change(change, measure, **kw))
-    show(lf.forest_regional(A, **kw, title=f"Regional thickness change ({measure})"))
+    show(lf.forest_regional(A, **kw, title=f"Regional thickness change ({measure})", top_n=int(top_n) or None))
     show(lf.change_distribution(change, measure, **kw))
     tab = ls.results_frame(A)
     ui.df(tab[["region", "n_patients", "estimate", "ci_low", "ci_high", "p", "p_adjusted", "survives_correction",
