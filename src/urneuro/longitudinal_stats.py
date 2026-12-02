@@ -494,13 +494,14 @@ def trajectory_model(thick: pd.DataFrame, hemisphere: str, region: str, covariat
                              "Wald CIs ignore uncertainty in the variance components"],
                 strengthen=["≥3 time points per patient (allows random slopes)", "controls on the same protocol"])
     warn = [f"{dropped} patient(s) dropped for missing covariates"] if dropped else []
+    obs = d[["subject", "timepoint", "years", "mean_thickness_mm"]]
     if np_ < 3 or ns <= np_:
         return StatResult(estimate=np.nan, warnings=warn + [f"{np_} patients and {ns} sessions: need ≥3 patients "
-                                                            "with repeat scans"], **base)
+                                                            "with repeat scans"], extra={"data": obs}, **base)
     formula = "mean_thickness_mm ~ years" + "".join(f" + {c}" for c in covs)
     fit, msgs = _fit_mixedlm(formula, d)
     if fit is None:
-        return StatResult(estimate=np.nan, warnings=warn + msgs, **base)
+        return StatResult(estimate=np.nan, warnings=warn + msgs, extra={"data": obs}, **base)
     diag, w2 = _mixed_diag(fit, d)
     ci = fit.conf_int(alpha=1 - ci_level).loc["years"]
     fe = fit.fe_params[["Intercept", "years"]]
@@ -509,7 +510,7 @@ def trajectory_model(thick: pd.DataFrame, hemisphere: str, region: str, covariat
                       p=float(fit.pvalues["years"]), diagnostics=diag, warnings=warn + w2 + msgs,
                       extra={"intercept": float(fe["Intercept"]), "slope": float(fe["years"]),
                              "cov": cov.to_numpy().tolist(), "years_max": float(d["years"].max()),
-                             "data": d[["subject", "timepoint", "years", "mean_thickness_mm"]]}, **base)
+                             "data": obs}, **base)
 
 
 # ----------------------------------------------------------------------- contacts → regions (electrophysiology)

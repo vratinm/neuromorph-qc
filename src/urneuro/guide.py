@@ -27,7 +27,7 @@ V_TEST = ("Corey Schafer: Unit Testing Your Code", "https://www.youtube.com/watc
 
 # Tour order follows the pipeline, not the sidebar order.
 TOUR = ["overview", "thickness", "freesurfer_qc", "electrode_mapping", "figure_qc", "clinical",
-        "electrode_placement", "longitudinal"]
+        "electrode_placement", "longitudinal", "longitudinal_research"]
 
 GUIDE: dict[str, dict] = {
     "overview": {
@@ -460,6 +460,65 @@ GUIDE: dict[str, dict] = {
              "Otherwise averages would mix different sets of regions at different times, and the change would be an artefact."),
         ],
         "videos": [V_FAIL],
+    },
+    "longitudinal_research": {
+        "title": "Longitudinal Analytics",
+        "what": "Cohort statistics and publication figures for thickness change, and for how change relates to "
+                "baseline interictal spiking. No patient has a repeat MRI or spike rates yet, so the "
+                "electrophysiology analyses run only on a SYNTHETIC cohort with known effects, labelled on every "
+                "figure.",
+        "parts": [
+            ("Settings", "Data source, analysis label (EXPLORATORY or PRESPECIFIED), time points, change measure, "
+                         "correction, QC exclusion, covariates and the electrode thresholds."),
+            ("Regional change", "Heatmap, ranked change with CIs and the distribution of change, one value per "
+                                "patient per region."),
+            ("Trajectories", "A mixed model of thickness against actual years for one region."),
+            ("Surface maps", "Baseline, follow-up and change in four views on one colour scale."),
+            ("Change vs spiking / SOZ / irritative", "Mixed models with patients as the grouping factor."),
+            ("Robustness and Export", "Leave-one-patient-out and QC, outlier and distance sensitivity; export "
+                                      "of SVG, PDF and PNG with the plotted data and settings."),
+        ],
+        "try": [
+            "Choose the SYNTHETIC cohort and check that the within-patient spike slope on Change vs spiking is close "
+            "to the injected effect shown in the banner.",
+            "Turn on Exclude subjects failing acquisition_settings_match and watch the patient count and estimates "
+            "change.",
+            "Set the injected effect to 0 and see the within-patient interval include zero.",
+        ],
+        "read": [
+            ("estimate, ci_low, ci_high", "The effect and its 95% interval in the stated units."),
+            ("p_adjusted", "The p-value after Benjamini–Hochberg or Holm correction across the family."),
+            ("survives_correction", "Whether the adjusted p is below 0.05; blank when no test was possible."),
+        ],
+        "concepts": [
+            ("Patients are the unit", "Regions and contacts within one patient are not independent, so models "
+                                      "carry a patient random intercept or use one value per patient."),
+            ("Within vs between", "A region spiking more than the patient's other regions (within) is a different "
+                                  "question from a patient spiking more than other patients (between)."),
+            ("Baseline vs longitudinal electrophysiology", "One spike measurement at the SEEG admission can be "
+                                                           "associated with later change; that is not repeated "
+                                                           "electrophysiology, and neither shows cause."),
+        ],
+        "distrust": [
+            "Any SYNTHETIC figure as a finding: it only shows that the methods recover known values.",
+            "Cohort change when every subject fails acquisition_settings_match (all 12 ds000174 subjects do).",
+            "Mixed-model intervals with fewer than about ten patients: check the leave-one-patient-out range.",
+        ],
+        "code": [("src/urneuro/longitudinal_stats.py", "statistics and result records"),
+                 ("src/urneuro/longitudinal_figures.py", "figures and export"),
+                 ("docs/LONGITUDINAL_ANALYTICS_AUDIT.md", "what exists, what is missing, the statistical plan")],
+        "checks": [
+            ("Why are contacts not treated as independent observations?",
+             "Contacts in one patient share that patient's brain, disease and scans; treating them as independent "
+             "patients inflates the sample size and gives intervals that are too narrow."),
+            ("Why is the electrode overlay turned off for real longitudinal surfaces?",
+             "Contacts are localized on a cross-sectional reconstruction, while the base template and .long. "
+             "surfaces are in the base space; the tp-to-base transform is not applied yet."),
+            ("What does a significant association between baseline spike rate and later thinning not show?",
+             "That spiking causes thinning: lesion type, seizure burden, medication and electrode placement can "
+             "drive both."),
+        ],
+        "videos": [V_SBM, V_FAIL],
     },
 }
 

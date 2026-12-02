@@ -28,5 +28,6 @@ pages = [
     st.Page("pages/figure_qc.py", title="Electrode Figure QC"),
     st.Page("pages/clinical.py", title="Clinical Annotations"),
     st.Page("pages/longitudinal.py", title="Longitudinal MRI"),
+    st.Page("pages/longitudinal_research.py", title="Longitudinal Analytics"),
 ]
 st.navigation(pages).run()
