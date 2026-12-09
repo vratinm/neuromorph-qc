@@ -290,10 +290,13 @@ def validate_figure(fig: go.Figure, spec: FigureSpec, mapping: pd.DataFrame, cfg
     if lab:
         t = lab[0]
         txt = dict(zip(t.meta["shaft_ids"], list(t.text)))
-        bad_lab = [s for s, n in exp_num.items() if txt.get(s) != str(n)]
+        by_letter = fcfg.get("number_shafts_by", "map_letter") == "map_letter"
+        exp_lab = {s: (s if by_letter else str(n)) for s, n in exp_num.items()}   # letter = the source data's shaft
+        bad_lab = [s for s, want in exp_lab.items() if txt.get(s) != want]
         rows.append(_row("shafts", "shaft_labels_match_metadata", not bad_lab,
-                         f"label text differs for {bad_lab}" if bad_lab else "label text = shaft number for every shaft",
-                         0, len(bad_lab)))
+                         f"label text differs for {bad_lab}" if bad_lab else
+                         ("label text = the implant-map letter for every shaft" if by_letter else
+                          "label text = shaft number for every shaft"), 0, len(bad_lab)))
     else:
         rows.append(_row("shafts", "shaft_labels_match_metadata", None, "shaft labels not drawn"))
     # --- shaft polylines against source coordinates

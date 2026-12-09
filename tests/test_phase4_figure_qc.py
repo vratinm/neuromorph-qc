@@ -132,3 +132,24 @@ def test_full_figure_qc_outputs(ctx):
         assert os.path.exists(os.path.join(out["output_dir"], f)), f
     assert out["summary"]["automated_failures"] == 0
     assert out["summary"]["manual_qc_pending"] == len(consistency.CHECKLIST)
+
+
+def test_shafts_are_labelled_with_the_implant_map_letters(ctx):
+    s, fig = ctx["spec"], ctx["fig"]
+    sh = s.shafts.set_index("shaft_id")
+    assert (sh["shaft_label"] == sh.index).all()                       # A, B ... and the CT-only line keeps "CT1"
+    lab = [t for t in fig.data if (t.meta or {}).get("role") == "shaft_labels"][0]
+    assert sorted(lab.text) == sorted(sh.index) and "implant-map letters" in s.title
+    v = consistency.validate_figure(fig, s, ctx["m"], ctx["cfg"], ctx["traj"], ctx["match"])
+    assert _status(v, "shaft_labels_match_metadata") == "pass"
+    bad = copy.deepcopy(fig)                                           # a figure showing numbers instead is caught
+    t = [t for t in bad.data if (t.meta or {}).get("role") == "shaft_labels"][0]
+    t.text = [str(i + 1) for i in range(len(t.text))]
+    v2 = consistency.validate_figure(bad, s, ctx["m"], ctx["cfg"], ctx["traj"], ctx["match"])
+    assert _status(v2, "shaft_labels_match_metadata") == "fail"
+
+
+def test_numbering_rule_still_available(ctx):
+    cfg = copy.deepcopy(ctx["cfg"]); cfg.setdefault("figure", {})["number_shafts_by"] = "anterior_to_posterior"
+    s = visualization.build_spec("SYNTH01", ctx["m"], cfg, ctx["traj"], ctx["match"])
+    assert sorted(s.shafts["shaft_label"]) == ["1", "2", "3"] and "anterior to posterior" in s.title

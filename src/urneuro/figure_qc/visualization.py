@@ -57,10 +57,13 @@ def plotly_colorscale(cmap: str, n: int = 11) -> list[list]:
     return [[i / (n - 1), mcolors.to_hex(cm(i / (n - 1)))] for i in range(n)]
 
 
+LABEL_RULES = ("map_letter", "anterior_to_posterior")
+
+
 def number_shafts(shafts: pd.DataFrame, rule: str = "anterior_to_posterior") -> pd.Series:
-    """Neutral shaft numbers 1..N. anterior_to_posterior: descending mean y (RAS: +y anterior)."""
-    if rule != "anterior_to_posterior":
-        raise ValueError(f"unknown numbering rule {rule!r}")
+    """Shaft order 1..N by descending mean y (RAS: +y anterior). Used for ordering under every label rule."""
+    if rule not in LABEL_RULES:
+        raise ValueError(f"unknown shaft label rule {rule!r}; use one of {LABEL_RULES}")
     order = shafts.sort_values("mean_y", ascending=False, kind="stable").index
     num = pd.Series(0, index=shafts.index)
     num.loc[order] = np.arange(1, len(order) + 1)
@@ -114,7 +117,10 @@ def build_spec(subject: str, mapping: pd.DataFrame, cfg: dict, trajectories: pd.
             n_prov += 1
     shafts = pd.DataFrame(rows)
     if len(shafts):
-        shafts["shaft_number"] = number_shafts(shafts, fcfg.get("number_shafts_by", "anterior_to_posterior"))
+        rule = fcfg.get("number_shafts_by", "map_letter")
+        shafts["shaft_number"] = number_shafts(shafts, rule)
+        # map_letter: the implant map's letter (A, B, RA ...); provisional CT-only lines keep their CT id
+        shafts["shaft_label"] = (shafts["shaft_id"] if rule == "map_letter" else shafts["shaft_number"]).astype(str)
         style = {"localized": fcfg.get("localized_line", {"color": "#404040", "dash": "solid", "width": 4}),
                  "provisional": fcfg.get("provisional_line", {"color": "#EB6834", "dash": "dash", "width": 5})}
         shafts["line_dash"] = shafts["status"].map(lambda s: style[s]["dash"])
@@ -133,8 +139,10 @@ def build_spec(subject: str, mapping: pd.DataFrame, cfg: dict, trajectories: pd.
     radius = mapping["geodesic_radius_mm"].dropna().iloc[0] if "geodesic_radius_mm" in mapping and mapping[
         "geodesic_radius_mm"].notna().any() else cfg.get("geodesic", {}).get("radius_mm", 5)
     method = cfg.get("geodesic", {}).get("summary", "uniform_mean").replace("_", " ")
+    by_letter = fcfg.get("number_shafts_by", "map_letter") == "map_letter"
     ttl = title or (f"{subject}: {counts['total_shafts']} {side_txt} depth shafts "
-                    f"(numbered 1–{counts['total_shafts']} anterior to posterior)")
+                    + ("(labelled with the implant-map letters)" if by_letter else
+                       f"(numbered 1–{counts['total_shafts']} anterior to posterior)"))
     caption = (f"{counts['localized_shafts']} localized shafts with {counts['localized_contacts']} contacts (solid grey)"
                + (f"; {n_prov} provisional CT-detected shafts, not localized (orange dashed)" if n_prov else "")
                + f". Contact colour = {radius:g} mm geodesic-disc cortical thickness ({method}, mm); "
@@ -238,13 +246,13 @@ def hover_text(r: pd.Series, subject: str) -> str:
         if k in r.index and isinstance(r[k], str):
             r[k] = _html.escape(r[k])
     subject = _html.escape(str(subject))
-    lines = [f"<b>{r['contact_id']}</b> · shaft {r.get('shaft')} (#{f(r.get('shaft_number'), 0)}) · {subject}",
+    lines = [f"<b>{r['contact_id']}</b>, shaft {r.get('shaft')}, {subject}",
              f"original ({r.get('space')}): {f(r.get('x'))}, {f(r.get('y'))}, {f(r.get('z'))}",
              f"surface RAS: {f(r['x_native'])}, {f(r['y_native'])}, {f(r['z_native'])}",
              f"nearest vertex: {r.get('hemisphere')} #{f(r.get('nearest_vertex'), 0)} ({r.get('anatomical_region')})",
-             f"distance to midthickness: {f(r.get('dist_mid_vertex_mm'))} mm · tissue: {r.get('tissue_class')}",
-             f"geodesic radius: {f(r.get('geodesic_radius_mm'), 1)} mm · vertices: {f(r.get('disc_n_vertices'), 0)}"
-             f" · valid fraction: {f(r.get('disc_valid_fraction'))}",
+             f"distance to midthickness: {f(r.get('dist_mid_vertex_mm'))} mm, tissue: {r.get('tissue_class')}",
+             f"geodesic radius: {f(r.get('geodesic_radius_mm'), 1)} mm, vertices: {f(r.get('disc_n_vertices'), 0)}"
+             f", valid fraction: {f(r.get('disc_valid_fraction'))}",
              f"local thickness: {f(r.get('local_thickness_mm'))} mm",
              f"missingness: {r.get('missingness_label') or 'none'} {('(' + str(r.get('missingness_reason')) + ')') if r.get('missingness_reason') else ''}",
              f"QC: {r.get('qc_status')} {r.get('qc_flags') or ''} {r.get('geometry_flags') or ''}"]
@@ -279,14 +287,14 @@ def render_plotly(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.nda
         P = np.asarray(s["points"])
         fig.add_trace(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines",
                                    line=dict(color=s["line_color"], width=s["line_width"], dash=s["line_dash"]),
-                                   name=f"shaft {s['shaft_number']} ({s['status']})", hoverinfo="skip",
+                                   name=f"shaft {s['shaft_label']} ({s['status']})", hoverinfo="skip",
                                    showlegend=False,
                                    meta={"role": "shaft_line", "shaft_id": s["shaft_id"], "status": s["status"],
                                          "shaft_number": int(s["shaft_number"])}))
     if show_shaft_labels and len(spec.shafts):
         L = np.array(spec.shafts["label_pos"].tolist())
         fig.add_trace(go.Scatter3d(x=L[:, 0], y=L[:, 1], z=L[:, 2], mode="text",
-                                   text=[str(n) for n in spec.shafts["shaft_number"]],
+                                   text=[str(n) for n in spec.shafts["shaft_label"]],
                                    textfont=dict(size=18, color="#111111"), hoverinfo="skip", showlegend=False,
                                    meta={"role": "shaft_labels", "shaft_ids": spec.shafts["shaft_id"].tolist()}))
     c = spec.contacts[spec.contacts["visible"]]
@@ -354,7 +362,7 @@ def render_static(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.nda
             ax.plot(P[:, 0], P[:, 1], P[:, 2], color=s["line_color"],
                     linestyle="-" if s["line_dash"] == "solid" else "--", linewidth=1.6 if s["status"] == "localized" else 2.2)
             lp = s["label_pos"]
-            ax.text(lp[0], lp[1], lp[2], str(s["shaft_number"]), fontsize=13, fontweight="bold", color="#111111")
+            ax.text(lp[0], lp[1], lp[2], str(s["shaft_label"]), fontsize=13, fontweight="bold", color="#111111")
         c = spec.contacts[spec.contacts["visible"]]
         f_, o_ = c[c["has_thickness"]], c[~c["has_thickness"]]
         sc = ax.scatter(f_["x_native"], f_["y_native"], f_["z_native"], c=f_["thickness_mm"], cmap=cm,
