@@ -26,10 +26,59 @@ V_PANDAS = ("Corey Schafer: Pandas Tutorial (Part 1)", "https://www.youtube.com/
 V_TEST = ("Corey Schafer: Unit Testing Your Code", "https://www.youtube.com/watch?v=6tNS--WetLI")
 
 # Tour order follows the pipeline, not the sidebar order.
-TOUR = ["overview", "thickness", "freesurfer_qc", "electrode_mapping", "figure_qc", "clinical",
+TOUR = ["demo", "overview", "thickness", "freesurfer_qc", "electrode_mapping", "figure_qc", "clinical",
         "electrode_placement", "longitudinal", "longitudinal_research"]
 
 GUIDE: dict[str, dict] = {
+    "demo": {
+        "title": "Demo",
+        "what": "A walkthrough on one example (open a file, check it, measure it, compare two scans), then what the "
+                "app does today and proposed future uses. Built for presenting Urneuro.",
+        "parts": [
+            ("Walkthrough", "Seven steps on a public participant, a SYNTHETIC example or your own aparc.stats files."),
+            ("Capabilities", "Each working feature with how it was checked and where it stops."),
+            ("Future applications", "Proposals only: what already exists for each and what is missing."),
+            ("Talk track", "A suggested order and wording for a four-minute demo."),
+        ],
+        "try": [
+            "Pick the public example and read every check in step 2 before looking at a number.",
+            "Switch to the SYNTHETIC example: step 5 should show superior temporal thinning the most, because that "
+            "change was put in on purpose.",
+            "Open your own lh.aparc.stats and an unrelated text file: the second one fails step 2 and nothing is drawn.",
+        ],
+        "read": [
+            ("result", "Pass or Fail for each check in step 2. One Fail stops the walkthrough."),
+            ("change_mm_per_year", "Scan 2 minus scan 1, divided by the years between them; below 0 means thinner."),
+            ("laterality_index", "(L − R)/(L + R); above 0 means the left side is thicker."),
+        ],
+        "concepts": [
+            ("Check before measuring", "A file can be readable and still wrong. Every number here comes after "
+             "the file passed the checks, and a failed check stops the walkthrough instead of being worked around."),
+            ("One person is not a finding", "A single participant's change shows what the app measures, not what "
+             "happens in a population, especially when the scan settings changed between visits."),
+        ],
+        "distrust": [
+            "Change from two scans processed separately instead of with the longitudinal stream: it is noisier.",
+            "Any SYNTHETIC result as a finding: it only shows the app recovers a change put in on purpose.",
+            "Anything on the Future applications tab described as working: none of it is built.",
+        ],
+        "careful": "Opened files are read in memory and never saved; the download in step 6 is the only output.",
+        "code": [("src/urneuro/demo_walkthrough.py", "file checks, tables and the built-in examples"),
+                 ("src/urneuro/demo_content.py", "capabilities, proposals and the talk track, with their evidence"),
+                 ("src/urneuro/freesurfer_io.py", "the stats-file reader that drops identifying header lines")],
+        "checks": [
+            ("Why does the walkthrough stop when one file fails a check, instead of using the files that passed?",
+             "A partial result can look complete. Stopping makes the problem visible instead of hiding a missing "
+             "hemisphere or a broken file."),
+            ("Participant 202 is thinner at scan 2 in most regions. Why is that not evidence of brain thinning?",
+             "It is one person, and the scan settings changed between visits, so part of the change comes from "
+             "the scanner."),
+            ("What separates a capability from a future application on this page?",
+             "A capability exists in the code and says how it was checked; a future application is a proposal that "
+             "lists what is still missing."),
+        ],
+        "videos": [V_RECON, V_ROI],
+    },
     "overview": {
         "title": "Overview",
         "what": "Every reconstruction Urneuro found, with its status, what has been run on it and what is missing. "
@@ -198,12 +247,12 @@ GUIDE: dict[str, dict] = {
         "what": "The core measurement: each contact's coordinates are checked, converted to FreeSurfer's surface "
                 "space, anchored to the cortex, and given a 5 mm disc thickness or a named reason why not.",
         "parts": [
-            ("1 · Coordinate import", "Reads the configured electrode file (RAVE for these subjects), or a local file "
+            ("1. Coordinate import", "Reads the configured electrode file (RAVE for these subjects), or a local file "
                                       "whose space you must declare."),
-            ("2 · Validation and mapping", "Checks the subject name, duplicate contacts and the coordinate "
+            ("2. Validation and mapping", "Checks the subject name, duplicate contacts and the coordinate "
                                            "conversion, then maps every contact."),
             ("Transform chain and matrices", "The 4x4 matrices from scanner RAS to surface RAS and voxels."),
-            ("3 · Contact mapping and local thickness", "Counts, the reasons contacts were excluded, the contact table, "
+            ("3. Contact mapping and local thickness", "Counts, the reasons contacts were excluded, the contact table, "
                                                         "and distance to cortex against thickness."),
         ],
         "try": [
@@ -364,11 +413,11 @@ GUIDE: dict[str, dict] = {
                 "deliverables still use contacts placed by hand in YAEL.",
         "parts": [
             ("CT summary", "Voxel size and the brightest metal value (saturation shows as about 3070)."),
-            ("1 · Find shafts", "Straight lines of metal found in the CT, as a table and a 3D view."),
-            ("2 · Name the shafts", "Suggested shaft letters for each line; you confirm every row."),
-            ("3 · Place every contact", "Fits the contact pattern along each shaft; saturated shafts are estimated."),
-            ("4 · Review each shaft", "The CT cut along one shaft with its contacts drawn on, plus manual adjustments."),
-            ("5 · Export", "Saves the placement table; can also write into YAEL's files."),
+            ("1. Find shafts", "Straight lines of metal found in the CT, as a table and a 3D view."),
+            ("2. Name the shafts", "Suggested shaft letters for each line; you confirm every row."),
+            ("3. Place every contact", "Fits the contact pattern along each shaft; saturated shafts are estimated."),
+            ("4. Review each shaft", "The CT cut along one shaft with its contacts drawn on, plus manual adjustments."),
+            ("5. Export", "Saves the placement table; can also write into YAEL's files."),
         ],
         "try": [
             "Click Find shafts and compare the number of lines with the number of planned shafts.",
@@ -399,7 +448,8 @@ GUIDE: dict[str, dict] = {
                    "own files (a backup is kept). Save placement table only writes to outputs/.",
         "code": [("src/urneuro/placement/ct.py", "reads the CT and its registration"),
                  ("src/urneuro/placement/lines.py", "finds shafts"),
-                 ("src/urneuro/placement/naming.py", "suggests shaft letters"),
+                 ("src/urneuro/placement/naming.py", "matches shaft letters to CT lines"),
+                 ("src/urneuro/placement/reference.py", "reads validated contacts (deliverables)"),
                  ("src/urneuro/placement/contacts.py", "places contacts"),
                  ("src/urneuro/placement/export.py", "writes the table and YAEL files")],
         "checks": [

@@ -18,13 +18,13 @@ cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:
     st.stop()
-st.caption(f"{rec.subject} · reconstruction {rec.recon_status}")
+st.caption(f"{rec.subject}, reconstruction {rec.recon_status}")
 if not ui.need(rec.recon_status in ("Complete", "Unknown", "Incomplete") and rec.recon_status != "Missing",
                "A FreeSurfer reconstruction (orig.mgz, white/pial surfaces, thickness, aparc) is required."):
     st.stop()
 
 src = pipeline.primary_source(cfg, rec.subject)
-st.subheader("1 · Coordinate import")
+st.subheader("1. Coordinate import")
 mode = st.radio("Source", ["Configured source", "Local file (declare space explicitly)"], horizontal=True)
 kw = {}
 if mode == "Configured source":
@@ -60,7 +60,7 @@ d.metric("Unlocalized", int(cs.table["coordinate_missing"].sum()))
 for n in cs.notes:
     st.caption(n)
 
-st.subheader("2 · Coordinate-space validation and mapping")
+st.subheader("2. Coordinate-space validation and mapping")
 tag = None if mode == "Configured source" else "manual_import"
 if st.button("Validate transforms and map contacts", type="primary"):
     with st.spinner("Transforming, mapping and sampling 5 mm geodesic discs…"):
@@ -90,7 +90,7 @@ with st.expander("Transform chain and matrices"):
     st.json({"convention": tlog["convention"], "input": tlog["input"], "chain": tlog.get("transform_chain"),
              "subject_frame": tlog["subject_frame"], "inverse_roundtrip_max_mm": tlog.get("inverse_roundtrip_max_mm")})
 
-st.subheader("3 · Contact mapping and local thickness")
+st.subheader("3. Contact mapping and local thickness")
 e1, e2, e3, e4 = st.columns(4)
 e1.metric("Eligible (thickness assigned)", int(m["eligible"].astype(bool).sum()))
 e2.metric("Excluded / missing", int((~m["eligible"].astype(bool)).sum()))

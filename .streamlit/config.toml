@@ -1,54 +1,26 @@
 [browser]
 gatherUsageStats = false
 
+[client]
+# Hides Streamlit's Deploy button and developer items (rerun, clear cache): this is a local tool, not a deployed
+# site. Keeps the ⋮ menu, whose Settings hold the light/dark switch.
+toolbarMode = "viewer"
+
 [theme]
-# Clinical-neurotech look (in the spirit of Neuralink / Precision Neuroscience sites, no branding copied):
-# black on white, light grotesk headings with tight tracking, small monospaced uppercase labels, hairline rules,
-# pill buttons. Inter Tight + IBM Plex Mono are bundled (static/fonts, SIL OFL 1.1). Navy and pine green stay as
-# data/accent colours only; text is black. Details in src/urneuro/ui.py.
-base = "light"
-primaryColor = "#0b0d10"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f5f5f3"
-textColor = "#0b0d10"
-linkColor = "#0b0d10"
-borderColor = "#e3e3e0"
+# Precision-instrument look (2026-12-06), in a light and a dark version; switch in the ⋮ menu → Settings.
+# Light: white report paper, black text. Dark: graphite, off-white text. Both: IBM Plex Mono for every measured value
+# value, Northwestern purple (#4E2A84) as the single accent, square-ish corners (controls 8px, cards 12px), hairlines. Green only
+# marks right-hemisphere data and passed checks. Inter Tight + IBM Plex Mono are bundled (static/fonts, SIL OFL 1.1).
+# Details in src/urneuro/ui.py. No `base` here: setting one would remove the light/dark choice.
 showWidgetBorder = true
 showSidebarBorder = true
-dataframeBorderColor = "#ececea"
-dataframeHeaderBackgroundColor = "#ffffff"
-dataframeHeaderTextColor = "#0b0d10"
 font = "'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 headingFont = "'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 codeFont = "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 baseFontSize = 15
-headingFontWeights = [300, 400, 400, 500, 500, 500]
+headingFontWeights = [400, 500, 500, 500, 500, 500]
 baseRadius = "10px"
-buttonRadius = "full"
-redColor = "#1e3a5f"
-orangeColor = "#4c6b92"
-yellowColor = "#8aa3c4"
-blueColor = "#1e3a5f"
-greenColor = "#2d6a4f"
-violetColor = "#1e3a5f"
-grayColor = "#0b0d10"
-redBackgroundColor = "#ffffff"
-orangeBackgroundColor = "#ffffff"
-yellowBackgroundColor = "#ffffff"
-blueBackgroundColor = "#ffffff"
-greenBackgroundColor = "#ffffff"
-violetBackgroundColor = "#ffffff"
-grayBackgroundColor = "#ffffff"
-redTextColor = "#0b0d10"
-orangeTextColor = "#0b0d10"
-yellowTextColor = "#0b0d10"
-blueTextColor = "#0b0d10"
-greenTextColor = "#0b0d10"
-violetTextColor = "#0b0d10"
-grayTextColor = "#0b0d10"
-chartCategoricalColors = ["#1e3a5f", "#2d6a4f", "#8aa3c4", "#93bfa8", "#4c6b92", "#5c9478", "#b9c8dc", "#c3dccf", "#0f2238", "#173d2c"]
-chartSequentialColors = ["#eef2f7", "#d6e0ec", "#bccbde", "#a1b5cf", "#869fc0", "#6c88b0", "#52709d", "#3d5b86", "#2b4970", "#1e3a5f"]
-chartDivergingColors = ["#2d6a4f", "#4f8a6c", "#7fae96", "#b4d1c2", "#e6efea", "#e6ecf4", "#b3c4da", "#7f9bbf", "#4c6b92", "#1e3a5f"]
+buttonRadius = "8px"
 
 # Bundled and served by this app, so no font request leaves the computer.
 [[theme.fontFaces]]
@@ -69,9 +41,84 @@ url = "app/static/fonts/IBMPlexMono-Medium.ttf"
 weight = 500
 style = "normal"
 
-[theme.sidebar]
+[theme.light]
+primaryColor = "#4e2a84"
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f5f5f3"
+textColor = "#0b0d10"
+linkColor = "#0b0d10"
+borderColor = "#e3e3e0"
+dataframeBorderColor = "#ececea"
+dataframeHeaderBackgroundColor = "#ffffff"
+dataframeHeaderTextColor = "#0b0d10"
+redColor = "#4e2a84"
+orangeColor = "#684c96"
+yellowColor = "#a495c3"
+blueColor = "#4e2a84"
+greenColor = "#2d6a4f"
+violetColor = "#4e2a84"
+grayColor = "#0b0d10"
+redBackgroundColor = "#ffffff"
+orangeBackgroundColor = "#ffffff"
+yellowBackgroundColor = "#ffffff"
+blueBackgroundColor = "#ffffff"
+greenBackgroundColor = "#ffffff"
+violetBackgroundColor = "#ffffff"
+grayBackgroundColor = "#ffffff"
+redTextColor = "#0b0d10"
+orangeTextColor = "#0b0d10"
+yellowTextColor = "#0b0d10"
+blueTextColor = "#0b0d10"
+greenTextColor = "#0b0d10"
+violetTextColor = "#0b0d10"
+grayTextColor = "#0b0d10"
+chartCategoricalColors = ["#4e2a84", "#2d6a4f", "#a495c3", "#93bfa8", "#684c96", "#5c9478", "#ccc4df", "#c3dccf", "#401f68", "#173d2c"]
+chartSequentialColors = ["#f3f1f8", "#e4e0ee", "#ccc4df", "#b6acd1", "#a495c3", "#836eaa", "#76609f", "#684c96", "#5b3b8d", "#4e2a84"]
+chartDivergingColors = ["#2d6a4f", "#4f8a6c", "#7fae96", "#b4d1c2", "#e6efea", "#eeebf4", "#ccc4df", "#a495c3", "#684c96", "#4e2a84"]
+
+[theme.light.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f5f3"
+
+[theme.dark]
+# Graphite, like an imaging viewer at night: neutral surfaces, off-white text, the purple lifted so it reads on dark.
+primaryColor = "#b6acd1"
+backgroundColor = "#141415"
+secondaryBackgroundColor = "#1c1c1e"
+textColor = "#ededed"
+linkColor = "#ededed"
+borderColor = "#2c2c2f"
+dataframeBorderColor = "#26262a"
+dataframeHeaderBackgroundColor = "#141415"
+dataframeHeaderTextColor = "#ededed"
+redColor = "#b6acd1"
+orangeColor = "#b6acd1"
+yellowColor = "#ccc4df"
+blueColor = "#b6acd1"
+greenColor = "#7fae96"
+violetColor = "#b6acd1"
+grayColor = "#ededed"
+redBackgroundColor = "#141415"
+orangeBackgroundColor = "#141415"
+yellowBackgroundColor = "#141415"
+blueBackgroundColor = "#141415"
+greenBackgroundColor = "#141415"
+violetBackgroundColor = "#141415"
+grayBackgroundColor = "#141415"
+redTextColor = "#ededed"
+orangeTextColor = "#ededed"
+yellowTextColor = "#ededed"
+blueTextColor = "#ededed"
+greenTextColor = "#ededed"
+violetTextColor = "#ededed"
+grayTextColor = "#ededed"
+chartCategoricalColors = ["#b6acd1", "#7fae96", "#836eaa", "#4f8a6c", "#ccc4df", "#b4d1c2", "#a495c3", "#5c9478", "#e4e0ee", "#c3dccf"]
+chartSequentialColors = ["#1d1729", "#2c2042", "#3b2a5a", "#4e2a84", "#684c96", "#836eaa", "#a495c3", "#b6acd1", "#ccc4df", "#e4e0ee"]
+chartDivergingColors = ["#7fae96", "#5f9479", "#4f8a6c", "#2f5c48", "#1f2a25", "#241f2e", "#4e2a84", "#684c96", "#836eaa", "#b6acd1"]
+
+[theme.dark.sidebar]
+backgroundColor = "#0f0f10"
+secondaryBackgroundColor = "#19191b"
 
 [server]
 # Patient-derived data: serve to this computer only. Without this, `streamlit run app.py` listens on every

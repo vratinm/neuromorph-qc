@@ -20,7 +20,7 @@ sheets = (cfg.get("electrodes", {}) or {}).get("implant_sheets", {}) or {}
 status = {k: (expand(sheets.get(k), rec.subject) if sheets.get(k) else None) for k in
           ("contact_annotations", "clinical_grey_white", "targets")}
 st.caption("Optional inputs (local files, never uploaded): "
-           + " · ".join(f"{k}: {'found' if p and p.exists() else 'not available'}" for k, p in status.items()))
+           + ", ".join(f"{k}: {'found' if p and p.exists() else 'not available'}" for k, p in status.items()))
 
 
 @st.cache_data(show_spinner="Running clinical checks…")

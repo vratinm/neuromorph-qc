@@ -45,3 +45,12 @@ def test_surface_parts_split_by_group_highlight_and_opacity():
     assert [p["group"] for p in surface_parts(F, group, 2, opacity=[0.0, 1.0])] == [1]    # opacity 0 hides
     used, f = compact_faces(F[1:])
     assert list(used) == [3, 4, 5] and f.tolist() == [[0, 1, 2]]
+
+
+def test_picker_labels_carry_the_lobe_letter():
+    from urneuro.regions import DK_REGIONS, LOBE_ORDER, lobe_label, region_label
+    assert region_label("superiorfrontal") == "superiorfrontal (F)"
+    assert region_label("insula") == "insula (I)" and region_label("cuneus") == "cuneus (O)"
+    assert region_label("(none)") == "(none)" and lobe_label("(none)") == "(none)"
+    assert [lobe_label(l) for l in LOBE_ORDER][:4] == ["Frontal (F)", "Parietal (P)", "Occipital (O)", "Temporal (T)"]
+    assert all(region_label(r).endswith(")") for r in DK_REGIONS)

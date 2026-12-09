@@ -10,7 +10,7 @@ from urneuro import exports, thickness, ui
 from urneuro.config import output_dir
 from urneuro.figure_qc.visualization import (cluster_index, cluster_majority_label, compact_faces,
                                             decimate_cluster_values, surface_parts)
-from urneuro.regions import DK_REGIONS, LOBE_ORDER, LOBES, THICKNESS_NOTE
+from urneuro.regions import DK_REGIONS, LOBE_ORDER, LOBES, THICKNESS_NOTE, lobe_label, region_label
 
 NONE = "(none)"
 
@@ -20,7 +20,7 @@ cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:
     st.stop()
-st.caption(f"{rec.subject} · reconstruction {rec.recon_status} (FreeSurfer {rec.recon_fs_version}) · {rec.recon_dir}")
+st.caption(f"{rec.subject}, reconstruction {rec.recon_status} (FreeSurfer {rec.recon_fs_version}), {rec.recon_dir}")
 if not ui.need(rec.recon_status != "Missing", "No FreeSurfer reconstruction for this subject. Required: "
                "surf/?h.thickness, surf/?h.white, surf/?h.pial, label/?h.aparc.annot, stats/?h.aparc.stats."):
     st.stop()
@@ -39,7 +39,7 @@ if c1.button("Extract / re-extract thickness", type="primary" if not reg_p.exist
 if not reg_p.exists():
     st.info("Thickness has not been extracted for this subject yet.")
     st.stop()
-c2.caption(f"Extracted {pd.Timestamp(reg_p.stat().st_mtime, unit='s').strftime('%Y-%m-%d %H:%M')} · "
+c2.caption(f"Extracted {pd.Timestamp(reg_p.stat().st_mtime, unit='s').strftime('%Y-%m-%d %H:%M')}, "
            "native values = FreeSurfer aparc.stats; computed_* = independent vertex-map summaries.")
 
 reg = pd.read_csv(reg_p)
@@ -135,11 +135,14 @@ with t_map:
                         help="Display-only vertex clustering; measurements always use full-resolution data.")
     rng = sc[3].slider("Colour range (mm)", 0.5, 5.0, (1.5, 3.5), 0.1)
     hc = st.columns([1, 2, 1])
-    lobe_sel = hc[0].selectbox("Isolate lobe", [NONE] + LOBE_ORDER, key="thk_lobe",
+    lobe_sel = hc[0].selectbox("Isolate lobe", [NONE] + LOBE_ORDER, key="thk_lobe", format_func=lobe_label,
                                help="FreeSurfer's strict lobe grouping of the 34 regions. Cingulate and insula are "
                                     "kept apart from the four lobes; paracentral counts as frontal.")
     sel = hc[1].selectbox("Highlight region", [NONE] + sorted(DK_REGIONS), key="thk_region",
-                          help="One Desikan–Killiany region in colour. Takes precedence over the lobe.")
+                          format_func=region_label,
+                          help="One Desikan–Killiany region in colour. Takes precedence over the lobe. The letter is "
+                               "its lobe: F frontal, P parietal, T temporal, O occipital, C cingulate, I insula. "
+                               "Type a letter in brackets, such as (T), to list one lobe.")
     hide = hc[2].toggle("Hide the rest", key="thk_hide", help="Show only the chosen region or lobe.")
     GROUPS = LOBE_ORDER + ["Other"]                      # Other = medial wall and unlabelled areas
     with st.expander("Advanced view: lobe opacity"):

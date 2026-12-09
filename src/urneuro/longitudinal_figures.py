@@ -287,7 +287,7 @@ def trajectories(result: StatResult, synthetic: bool = False, label: str = "EXPL
                   f"({'NOMINAL dates: the dataset gives none' if nominal else 'actual scan dates'})")
     ax.set_ylabel("ThickAvg (mm)")
     if grp:
-        ax.legend(fontsize=7, loc="best")
+        ax.legend(fontsize=6.5, loc="lower left", bbox_to_anchor=(-0.01, 1.0), ncol=3, columnspacing=1.2)  # above the lines
     est = (f"slope {result.estimate:+.4f} mm/year (95% CI {result.ci_low:+.4f} to {result.ci_high:+.4f})"
            if result.estimated else "slope not estimated: " + "; ".join(result.warnings))
     _finish(fig, f"Thickness trajectories, {_region_title(result.region)}",
@@ -402,7 +402,8 @@ def surface_maps(V: np.ndarray, F: np.ndarray, labels: np.ndarray, names: list[s
 def surface_plotly(V: np.ndarray, F: np.ndarray, labels: np.ndarray, names: list[str], values: dict[str, float],
                    hemi: str, view: str = "lateral", diverging: bool = True, vmin: float | None = None,
                    vmax: float | None = None, units: str = "mm/year", contacts: pd.DataFrame | None = None,
-                   cell_mm: float = 2.0, title: str = ""):
+                   cell_mm: float = 2.0, title: str = "", colorscale: list | None = None, fmt: str = "+.4f",
+                   height: int = 520):
     """Interactive version of one surface panel, built with the same display helpers as the thickness page."""
     import plotly.graph_objects as go
 
@@ -418,10 +419,10 @@ def surface_plotly(V: np.ndarray, F: np.ndarray, labels: np.ndarray, names: list
         lim = _sym(cv, 1.0)
         vmin, vmax, cs = -lim, lim, plotly_colorscale(DIVERGING)
     else:
-        cs = plotly_colorscale(SEQUENTIAL)
+        cs = colorscale or plotly_colorscale(SEQUENTIAL)
         vmin = np.nanmin(cv) if vmin is None else vmin
         vmax = np.nanmax(cv) if vmax is None else vmax
-    hover = [f"{n}<br>{v:+.4f} {units}" if np.isfinite(v) else f"{n}<br>no value" for n, v in zip(nm[used], cv[used])]
+    hover = [f"{n}<br>{v:{fmt}} {units}" if np.isfinite(v) else f"{n}<br>no value" for n, v in zip(nm[used], cv[used])]
     traces = [go.Mesh3d(x=Vc[used, 0], y=Vc[used, 1], z=Vc[used, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                         intensity=np.nan_to_num(cv[used], nan=vmin), cmin=vmin, cmax=vmax, colorscale=cs,
                         colorbar=dict(title=units), text=hover, hovertemplate="%{text}<extra></extra>",
@@ -439,7 +440,7 @@ def surface_plotly(V: np.ndarray, F: np.ndarray, labels: np.ndarray, names: list
     el, az = VIEWS[hemi][view]
     eye = 1.8 * _view_dir(el, az)
     fig = go.Figure(traces)
-    fig.update_layout(title=title, height=520, margin=dict(l=0, r=0, t=40, b=0), paper_bgcolor="white",
+    fig.update_layout(title=title, height=height, margin=dict(l=0, r=0, t=40, b=0), paper_bgcolor="white",
                       scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False, zaxis_visible=False,
                                  camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2] + 1e-3),
                                              up=dict(x=0, y=1, z=0) if abs(el) == 90 else dict(x=0, y=0, z=1))))
@@ -718,8 +719,13 @@ def group_comparison_figure(overall: StatResult, regional: list[StatResult], usa
         bx.axhline(0, color=INK, lw=0.6)
         bx.set_xlabel(usage_label or "usage score")
         bx.set_ylabel(f"whole-cortex change ({units})")
-        bx.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0.03, 0.9))
+        bx.legend(fontsize=7, loc="upper left")
         bx.set_title("b  change vs " + (usage_label or "usage score"), loc="left", fontsize=8.5)
+    # empty bands below and above the points, for the statistics text and the legend
+    lo, hi = min(v[col].min(), 0), max(v[col].max(), 0)
+    pad = (hi - lo) or 1.0
+    for x in axes[:2 if has_usage else 1]:
+        x.set_ylim(lo - 0.26 * pad, hi + 0.26 * pad)
     # (c) regional differences
     cx = axes[-1]
     rf = results_frame(regional)

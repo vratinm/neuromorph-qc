@@ -14,95 +14,122 @@ from .config import PROJECT_ROOT, load_config, output_dir
 DEMO_CONFIG = PROJECT_ROOT / "demo_data" / "config.demo.yaml"
 
 
-NAVY, GREEN = "#1e3a5f", "#2d6a4f"   # the only two accent colours (see .streamlit/config.toml)
+NAVY, GREEN = "#4e2a84", "#2d6a4f"   # Northwestern purple is the one accent; green only marks right-hemisphere data and passed checks
+PURPLE = NAVY
 
-# Clinical-neurotech style (2026-12-01; in the spirit of the Neuralink / Precision Neuroscience sites, nothing of
-# theirs copied): text is black only; light Inter Tight headings with tight tracking; IBM Plex Mono uppercase labels;
-# hairline panels; pill buttons. Navy and pine green are data/accent colours; the guided tour alone is green.
+# Precision-instrument style (2026-12-06, after an unslop review): a surgical-planning workstation, on white report
+# paper (light theme) or a graphite viewer (dark theme). Text is the theme's one text colour (black on light);
+# hierarchy comes from size and from IBM Plex Mono, which carries every measured value, unit and short marker. Navy is the single accent. Square-ish corners on a 4px grid (controls 8, cards 12), hairline
+# rules, no blur, no glow. Signature: a millimetre tick ruler under each page title. Credit for the review method:
+# unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 _CSS = """
 <style>
-:root{--ink:#0b0d10;--navy:#1e3a5f;--green:#2d6a4f;--navy-2:#8aa3c4;--line:#ececea;--line-2:#e3e3e0;--soft:#f5f5f3;
-  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
-/* black text everywhere; nothing grey */
-.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] *{color:var(--ink)!important;opacity:1!important;font-weight:300}
-.stApp [data-testid="stTooltipIcon"] svg, .stApp [data-testid="stTooltipHoverTarget"] svg{color:var(--ink)!important;stroke:var(--ink)}
-.stApp [data-testid="stMarkdownContainer"] small{color:var(--ink)}
-.stApp input::placeholder, .stApp textarea::placeholder{color:var(--ink);opacity:.4}
-/* small monospaced uppercase labels: widget labels, tabs, metric labels, section heads */
-.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] p{color:var(--ink)!important;opacity:1!important;
-  font-family:var(--mono)!important;font-size:.68rem!important;font-weight:500!important;letter-spacing:.09em;text-transform:uppercase}
-.stApp [data-baseweb="tab"] p{color:var(--ink)!important;font-family:var(--mono);font-size:.72rem;font-weight:400;
-  letter-spacing:.09em;text-transform:uppercase}
+/* Every colour below is derived from the theme's own text colour (currentColor), so one stylesheet serves the light
+   and the dark theme (.streamlit/config.toml). The one accent is Northwestern purple (#4E2A84), mixed with the text
+   colour so it is a deep purple on white and a lifted lavender on graphite. Labels are plain sentence case. */
+:root{--ink:currentColor;--line:color-mix(in srgb,currentColor 9%,transparent);
+  --line-2:color-mix(in srgb,currentColor 14%,transparent);--soft:color-mix(in srgb,currentColor 4%,transparent);
+  --raised:color-mix(in srgb,currentColor 8%,transparent);--accent:color-mix(in srgb,#6a4c9c 80%,currentColor);
+  --accent-soft:color-mix(in srgb,#6a4c9c 9%,transparent);--accent-line:color-mix(in srgb,#6a4c9c 35%,transparent);
+  --navy:var(--accent);--navy-2:color-mix(in srgb,#6a4c9c 55%,currentColor);--green:#4f8a6c;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+.stApp{font-variant-numeric:tabular-nums}
+/* page rhythm: no dead band above the title */
+.stApp [data-testid="stMainBlockContainer"]{padding-top:64px!important;padding-bottom:96px!important}
+/* text keeps the main text colour; captions are smaller, not fainter */
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] *{color:inherit!important;opacity:1!important;
+  font-weight:400;font-size:13px;line-height:20px}
+.stApp [data-testid="stTooltipIcon"] svg, .stApp [data-testid="stTooltipHoverTarget"] svg{color:inherit!important;stroke:currentColor}
+.stApp input::placeholder, .stApp textarea::placeholder{color:inherit;opacity:.45}
+/* field labels: mono, sentence case, never cut off */
+.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] p{color:inherit!important;opacity:1!important;
+  font-family:inherit!important;font-size:13px!important;font-weight:500!important;letter-spacing:0;text-transform:none;
+  white-space:normal!important;overflow:visible!important}
+/* tabs: plain text, the selected one underlined */
+.stApp [data-baseweb="tab"] p{color:inherit!important;font-size:14px;font-weight:400;letter-spacing:0;text-transform:none}
 .stApp [data-baseweb="tab"][aria-selected="true"] p{font-weight:500}
-.stApp [data-baseweb="tab-highlight"]{background:var(--ink)!important;height:1.5px!important}
+.stApp [data-baseweb="tab-highlight"]{background:currentColor!important;height:1px!important}
 .stApp [data-baseweb="tab-border"]{background:var(--line)!important;height:1px!important}
-.stApp [data-testid="stMetricLabel"] p{font-family:var(--mono);font-size:.68rem!important;letter-spacing:.09em;text-transform:uppercase}
-.stApp [data-testid="stMetricValue"]{font-weight:300!important;letter-spacing:-.03em}
-/* switches and checkboxes keep normal text (their label sits beside the control and must not be cut short) */
+/* metrics read like an instrument: mono label in sentence case, mono figure */
+.stApp [data-testid="stMetricLabel"]{min-height:32px;align-items:flex-start}   /* two-line labels keep figures level */
+.stApp [data-testid="stMetricLabel"] p{font-family:inherit;font-size:13px!important;font-weight:500;letter-spacing:0;text-transform:none;
+  white-space:normal!important;overflow:visible!important}
+.stApp [data-testid="stMetricLabel"] > div{overflow:visible!important}
+.stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricValue"] *{font-family:var(--mono)!important;font-weight:400!important;
+  font-size:30px!important;letter-spacing:-.01em;line-height:1.15}
+/* switches and checkboxes keep normal text beside the control */
 .stApp [data-testid="stCheckbox"] [data-testid="stWidgetLabel"], .stApp [data-testid="stCheckbox"] [data-testid="stWidgetLabel"] p,
 .stApp [data-testid="stToggle"] [data-testid="stWidgetLabel"], .stApp [data-testid="stToggle"] [data-testid="stWidgetLabel"] p{
-  font-family:inherit!important;font-size:.9rem!important;font-weight:400!important;letter-spacing:normal;text-transform:none}
-/* selected items in multiselects: light outlined chips, not black blocks */
-.stApp [data-testid="stMultiSelectTagsContainer"] > span > span{background:var(--soft)!important;border:1px solid var(--line-2);
-  border-radius:999px!important}
-.stApp [data-testid="stMultiSelectTagsContainer"] > span > span *{color:var(--ink)!important;fill:var(--ink)!important}
-.stApp [data-testid="stCheckbox"] [data-testid="stWidgetLabel"] p{white-space:normal!important;overflow:visible!important}
-/* headings: large, light, tight tracking; sections as mono labels over a hairline */
-.stApp h1{font-weight:300!important;letter-spacing:-.035em;font-size:2.7rem!important;line-height:1.05!important;
-  padding-bottom:.4rem!important}
-.stApp h2, .stApp h3{font-family:var(--mono)!important;font-size:.74rem!important;font-weight:500!important;
-  letter-spacing:.12em;text-transform:uppercase;border-top:1px solid var(--line);padding-top:1.3rem!important;margin-top:1.4rem}
-.stApp h4, .stApp h5, .stApp h6{font-size:1rem!important;font-weight:500!important;letter-spacing:-.01em}
-/* frosted header bar */
-.stApp [data-testid="stHeader"]{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-/* sidebar: light wordmark; pages as plain text, the current page as a black outlined pill */
-[data-testid="stSidebarNav"]::before{content:"Urneuro";display:block;font-weight:300;font-size:28px;letter-spacing:-.04em;
-  color:var(--ink);padding:.1rem .75rem 1.1rem}
-[data-testid="stSidebarNav"] a{border-radius:999px;border:1px solid transparent}
-[data-testid="stSidebarNav"] a span{color:var(--ink)!important;font-weight:400;letter-spacing:-.005em}
-[data-testid="stSidebarNav"] a[aria-current="page"]{background:transparent!important;border-color:var(--ink)}
+  font-family:inherit!important;font-size:14px!important;font-weight:400!important;letter-spacing:0;text-transform:none}
+.stApp [data-testid="stMultiSelectTagsContainer"] > span > span{background:var(--soft)!important;border:1px solid var(--line-2);color:inherit!important;
+  border-radius:6px!important}
+.stApp [data-testid="stMultiSelectTagsContainer"] > span > span *{color:inherit!important;fill:currentColor!important}
+/* chip labels: Streamlit paints them white for its filled chips; ours are a soft tint, so they take the text colour */
+.stApp [data-testid="stMultiSelectTagsContainer"] span{color:inherit!important}
+/* page title, then the signature millimetre ruler: a minor tick every 8px, a major tick every 40px */
+.stApp h1{font-weight:400!important;letter-spacing:-.025em;font-size:44px!important;line-height:1.1!important;padding-bottom:0!important}
+.stApp h1::after{content:"";display:block;height:12px;margin-top:20px;margin-bottom:16px;border-bottom:1px solid var(--line-2);
+  background-image:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 40px),
+    repeating-linear-gradient(90deg,color-mix(in srgb,currentColor 35%,transparent) 0 1px,transparent 1px 8px);
+  background-size:100% 10px,100% 5px;background-position:left bottom,left bottom;background-repeat:no-repeat}
+/* section heads: plain sentence case over a hairline, the accent as a short rule */
+.stApp h2, .stApp h3{font-size:19px!important;font-weight:500!important;letter-spacing:-.01em;text-transform:none;
+  border-top:1px solid var(--line);padding-top:20px!important;margin-top:24px;position:relative}
+.stApp h2::before, .stApp h3::before{content:"";position:absolute;top:-1px;left:0;width:32px;height:2px;background:var(--accent)}
+.stApp h4, .stApp h5, .stApp h6{font-size:16px!important;font-weight:500!important;letter-spacing:-.01em}
+/* header: the page colour with a hairline, no blur */
+.stApp [data-testid="stHeader"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid var(--line)}
+/* sidebar: wordmark under the mark; grouped pages; the current page is a quiet surface step */
+[data-testid="stSidebarNav"]::before{content:"Urneuro";display:block;font-weight:400;font-size:22px;letter-spacing:-.02em;
+  color:inherit;padding:0 12px 16px}
+[data-testid="stSidebarNav"] header, [data-testid="stNavSectionHeader"]{font-family:inherit!important;font-size:12px!important;
+  font-weight:600!important;letter-spacing:0;text-transform:none;color:inherit!important;opacity:.6;margin:16px 0 4px;padding-left:12px}
+[data-testid="stNavSectionHeader"] *{color:inherit!important}
+[data-testid="stSidebarNav"] a{border-radius:8px;border:1px solid transparent;min-height:32px;
+  transition:background-color 150ms var(--ease),border-color 150ms var(--ease)}
+[data-testid="stSidebarNav"] a span{color:inherit!important;font-weight:400;font-size:14px;letter-spacing:0}
+[data-testid="stSidebarNav"] a[aria-current="page"]{background:var(--accent-soft)!important;border-color:var(--accent-line);
+  box-shadow:inset 3px 0 0 var(--accent)}
 [data-testid="stSidebarNav"] a[aria-current="page"] span{font-weight:500}
 [data-testid="stSidebarNav"] a:not([aria-current="page"]):hover{background:var(--soft)}
-/* buttons: outlined pills that fill black on hover; primary is filled black */
-.stApp [data-testid^="stBaseButton"]{border:1px solid var(--ink)!important;background:transparent;color:var(--ink);
-  font-weight:400;letter-spacing:-.005em;box-shadow:none!important}
-.stApp [data-testid^="stBaseButton"]:hover{background:var(--ink)!important;color:#ffffff!important}
-.stApp [data-testid^="stBaseButton"]:hover p{color:#ffffff!important}
-.stApp [data-testid="stBaseButton-primary"]{background:var(--ink)!important;color:#ffffff!important}
-.stApp [data-testid="stBaseButton-primary"] p{color:#ffffff!important}
-.stApp [data-testid="stBaseButton-primary"]:hover{background:var(--navy)!important;border-color:var(--navy)!important}
-/* panels: hairlines, generous radius, no fill, no shadow */
-.stApp [data-testid="stExpander"] details{border:1px solid var(--line-2);border-radius:14px}
-.stApp [data-testid="stExpander"] summary p{font-weight:400;letter-spacing:-.005em}
-.stApp [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none}
-.stApp [data-testid="stAlertContainer"]{background:#ffffff!important;border:1px solid var(--line-2);border-left:3px solid var(--ink);
-  border-radius:12px;color:var(--ink)}
-.stApp [data-testid="stAlertContainer"] *{color:var(--ink)!important}
-.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){border-left-color:var(--ink)}
+/* buttons: hairline secondary; primary has a full-strength outline and medium weight; hover is a surface step */
+.stApp [data-testid^="stBaseButton"]{border:1px solid var(--line-2)!important;background:transparent!important;color:inherit!important;
+  font-weight:400;letter-spacing:0;box-shadow:none!important;border-radius:8px!important;
+  transition:background-color 150ms var(--ease),border-color 150ms var(--ease),transform 120ms var(--ease)}
+.stApp [data-testid^="stBaseButton"] p{color:inherit!important}
+.stApp [data-testid^="stBaseButton"]:hover{background:var(--soft)!important;border-color:currentColor!important}
+.stApp [data-testid^="stBaseButton"]:active{transform:scale(.98)}
+.stApp [data-testid^="stBaseButton"]:disabled{opacity:.38;cursor:not-allowed;border-style:dashed!important}
+.stApp [data-testid^="stBaseButton"]:disabled:hover{background:transparent!important;border-color:var(--line-2)!important}
+.stApp [data-testid^="stBaseButton"]:disabled:active{transform:none}
+.stApp [data-testid^="stBaseButton"]:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.stApp [data-testid="stBaseButton-primary"]{border-color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+.stApp [data-testid="stBaseButton-primary"] p{font-weight:500}
+.stApp [data-testid="stPageLink"] a{border-radius:8px}
+/* panels: hairlines, cards 12, expanders 10, no fill, no shadow */
+.stApp [data-testid="stExpander"] details{border:1px solid var(--line-2);border-radius:10px}
+.stApp [data-testid="stExpander"] summary p{font-weight:400;letter-spacing:0}
+.stApp [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none;border-radius:12px}
+.stApp [data-testid="stAlertContainer"]{background:transparent!important;border:1px solid var(--line-2);border-left:2px solid currentColor;
+  border-radius:8px}
 .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) p{font-weight:500}
 .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){border-left-color:var(--navy)}
 .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){border-left-color:var(--green)}
 .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]){border-left-color:var(--navy-2)}
-.stApp [data-testid="stAlertContainer"] svg{fill:var(--ink)!important;color:var(--ink)!important}
+.stApp [data-testid="stAlertContainer"] svg{fill:currentColor!important;color:inherit!important}
 .stApp code{font-family:var(--mono)}
-/* guided tour: still the one all-green element */
-.stApp [class*="st-key-guide_"]{background:#f1f7f3;border:1px solid var(--green);border-radius:16px;padding:18px 20px;gap:.6rem}
-.stApp [class*="st-key-guide_"] p, .stApp [class*="st-key-guide_"] li, .stApp [class*="st-key-guide_"] strong,
-.stApp [class*="st-key-guide_"] span, .stApp [class*="st-key-guide_"] code{color:#1f4d39!important}
-.stApp [class*="st-key-guide_"] code{background:#dcece3}
-.stApp [class*="st-key-guide_"] a, .stApp [class*="st-key-guide_"] a span{color:var(--green)!important;font-weight:500}
-.stApp [class*="st-key-guide_"] [data-testid="stExpander"] details{border:1px solid #93bfa8;background:#f8fbf9}
-.stApp [class*="st-key-guide_"] [data-testid="stExpander"] summary svg{color:var(--green)!important;fill:var(--green)!important}
-.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] a{border:1px solid #93bfa8;background:#f8fbf9;border-radius:999px}
-.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] svg{color:var(--green)!important;fill:var(--green)!important}
-.stApp [class*="st-key-guide_"] span.guide-badge{display:inline-block;background:var(--green);color:#ffffff!important;
-  padding:3px 11px;border-radius:999px;font-family:var(--mono);font-size:.66rem;font-weight:500;letter-spacing:.1em;
-  text-transform:uppercase;margin-right:8px;vertical-align:2px}
-.stApp [class*="st-key-guide_"] span.guide-title{font-weight:400;font-size:1.15rem;letter-spacing:-.02em}
-.st-key-show_guide{background:#f1f7f3;border:1px solid var(--green);border-radius:999px;padding:6px 12px}
-.st-key-show_guide p{color:#1f4d39!important;font-weight:500!important}
-.st-key-show_guide input:checked + div, .st-key-show_guide [role="checkbox"][aria-checked="true"]{background:var(--green)!important}
+/* small mono markers used by pages (step numbers, card status) */
+.stApp .mk{font-size:13px;font-weight:600;color:var(--accent)}
+.stApp .ttl{display:block;font-size:22px;font-weight:400;letter-spacing:-.015em;line-height:1.25;margin-top:4px}
+.stApp .val{font-family:var(--mono)}
+/* guided tour: a quiet reference panel, not the loudest thing on the page */
+.stApp [class*="st-key-guide_"]{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:12px;padding:20px 24px;gap:8px}
+.stApp [class*="st-key-guide_"] a, .stApp [class*="st-key-guide_"] a span{color:inherit!important;text-decoration:underline;
+  text-underline-offset:2px}
+.stApp [class*="st-key-guide_"] [data-testid="stPageLink"] a{border:1px solid var(--line-2);text-decoration:none}
+.stApp [class*="st-key-guide_"] span.guide-badge{font-size:13px;font-weight:600;color:var(--accent);margin-right:12px}
+.stApp [class*="st-key-guide_"] span.guide-title{font-weight:400;font-size:18px;letter-spacing:-.015em}
+@media (prefers-reduced-motion:reduce){.stApp *{transition:none!important}}
 </style>
 """
 
@@ -112,6 +139,7 @@ def style() -> None:
     st.html(_CSS)
 
 
+
 def guide(page: str) -> None:
     """Guided-tour panel for one page (text in guide.py); shown when the sidebar's Guided tour switch is on."""
     from .guide import AFTER_TOUR, GUIDE, TOUR
@@ -119,8 +147,8 @@ def guide(page: str) -> None:
     if not g or not st.session_state.get("show_guide", True):
         return
     step = TOUR.index(page) + 1
-    with st.container(key=f"guide_{page}"):   # the key gives the panel a CSS class: styled green in _CSS
-        st.markdown(f"<span class='guide-badge'>Guided tour · step {step} of {len(TOUR)}</span> "
+    with st.container(key=f"guide_{page}"):   # the key gives the panel a CSS class: styled purple in _CSS
+        st.markdown(f"<span class='guide-badge'>Step {step} of {len(TOUR)}</span> "
                     f"<span class='guide-title'>{g['title']}</span>", unsafe_allow_html=True)
         st.markdown(g["what"])
         st.markdown("**Try this**\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(g["try"], 1)))
@@ -143,7 +171,7 @@ def guide(page: str) -> None:
                 st.markdown("\n".join(f"{i}. {a}" for i, (_, a) in enumerate(g["checks"], 1)))
         vids = list(g["videos"]) + (AFTER_TOUR[1] if step == len(TOUR) else [])
         if vids:
-            st.markdown("**Watch:** " + " · ".join(f"[{t}]({u})" for t, u in vids))
+            st.markdown("**Watch:** " + ", ".join(f"[{t}]({u})" for t, u in vids))
         if step == len(TOUR):
             st.markdown(f"**End of the tour.** {AFTER_TOUR[0]}")
         prev_, next_ = st.columns(2)
@@ -214,8 +242,18 @@ def sidebar() -> None:
     if st.sidebar.button("Re-scan subjects"):
         refresh_registry()
         st.rerun()
-    st.sidebar.caption(f"Outputs: {output_dir(c, create=False)}")
+    out = Path(output_dir(c, create=False))
+    st.sidebar.caption(f"Outputs: {_short_path(out)}", help=f"Full path: {out}")
     st.sidebar.caption("All processing is local. No uploads, no external APIs, no telemetry.")
+
+
+def _short_path(p: Path) -> str:
+    """Path for display: relative to the project when inside it, else only its last two parts (no home folder on
+    screen during a presentation; the full path is in the tooltip)."""
+    try:
+        return str(p.resolve().relative_to(PROJECT_ROOT.resolve())) + "/"
+    except ValueError:
+        return "…/" + "/".join(p.parts[-2:]) + "/"
 
 
 def current_record():
@@ -235,9 +273,12 @@ def need(condition: bool, message: str) -> bool:
 
 
 def download_file(path: Path, label: str | None = None, key: str | None = None) -> None:
+    """Download button; with the Guided tour on, hovering it explains what the file is for (output_help.py)."""
+    from .output_help import help_for
     if path.exists():
+        tip = help_for(path) if st.session_state.get("show_guide", True) else None
         st.download_button(label or f"Download {path.name}", path.read_bytes(), file_name=path.name,
-                           key=key or f"dl_{path}")
+                           key=key or f"dl_{path}", help=tip)
 
 
 def df(data: pd.DataFrame, **kw) -> None:

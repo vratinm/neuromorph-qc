@@ -103,7 +103,7 @@ def _report_html(rec, checks, log, findings, summary, out: Path) -> str:
         parts.append("<div class='grid'>")
         for _, r in df.iterrows():
             parts.append(f"<figure><img src='qc_screenshots/{html.escape(r['file'])}'>"
-                         f"<figcaption>{html.escape(r['view'])} · {r['plane']} · slice {r['slice_index_canonical']}"
+                         f"<figcaption>{html.escape(r['view'])}, {r['plane']}, slice {r['slice_index_canonical']}"
                          "</figcaption></figure>")
         parts.append("</div>")
     else:

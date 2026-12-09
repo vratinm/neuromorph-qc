@@ -186,8 +186,8 @@ groups = (dict(zip(covs["subject"], covs[colour_by].astype(str)))
 settings.update(unit_noun=noun, dates_nominal=nominal, caveat=caveat.strip(),
                 groups={s: g for s, g in groups.items() if s in set(change["subject"])}, forest_top_n=int(top_n))
 kw = dict(synthetic=is_synth, label=label, settings=settings)
-st.caption(f"{change['subject'].nunique()} {noun}s · {change.groupby(['hemisphere', 'region']).ngroups} "
-           f"hemisphere-regions · {ls.MEASURES[measure][1]} · {label}" + (" · SYNTHETIC" if is_synth else ""))
+st.caption(f"{change['subject'].nunique()} {noun}s, {change.groupby(['hemisphere', 'region']).ngroups} "
+           f"hemisphere-regions, {ls.MEASURES[measure][1]}, {label}" + (", SYNTHETIC" if is_synth else ""))
 
 regions = ls.aggregate_contacts(contacts, dist, spike_thr, agg) if contacts is not None else pd.DataFrame()
 sf = ls.structure_function_table(change, regions) if len(regions) else pd.DataFrame()

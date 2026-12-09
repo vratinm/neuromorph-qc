@@ -19,7 +19,7 @@ cfg = ui.cfg()
 rec = ui.current_record()
 if rec is None:
     st.stop()
-st.caption(f"{rec.subject} · {rec.recon_status} · FreeSurfer {rec.recon_fs_version} · {rec.recon_dir}")
+st.caption(f"{rec.subject}, {rec.recon_status}, FreeSurfer {rec.recon_fs_version}, {rec.recon_dir}")
 if not ui.need(rec.recon_status != "Missing", "No reconstruction directory: nothing to inspect."):
     st.stop()
 qc_out = output_dir(cfg, rec.subject, "qc", create=False)
@@ -83,7 +83,7 @@ with tabs[1]:
         fig, ax = plt.subplots(figsize=(7, 7), dpi=110)
         fig.patch.set_facecolor("black")
         anatomical.render_slice(ax, V, plane, idx, surfaces=S, seg=seg, convention=conv)
-        ax.set_title(f"{rec.subject} · {base} · {plane} {idx} · white=yellow, pial=red", color="white", fontsize=9)
+        ax.set_title(f"{rec.subject}, {base}, {plane} {idx}, white=yellow, pial=red", color="white", fontsize=9)
         st.pyplot(fig)
         plt.close(fig)
         st.caption("Surfaces (surface RAS) are mapped to the display grid with canonical_vox = inv(A_canon)·M_scanner·"
@@ -150,7 +150,7 @@ with tabs[3]:
         c2.info("Freeview not found (set freesurfer.home).")
     if man_p.exists():
         man = pd.read_csv(man_p)
-        st.caption(f"{len(man)} screenshots · generated automatically · NOT manually reviewed")
+        st.caption(f"{len(man)} screenshots, generated automatically, NOT manually reviewed")
         v = st.selectbox("View", sorted(man["view"].unique()))
         sub = man[man["view"] == v]
         cols = st.columns(3)

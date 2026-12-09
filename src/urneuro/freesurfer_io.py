@@ -137,11 +137,17 @@ def parse_stats(path: str | Path) -> StatsFile:
     SUBJECTS_DIR, cmdline …) are dropped.
     """
     p = Path(path)
+    return parse_stats_text(p.read_text(errors="replace"), str(p))
+
+
+def parse_stats_text(text: str, source: str = "<text>") -> StatsFile:
+    """``parse_stats`` for text already in memory (a file opened in the app); ``source`` names it in errors."""
+    p = source
     header: dict[str, str] = {}
     measures: dict[str, dict[str, Any]] = {}
     cols: list[str] | None = None
     rows: list[list[str]] = []
-    for line in p.read_text(errors="replace").splitlines():
+    for line in text.splitlines():
         if not line.strip():
             continue
         if line.startswith("#"):
@@ -179,7 +185,7 @@ def parse_stats(path: str | Path) -> StatsFile:
         if len(bad):
             raise ValueError(f"{p}: column {c} has non-numeric or non-finite values (rows: {list(bad)[:5]})")
         df[c] = num
-    return StatsFile(df, measures, header, str(p))
+    return StatsFile(df, measures, header, p)
 
 
 APARC_REQUIRED = ("StructName", "NumVert", "SurfArea", "GrayVol", "ThickAvg", "ThickStd")

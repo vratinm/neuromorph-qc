@@ -28,7 +28,7 @@ if not ui.need(bool(configured), "No subject has ≥2 configured time points. Ad
 
 subj = st.selectbox("Subject", configured)
 p = longitudinal.plan(cfg, subj)
-st.markdown(f"Base template **{p['base']}**: {p['base_status']} · SUBJECTS_DIR `{p['subjects_dir']}`")
+st.markdown(f"Base template **{p['base']}**: {p['base_status']}, SUBJECTS_DIR `{p['subjects_dir']}`")
 ui.df(pd.DataFrame(p["timepoints"]))
 
 st.subheader("Processing (FreeSurfer longitudinal stream)")

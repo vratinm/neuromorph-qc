@@ -83,3 +83,16 @@ THICKNESS_NOTE = (
 
 LOBE_ORDER = ["Frontal", "Parietal", "Occipital", "Temporal", "Cingulate", "Insula"]
 LOBES: dict[str, list[str]] = {lobe: sorted(r for r, v in DK_REGIONS.items() if v[0] == lobe) for lobe in LOBE_ORDER}
+
+# One-letter lobe tags for pickers, e.g. "superiorfrontal (F)". Typing the letter in brackets filters a picker by lobe.
+LOBE_LETTER = {"Frontal": "F", "Parietal": "P", "Occipital": "O", "Temporal": "T", "Cingulate": "C", "Insula": "I"}
+
+
+def lobe_label(lobe: str) -> str:
+    """'Frontal (F)'; anything that is not a lobe (such as '(none)') is returned unchanged."""
+    return f"{lobe} ({LOBE_LETTER[lobe]})" if lobe in LOBE_LETTER else lobe
+
+
+def region_label(region: str) -> str:
+    """'superiorfrontal (F)'; anything that is not a Desikan–Killiany region is returned unchanged."""
+    return f"{region} ({LOBE_LETTER[DK_REGIONS[region][0]]})" if region in DK_REGIONS else region

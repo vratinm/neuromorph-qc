@@ -65,3 +65,7 @@ demo_data/*
 # Local tool settings
 .claude/
 *.egg-info/
+
+# Impeccable design tool: per-developer settings and caches
+.impeccable/config.local.json
+.impeccable/*.cache.json
