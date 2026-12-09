@@ -12,6 +12,7 @@ import shutil
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from ..provenance import file_record, write_sidecar
@@ -54,9 +55,37 @@ def _backup(path: Path, tag: str) -> Path:
     return b
 
 
-def write_yael_plan(plan_csv: str | Path, table: pd.DataFrame) -> Path:
-    """Fill Coord/OrigCoord (tkrRAS) of YAEL's electrodes_unsaved.csv; returns the backup path."""
+SAVED_AGREE_MM = 3.0   # a shaft whose median contact is further than this from the saved localization disagrees
+
+
+def compare_to_saved(table: pd.DataFrame, saved_csv: str | Path) -> pd.DataFrame:
+    """Per shaft: median and largest distance (mm, tkrRAS) between the automatic contacts and YAEL's saved
+    ``electrodes.csv``. A large median usually means the shaft was matched to another shaft's CT line."""
+    saved = pd.read_csv(saved_csv)
+    pos = {(str(r.LabelPrefix), int(r.ContactOrder)): np.array([r.Coord_x, r.Coord_y, r.Coord_z], float)
+           for r in saved.itertuples()}
+    rows = []
+    for shaft, g in table.groupby("shaft", sort=False):
+        d = [np.linalg.norm(np.array([r.x, r.y, r.z]) - pos[(shaft, int(r.contact))])
+             for r in g.itertuples() if (shaft, int(r.contact)) in pos]
+        rows.append(dict(shaft=shaft, matched=len(d), median_mm=round(float(np.median(d)), 2) if d else np.nan,
+                         max_mm=round(float(np.max(d)), 2) if d else np.nan))
+    out = pd.DataFrame(rows)
+    out["agrees"] = out["median_mm"] <= SAVED_AGREE_MM
+    return out
+
+
+def write_yael_plan(plan_csv: str | Path, table: pd.DataFrame, allow_over_saved: bool = False) -> Path:
+    """Fill Coord/OrigCoord (tkrRAS) of YAEL's electrodes_unsaved.csv; returns the backup path.
+
+    Refuses when the subject already has a saved YAEL localization (``electrodes.csv`` beside the plan) unless
+    ``allow_over_saved``: the plan is YAEL's working copy, and replacing it puts automatic positions over hand work.
+    """
     plan_csv = Path(plan_csv)
+    saved = plan_csv.with_name("electrodes.csv")
+    if saved.exists() and not allow_over_saved:
+        raise FileExistsError(f"{saved} exists: this subject already has a saved YAEL localization, so its working "
+                              "plan is not overwritten")
     backup = _backup(plan_csv, "urneuro_placement")
     rows = list(csv.DictReader(open(plan_csv)))
     pos = {(r.shaft, int(r.contact)): r for r in table.itertuples()}

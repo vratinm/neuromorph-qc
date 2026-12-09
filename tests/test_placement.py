@@ -106,6 +106,19 @@ def test_manual_shift_moves_shaft(synth_ct):
     assert "adjusted" in b.method
 
 
+def test_single_contact_move_leaves_the_others(synth_ct):
+    ct, truth = synth_ct
+    ln = _line_for(pm.find_shaft_lines(ct, min_length_mm=10), truth["A"])
+    a = pm.place_shaft(ct, ln.deep, ln.entry, 10, "A", Adjust(refine=False))
+    nudge = (0.0, 0.0, 1.5) + (0.0,) * 7
+    b = pm.place_shaft(ct, ln.deep, ln.entry, 10, "A", Adjust(nudge_mm=nudge, refine=False))
+    d = np.linalg.norm(b.scanner - a.scanner, axis=1)
+    assert abs(d[2] - 1.5) < 0.2 and np.all(np.delete(d, 2) < 1e-6)
+    assert np.allclose(b.contact_t - a.contact_t, nudge) and "adjusted" in b.method
+    with pytest.raises(ValueError):
+        pm.place_shaft(ct, ln.deep, ln.entry, 10, "A", Adjust(nudge_mm=(1.0, 0.0)))
+
+
 def _plan_files(tmp_path):
     edf = tmp_path / "edf_channels.tsv"
     rows = [(i, f"POL O{i}", "O", i) for i in range(1, 11)] + [(11, "POL O13", "O", 13), (12, "POL O14", "O", 14),
@@ -143,6 +156,15 @@ def test_yael_plan_and_channel_fix(tmp_path):
     # simulate YAEL's save (wrong channels for O11-O15) and fix them from the EDF plan
     pd.DataFrame(rows).to_csv(meta / "electrodes.csv", index=False)
     pd.DataFrame({"Electrode": [r["Electrode"] for r in rows], "CT_R": range(len(rows))}).to_csv(meta / "electrodes_in_ct.csv", index=False)
+    # once a localization is saved, the working plan is protected, and the saved positions can be compared
+    with pytest.raises(FileExistsError):
+        export.write_yael_plan(meta / "electrodes_unsaved.csv", table)
+    filled.to_csv(tmp_path / "saved.csv", index=False)                 # a saved file holding these positions
+    cmp = export.compare_to_saved(table, tmp_path / "saved.csv")
+    assert list(cmp["shaft"]) == [p.shaft for p in plan] and cmp["agrees"].all()      # same positions: 0 mm
+    moved = table.assign(x=table["x"] + np.where(table["shaft"] == plan[0].shaft, 40.0, 0.0))
+    cmp2 = export.compare_to_saved(moved, tmp_path / "saved.csv")
+    assert not cmp2.set_index("shaft").loc[plan[0].shaft, "agrees"] and cmp2["agrees"].sum() == len(plan) - 1
     res = export.fix_yael_channels(meta, plan)
     assert res["changed"] == 5 and res["mapping"] == {11: 23, 12: 24, 13: 11, 23: 12, 24: 13}
     e = pd.read_csv(meta / "electrodes.csv")
@@ -161,4 +183,65 @@ def test_suggest_assigns_each_shaft_once(synth_ct, tmp_path):
             pm.PlanShaft("Q", 8, list(range(26, 34)))]
     rows = pm.suggest(ct, lines, plan)
     assert len(rows) == 3 and len({r["ct_line"] for r in rows}) == 3
-    assert any("not in the NMH convention" in r["reason"] for r in rows if r["shaft"] == "Q")
+    assert any("length only (no target)" in r["reason"] for r in rows if r["shaft"] == "Q")
+    assert all(r["confidence"] != "high" for r in rows if r["shaft"] == "Q")       # no map, no table: never high
+
+
+def test_projections_show_the_metal_where_the_lines_are():
+    ct, _ = _projection_ct()
+    P = pm.projections(ct, margin_mm=5.0)
+    assert set(P["mip"]) == {"Front", "Side", "Top"}
+    nR, nA, nS = P["shape"]
+    assert P["mip"]["Front"].shape == (nS, nR) and P["mip"]["Side"].shape == (nS, nA) and P["mip"]["Top"].shape == (nA, nR)
+    # the brightest pixel of each view sits on the bright rod at R=10 (x), A=0..20 (y), S=-5 (z)
+    o, s = P["origin"], P["step"]
+    r, c = np.unravel_index(np.argmax(P["mip"]["Top"]), P["mip"]["Top"].shape)
+    assert abs(o[0] + s * c - 10) <= 1.5 and -1.5 <= o[1] + s * r <= 21.5
+    r, c = np.unravel_index(np.argmax(P["mip"]["Front"]), P["mip"]["Front"].shape)
+    assert abs(o[0] + s * c - 10) <= 1.5 and abs(o[2] + s * r + 5) <= 1.5
+    M = P["metal"]                                       # 3D points lie on the rod and nowhere else
+    assert len(M) and np.all(np.abs(M[:, 0] - 10) <= 1.5) and np.all(np.abs(M[:, 2] + 5) <= 1.5)
+
+
+def _projection_ct():
+    """SYNTHETIC 1 mm CT, oblique-free, with one bright rod along A at R=10, S=-5."""
+    vol = np.zeros((41, 41, 41), np.float32)
+    A = np.eye(4); A[:3, 3] = -20                          # voxel (20,20,20) = RAS (0,0,0)
+    vol[30, 20:41, 15] = 3000.0
+    return pm.CTVolume(vol, A, np.eye(4)), None
+
+
+def test_yael_helpers_find_project_and_build_a_local_command(tmp_path):
+    from urneuro.placement import yael
+    meta = tmp_path / "YAEL" / "NM99" / "rave" / "meta"
+    assert yael.where(meta) == ("YAEL", "NM99") and yael.where(tmp_path) is None and yael.where(None) is None
+    cmd = yael.command(17999)
+    if cmd is not None:                                    # only where R is installed
+        assert "rave::start_yael(" in cmd[-1] and "127.0.0.1" in cmd[-1] and "17999L" in cmd[-1]
+    assert yael.url(17999) == "http://127.0.0.1:17999/"
+    import socket
+    with socket.socket() as s:                             # a port nobody listens on
+        s.bind(("127.0.0.1", 0)); free = s.getsockname()[1]
+    assert not yael.running(free)
+
+
+def test_naming_follows_validated_contacts_and_the_subjects_own_map(synth_ct):
+    from urneuro.placement import naming
+    ct, truth = synth_ct
+    lines = pm.find_shaft_lines(ct, min_length_mm=10)
+    plan = [pm.PlanShaft(s, len(truth[s]), list(range(len(truth[s])))) for s in truth]
+    ref = {s: truth[s] for s in truth}                    # validated contacts = the known positions
+    rows = pm.assign_from_reference(lines, plan, ref, "deliverable")
+    for r in rows:
+        assert r["confidence"] == "validated"
+        on = naming.segment_distance(truth[r["shaft"]], lines[r["ct_line"]].deep, lines[r["ct_line"]].entry)
+        assert np.median(on) < 1.0
+    far = {s: v + 40.0 for s, v in ref.items()}           # contacts nowhere near any line: refuse, do not guess
+    assert all(r["ct_line"] is None and r["confidence"] == "none" for r in pm.assign_from_reference(lines, plan, far))
+    # the map's words, entry and side
+    assert naming.target_regions("Anterior hippocampus") == {"Hippocampus"}
+    assert "insula" in naming.target_regions("Anterior insula") and "Thalamus" in naming.target_regions("Pulvinar")
+    assert naming.split_target(pm.PlanShaft("F", 8, [], "Insula (entry IFG pars triangularis)")) == ("Insula", "IFG pars triangularis")
+    assert naming.shaft_side(pm.PlanShaft("RA", 15, [], "Amygdala")) == "right"
+    assert naming.shaft_side(pm.PlanShaft("R", 12, [], "Precuneus")) is None          # a plain letter R is not a side
+    assert naming.shaft_side(pm.PlanShaft("B", 12, [], "Right anterior hippocampus")) == "right"

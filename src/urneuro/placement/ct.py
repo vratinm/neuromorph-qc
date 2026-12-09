@@ -112,3 +112,62 @@ def load_ct(cfg: dict, subject: str, recon_dir: str | Path, lut: dict[int, str] 
         img = nib.load(str(aa)); kw.update(labels=np.asanyarray(img.dataobj), labels_affine=img.affine)
     return CTVolume(data, M, frame.matrix("scanner_ras", "fs_tkr_ras"), lut=lut or {},
                     sources={k: str(v) for k, v in paths.items()} | {"recon": str(recon)}, **kw)
+
+
+# The three flat views used to check shafts: (name, axis collapsed, horizontal axis, vertical axis), RAS indices.
+VIEWS = (("Front", 1, 0, 2), ("Side", 0, 1, 2), ("Top", 2, 0, 1))
+
+
+def projections(ct: CTVolume, points: np.ndarray | None = None, step_mm: float = 1.0, margin_mm: float = 20.0,
+                dim_outside: float = 0.3, brain_margin_mm: float = 8.0, max_metal_points: int = 40000) -> dict:
+    """Maximum-intensity projections of the CT along the three T1 scanner RAS axes (display only).
+
+    The CT is resampled on an RAS-aligned grid of ``step_mm`` covering the brain mask (or the whole CT when there is
+    no mask) plus ``margin_mm``, and any ``points`` (e.g. shaft ends), so metal and skull at the entry points show.
+    Outside the brain mask grown by ``brain_margin_mm``, values are multiplied by ``dim_outside`` so scalp wires and
+    skull stay visible for orientation but do not hide the shafts.
+    Also collects the metal voxels inside the grown brain (above ``max(2000, 0.6 × brightest metal)``) as RAS points
+    for a 3D view, thinned evenly to at most ``max_metal_points``.
+    Returns {"origin", "step", "shape", "mip": {view name: 2D array (vertical, horizontal)}, "metal": (N, 3) RAS}.
+    """
+    grown = None
+    if ct.brain_mask is not None and dim_outside < 1:
+        from scipy.ndimage import binary_dilation
+        vox = float(np.linalg.norm(ct.mask_affine[:3, 0]))
+        grown = binary_dilation(ct.brain_mask, iterations=max(1, int(round(brain_margin_mm / vox))))
+        to_mask = np.linalg.inv(ct.mask_affine)
+    if ct.brain_mask is not None:
+        ijk = np.argwhere(ct.brain_mask[::2, ::2, ::2]) * 2
+        corners = apply(ct.mask_affine, np.r_[ijk.min(0), ijk.max(0)].reshape(2, 3))
+    else:
+        s = np.array(ct.data.shape) - 1
+        corners = apply(ct.ijk_to_ras, np.array([[i, j, k] for i in (0, s[0]) for j in (0, s[1]) for k in (0, s[2])]))
+    if points is not None and len(points):
+        corners = np.r_[corners, np.atleast_2d(points)]
+    lo, hi = corners.min(0) - margin_mm, corners.max(0) + margin_mm
+    axes = [np.arange(lo[d], hi[d] + step_mm / 2, step_mm) for d in range(3)]
+    shape = tuple(len(a) for a in axes)
+    mip = {name: np.full((shape[v], shape[h]), -1000.0, np.float32) for name, _, h, v in VIEWS}
+    X, Y = np.meshgrid(axes[0], axes[1], indexing="ij")
+    thr = max(2000.0, 0.6 * ct.top) if ct.top else 2000.0
+    metal = []
+    for k, z in enumerate(axes[2]):                       # one axial plane at a time keeps memory small
+        pts = np.c_[X.ravel(), Y.ravel(), np.full(X.size, z)]
+        vals = ct.sample(pts)
+        if grown is not None:
+            v = np.rint(apply(to_mask, pts)).astype(int)
+            ok = np.all((v >= 0) & (v < grown.shape), axis=1)
+            inside = np.zeros(len(v), bool)
+            inside[ok] = grown[tuple(v[ok].T)]
+            vals = np.where(inside, vals, vals * dim_outside)
+            metal.append(pts[inside & (vals > thr)])
+        else:
+            metal.append(pts[vals > thr])
+        sl = vals.reshape(X.shape)                        # (R, A)
+        mip["Top"] = np.maximum(mip["Top"], sl.T)
+        mip["Front"][k] = sl.max(axis=1)                  # collapse A: row = this S, columns = R
+        mip["Side"][k] = sl.max(axis=0)                   # collapse R: row = this S, columns = A
+    metal = np.concatenate(metal) if metal else np.zeros((0, 3))
+    if len(metal) > max_metal_points:
+        metal = metal[np.linspace(0, len(metal) - 1, max_metal_points).astype(int)]
+    return {"origin": lo, "step": step_mm, "shape": shape, "mip": mip, "metal": metal}

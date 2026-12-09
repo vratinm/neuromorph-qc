@@ -34,6 +34,7 @@ qc:
   display_convention: neurological             # neurological (R on right) | radiological
 
 electrodes:
+  # yael_browser: Aside    # macOS app that "Open in YAEL" uses; default browser when not set
   sources: []                    # list of {format, path} with {subject} placeholder
   shaft_regex: '^([A-Za-z]+?)[\-_ ]?(\d+)$'   # label -> (shaft, contact number) when no shaft column exists
   landmark_tolerance_mm: 0.05    # max disagreement between independently stored coordinate columns
@@ -73,7 +74,7 @@ figure:
   thickness_range_mm: [1.9, 3.6]
   localized_line: {color: '#404040', dash: solid, width: 4}
   provisional_line: {color: '#EB6834', dash: dash, width: 5}
-  number_shafts_by: anterior_to_posterior
+  number_shafts_by: map_letter     # shaft labels: map_letter (A, B, RA ... from the implant map) or anterior_to_posterior (1..N)
 
 ct:
   metal_threshold: 2500          # CT intensity (HU) treated as metal; bone is typically < 2000 HU

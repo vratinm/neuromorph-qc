@@ -11,12 +11,12 @@ from __future__ import annotations
 import numpy as np
 
 from .contacts import Adjust, Placement, place_shaft
-from .ct import CTVolume, coregistration_paths, load_ct
+from .ct import VIEWS, CTVolume, coregistration_paths, load_ct, projections
 from .lines import ShaftLine, find_shaft_lines
-from .naming import PlanShaft, read_plan, suggest
+from .naming import PlanShaft, assign_from_reference, read_plan, suggest
 
-__all__ = ["Adjust", "Placement", "place_shaft", "CTVolume", "coregistration_paths", "load_ct", "ShaftLine",
-           "find_shaft_lines", "PlanShaft", "read_plan", "suggest", "shaft_slice"]
+__all__ = ["Adjust", "Placement", "place_shaft", "CTVolume", "coregistration_paths", "load_ct", "projections", "VIEWS", "ShaftLine",
+           "find_shaft_lines", "PlanShaft", "read_plan", "suggest", "assign_from_reference", "shaft_slice"]
 
 
 def shaft_slice(ct: CTVolume, pl: Placement, half_width_mm: float = 8.0, slab_mm: float = 3.0, step: float = 0.25):

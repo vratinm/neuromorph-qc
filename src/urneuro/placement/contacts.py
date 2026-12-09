@@ -41,6 +41,7 @@ class Adjust:
     pitch_mm: float | None = None    # force a spacing
     pattern: tuple[int, int, float] | None = None   # force (groups, per group, gap mm); (1, n, 0) = even
     refine: bool = True
+    nudge_mm: tuple[float, ...] | None = None   # per-contact move along the shaft (+ = towards the surface), contact 1 first
 
 
 @dataclass
@@ -188,12 +189,17 @@ def place_shaft(ct: CTVolume, deep: np.ndarray, entry: np.ndarray, n: int, shaft
     else:
         method = "fitted to CT peaks" + (f", {groups[0]} groups of {groups[1]}, gap {gap:.2f} mm" if groups else "")
     t0 += adjust.tip_shift_mm
-    if adjust.tip_shift_mm or adjust.pitch_mm or adjust.pattern:
+    nudged = bool(adjust.nudge_mm) and any(adjust.nudge_mm)
+    if nudged and len(adjust.nudge_mm) != n:
+        raise ValueError(f"{shaft}: {len(adjust.nudge_mm)} contact moves given for {n} contacts")
+    if adjust.tip_shift_mm or adjust.pitch_mm or adjust.pattern or nudged:
         method += " (adjusted in review)"
     tk = t0 + offsets(n, pitch, groups, gap)
+    if nudged:
+        tk = tk + np.asarray(adjust.nudge_mm, float)
     X = np.array([np.interp(tk, t, P[:, k]) for k in range(3)]).T
-    if adjust.refine:
-        X = refine_contacts(ct, X, u, along=not saturated and not adjust.tip_shift_mm)
+    if adjust.refine:     # a hand-moved shaft is only re-centred sideways, so the moves are kept
+        X = refine_contacts(ct, X, u, along=not saturated and not adjust.tip_shift_mm and not nudged)
     return Placement(shaft, n, X, method, round(onset, 2), round(t0 - onset, 2), round(pitch, 3),
                      "" if not groups else f"{groups[0]}x{groups[1]}", None if gap is None else round(gap, 2),
                      round(contrast, 3), t, prof / top, P, tk)
