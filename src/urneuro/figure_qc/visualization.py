@@ -389,14 +389,34 @@ def render_static(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.nda
     return out
 
 
+def _is_dark(colour: str) -> bool:
+    """True for a hex colour darker than mid grey (used to lift dark greys on a dark screen)."""
+    c = str(colour).lstrip("#")
+    if len(c) != 6:
+        return False
+    r, g, b = (int(c[k:k + 2], 16) for k in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110
+
+
+# The app's own light and dark colours (.streamlit/config.toml), so the embedded viewer matches the page.
+VIEWER_THEMES = {
+    "light": dict(scheme="light", bg="#ffffff", text="#0b0d10", muted="#555555", panel="#f5f5f3", line="#e3e3e0",
+                  accent="#4e2a84"),
+    "dark": dict(scheme="dark", bg="#141415", text="#ededed", muted="#a8a8ad", panel="#1c1c1e", line="#2c2c2f",
+                 accent="#b6acd1"),
+}
+
 VIEWER_TEMPLATE = """<!doctype html><html><head><meta charset="utf-8"><style>
-body{margin:0;font:14px -apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff}
+:root{color-scheme:__SCHEME__}
+body{margin:0;font:14px 'Inter Tight',-apple-system,Helvetica,Arial,sans-serif;color:__TEXT__;background:__BG__}
+#ctl input{accent-color:__ACCENT__}
+#ctl select,#ctl button{color:__TEXT__;background:__PANEL__;border:1px solid __LINE__;border-radius:8px}
 #ctl{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;padding:6px 2px 10px}
 #ctl label{display:flex;flex-direction:column;gap:4px}
 #ctl .row{flex-direction:row;align-items:center;gap:6px}
-#ctl output{font-variant-numeric:tabular-nums;color:#555;margin-left:4px}
+#ctl output{font-variant-numeric:tabular-nums;color:__MUTED__;margin-left:4px}
 #ctl input[type=range]{width:150px}
-#ctl select,#ctl button{font:inherit;padding:3px 8px}
+#ctl select,#ctl button{font:inherit;padding:3px 8px;cursor:pointer}
 </style></head><body>
 <div id="ctl">
   <div><div>Hemispheres</div><div style="display:flex;gap:10px;margin-top:4px">__HEMIS__</div></div>
@@ -437,7 +457,18 @@ cs.addEventListener('input', ()=>{ document.getElementById('csv').value = cs.val
               if (diag.length) Plotly.restyle(gd, {'marker.size':+cs.value*2.2}, diag); }); });
 document.getElementById('cam').addEventListener('change', e=>Plotly.relayout(gd, {'scene.camera': cams[e.target.value]}));
 document.getElementById('lab').addEventListener('change', e=>Plotly.restyle(gd, {mode: e.target.checked ? 'markers+text' : 'markers'}, pts));
-document.getElementById('png').addEventListener('click', ()=>Plotly.downloadImage(gd, {format:'png', scale:3, filename:__NAMEJS__}));
+const paper = __PAPER__;   // exports are always on white paper with dark text
+document.getElementById('png').addEventListener('click', async ()=>{
+  const keep = {paper_bgcolor: gd.layout.paper_bgcolor, 'scene.bgcolor': gd.layout.scene.bgcolor,
+                'font.color': (gd.layout.font||{}).color, 'title.font.color': ((gd.layout.title||{}).font||{}).color};
+  await Plotly.relayout(gd, paper.layout);
+  if (paper.labels.length) await Plotly.restyle(gd, {'textfont.color': '#111111'}, paper.labels);
+  for (const l of paper.lifted) await Plotly.restyle(gd, {[l.key]: l.paper}, [l.i]);
+  await Plotly.downloadImage(gd, {format:'png', scale:3, filename:__NAMEJS__});
+  await Plotly.relayout(gd, keep);
+  if (paper.labels.length) await Plotly.restyle(gd, {'textfont.color': __TEXTJS__}, paper.labels);
+  for (const l of paper.lifted) await Plotly.restyle(gd, {[l.key]: paper.screen}, [l.i]);
+});
 </script></body></html>"""
 
 
@@ -455,9 +486,11 @@ def script_json(obj: Any) -> str:
 
 def live_viewer_html(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.ndarray]] | None,
                      opacity: float = 0.12, contact_size: float = 6.0, camera: str = "left", mode: str | None = None,
-                     height: int = 720) -> str:
+                     height: int = 720, theme: str = "light") -> str:
     """Self-contained HTML viewer whose controls act in the browser (Plotly.restyle/relayout), so sliders update
-    the scene immediately without a server round trip. plotly.js is inlined from the installed package (no CDN)."""
+    the scene immediately without a server round trip. plotly.js is inlined from the installed package (no CDN).
+
+    ``theme`` ("light" or "dark") matches the app's colours on screen; Save PNG always exports on white paper."""
     import json
 
     import plotly.offline
@@ -467,7 +500,23 @@ def live_viewer_html(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.
     for t in fig.data:
         if isinstance(t.meta, dict) and t.meta.get("role") in ("contacts_filled", "contacts_open"):
             t.mode = "markers"                       # labels toggled client-side; text is already attached
-    fig.update_layout(height=height, uirevision="keep")
+    pal = VIEWER_THEMES.get(theme, VIEWER_THEMES["light"])
+    fig.update_layout(height=height, uirevision="keep", paper_bgcolor=pal["bg"], font=dict(color=pal["text"]),
+                      title_font_color=pal["text"], scene_bgcolor=pal["bg"])
+    label_idx, lifted = [], []          # lifted: dark greys raised for a dark screen, restored for the PNG
+    for i, t in enumerate(fig.data):
+        role = t.meta.get("role") if isinstance(t.meta, dict) else None
+        if role == "shaft_labels":
+            t.textfont.color = pal["text"]
+            label_idx.append(i)
+        elif theme == "dark" and role == "shaft_line" and t.line.color and _is_dark(t.line.color):
+            lifted.append({"i": i, "key": "line.color", "paper": t.line.color})
+            t.line.color = pal["muted"]
+        elif theme == "dark" and role == "contacts_open" and t.marker.color and _is_dark(t.marker.color):
+            lifted.append({"i": i, "key": "marker.color", "paper": t.marker.color})
+            t.marker.color = pal["muted"]
+    paper = {"layout": {"paper_bgcolor": "white", "scene.bgcolor": "white", "font.color": "#111111",
+                        "title.font.color": "#111111"}, "labels": label_idx, "lifted": lifted, "screen": pal["muted"]}
     hemi_boxes = "".join(f'<label class="row"><input class="hemi" id="h_{h}" type="checkbox" checked> {h}</label>'
                          for h in (surfaces or {}) if h in ("lh", "rh"))
     cams = "".join(f'<option value="{k}"{" selected" if k == camera else ""}>{k}</option>' for k in CAMERAS)
@@ -476,6 +525,9 @@ def live_viewer_html(spec: FigureSpec, surfaces: dict[str, tuple[np.ndarray, np.
     for k, v in {"__HEMIS__": hemi_boxes or "<span>none</span>", "__OP__": f"{float(opacity):g}",
                  "__CS__": f"{float(contact_size):g}", "__CAMS__": cams, "__H__": str(int(height)),
                  "__NAMEJS__": script_json(name), "__CAMJSON__": script_json(CAMERAS),
-                 "__FIG__": script_json(fig.to_plotly_json())}.items():
+                 "__FIG__": script_json(fig.to_plotly_json()), "__PAPER__": script_json(paper),
+                 "__TEXTJS__": script_json(pal["text"]), "__SCHEME__": pal["scheme"], "__TEXT__": pal["text"],
+                 "__BG__": pal["bg"], "__MUTED__": pal["muted"], "__PANEL__": pal["panel"], "__LINE__": pal["line"],
+                 "__ACCENT__": pal["accent"]}.items():
         html = html.replace(k, v)
     return html.replace("__PLOTLYJS__", plotly.offline.get_plotlyjs())

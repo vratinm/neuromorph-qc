@@ -301,3 +301,17 @@ def test_f16_output_paths_confined(cfg, tmp_path):
     c["project"]["output_dir"] = str(Path(cfg["freesurfer"]["subjects_dirs"][0]["path"]) / "SYNTH01" / "out")
     with pytest.raises(config.UnsafeOutputPath, match="overlaps"):
         config.output_dir(c, "x", create=False)
+
+
+def test_viewer_matches_the_app_theme_and_exports_on_white(cfg, figctx):
+    import re
+    m, spec = figctx
+    light = visualization.live_viewer_html(spec, None)
+    dark = visualization.live_viewer_html(spec, None, theme="dark")
+    for html in (light, dark):
+        body = html.split("</script>", 1)[1]
+        assert not re.search(r"__[A-Z]+__", html.split("<script>", 1)[0] + body), "unfilled placeholder"
+    paper = lambda html, c: re.search(r'"paper_bgcolor":\s*"' + c + '"', html)
+    assert "background:#141415" in dark and "color-scheme:dark" in dark and paper(dark, "#141415")
+    assert "background:#ffffff" in light and paper(light, "#ffffff")
+    assert paper(dark, "white")                               # Save PNG switches to white paper before exporting

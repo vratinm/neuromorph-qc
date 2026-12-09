@@ -79,13 +79,15 @@ with tabs[0]:
                  "Drag to rotate, scroll to zoom, right-drag to pan.")
 
     @st.cache_data(show_spinner="Building 3D viewer…", max_entries=8)
-    def viewer(subject, reference, mode_, cell_, key_):
+    def viewer(subject, reference, mode_, cell_, key_, theme_):
         sp = visualization.build_spec(subject, m, cfg, ctx["trajectories"], ctx["match"], mode_)
-        return visualization.live_viewer_html(sp, surfaces(rec.recon_dir, cell_), mode=mode_)
+        return visualization.live_viewer_html(sp, surfaces(rec.recon_dir, cell_), mode=mode_, theme=theme_)
 
     import streamlit.components.v1 as components
-    components.html(viewer(rec.subject, reference, mode, cell, key), height=800, scrolling=False)
-    st.caption("Hover a contact for its record. Save PNG exports the current view at 3x resolution. "
+    theme = getattr(st.context.theme, "type", None) or "light"   # match the app's light or dark mode
+    components.html(viewer(rec.subject, reference, mode, cell, key, theme), height=800, scrolling=False)
+    st.caption("Hover a contact for its record. Save PNG exports the current view at 3x resolution, always on "
+               "white for slides and papers. "
                "Solid grey = localized shaft; orange dashed = provisional CT-detected trajectory (not localized); "
                "open circle = no usable thickness.")
     cid = st.selectbox("Contact details", [""] + m["contact_id"].tolist())
