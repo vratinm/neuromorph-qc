@@ -13,8 +13,8 @@ from urneuro import ui
 from urneuro.config import PROJECT_ROOT
 
 BRAND = PROJECT_ROOT / "static" / "brand"
-st.set_page_config(page_title="Urneuro", page_icon=str(BRAND / "urneuro_favicon.png"), layout="wide")
-st.logo(str(BRAND / "urneuro_icon.png"), size="medium")
+st.set_page_config(page_title="Urneuro", page_icon=str(BRAND / "urneuro_favicon_v2.png"), layout="wide")
+st.logo(str(BRAND / "urneuro_icon_v2.png"), size="medium")
 
 ui.style()
 ui.sidebar()
@@ -30,6 +30,7 @@ pages = {
                    st.Page("pages/figure_qc.py", title="Electrode Figure QC"),
                    st.Page("pages/clinical.py", title="Clinical Annotations")],
     "Over time": [st.Page("pages/longitudinal.py", title="Longitudinal MRI"),
-                  st.Page("pages/longitudinal_research.py", title="Longitudinal Analytics")],
+                  st.Page("pages/longitudinal_research.py", title="Longitudinal Analytics"),
+                  st.Page("pages/group_differences.py", title="Group differences")],
 }
 st.navigation(pages).run()

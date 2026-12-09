@@ -27,7 +27,7 @@ V_TEST = ("Corey Schafer: Unit Testing Your Code", "https://www.youtube.com/watc
 
 # Tour order follows the pipeline, not the sidebar order.
 TOUR = ["demo", "overview", "thickness", "freesurfer_qc", "electrode_mapping", "figure_qc", "clinical",
-        "electrode_placement", "longitudinal", "longitudinal_research"]
+        "electrode_placement", "longitudinal", "longitudinal_research", "group_differences"]
 
 GUIDE: dict[str, dict] = {
     "demo": {
@@ -567,6 +567,78 @@ GUIDE: dict[str, dict] = {
             ("What does a significant association between baseline spike rate and later thinning not show?",
              "That spiking causes thinning: lesion type, seizure burden, medication and electrode placement can "
              "drive both."),
+        ],
+        "videos": [V_SBM, V_FAIL],
+    },
+    "group_differences": {
+        "title": "Group differences",
+        "what": "How two groups of people differ in cortical thickness (for the public ds000174 cohort: cannabis "
+                "users vs controls), shown as pictures first and numbers second. Every section says which test was "
+                "run and how to read it. Nothing here is a finding about patients.",
+        "parts": [
+            ("Settings", "Which covariate splits the groups, which group is the reference, the measurement (change "
+                         "per year, or thickness at the first or last scan) and the correction for testing many "
+                         "regions at once."),
+            ("1. Who is being compared", "Each person as a dot by age, the sex mix, and how similar the groups are "
+                                         "(standardized differences)."),
+            ("2. Where do the groups differ?", "A brain map coloured by the size of the difference, a ranked chart "
+                                               "of every region with its 95% interval, and a one-paragraph "
+                                               "summary."),
+            ("3. One region", "Every person's value in both groups, and, with two scans, each person's change "
+                              "from first to last scan with the group averages."),
+            ("4. Clinical score", "Whether a score such as CUDIT goes with thickness in that region."),
+            ("5. Methods", "Everything above in a few lines, and the results as a CSV."),
+        ],
+        "try": [
+            "Read the summary under section 2, then find the same region at the top of the ranked chart and on the "
+            "brain map.",
+            "Switch the correction to None and watch how many regions look different; switch back and read why "
+            "that view is only exploratory.",
+            "Pick the left lateral orbitofrontal region in section 3 and compare the bold lines in the over-time "
+            "picture: parallel or diverging?",
+            "In section 4, compare the correlation for one group only with everyone together.",
+        ],
+        "read": [
+            ("Hedges' g", "Size of the difference in standard deviations: about 0.2 small, 0.5 medium, 0.8 large."),
+            ("95% interval", "The range of differences compatible with the data; crossing zero means no difference "
+                             "is also compatible."),
+            ("adjusted p", "The p-value after correcting for the number of regions tested; below 0.05 counts as "
+                           "a difference."),
+            ("standardized difference", "How far apart the groups are on a background variable, in standard "
+                                        "deviations; under 0.1 is well balanced."),
+        ],
+        "concepts": [
+            ("One value per person", "Each test uses one number per person per region, so people (not regions or "
+                                     "surface points) are the independent units. With two scans each, asking whether "
+                                     "the groups changed differently is the same as comparing each person's change "
+                                     "per year between the groups."),
+            ("Effect size before p-value", "A p-value says whether a difference could be chance, not how big it is. "
+                                           "With small groups a medium effect can be 'not significant'; the same "
+                                           "logic is why group balance is judged by standardized differences, not "
+                                           "by a test."),
+            ("Many tests", "Testing 68 regions at p < 0.05 gives about three false alarms on average. A correction "
+                           "(false discovery rate, Holm or Bonferroni) raises the bar for each region."),
+        ],
+        "distrust": [
+            "Absolute change over time in ds000174: every person's scan settings differed between the visits, so "
+            "change within a group includes that. Compare groups instead.",
+            "A region chosen because it looks most different, then tested again: that is circular.",
+            "Background differences (here, age) that the page does not adjust for yet.",
+            "Any correlation as a cause.",
+        ],
+        "code": [("src/urneuro/group_stats.py", "the tests and plain-language summaries"),
+                 ("src/urneuro/group_figures.py", "the figures"),
+                 ("tests/test_group_stats.py", "checks on synthetic groups with known differences")],
+        "checks": [
+            ("Why can a region have a large effect size but no significant difference?",
+             "With few people, the 95% interval is wide and crosses zero, and the correction for 68 regions raises "
+             "the bar further: the data cannot rule out no difference."),
+            ("Why compare change between the groups rather than look at each group's change?",
+             "A change of scanner settings between visits shifts everyone; it cancels when the groups are compared, "
+             "but not within a group."),
+            ("Why is there no p-value for age balance?",
+             "With small groups a test rarely reaches significance even when the groups differ noticeably, so "
+             "'not significant' would wrongly suggest they are matched."),
         ],
         "videos": [V_SBM, V_FAIL],
     },
