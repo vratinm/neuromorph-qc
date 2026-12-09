@@ -30,6 +30,7 @@ pages = {
                    st.Page("pages/figure_qc.py", title="Electrode Figure QC"),
                    st.Page("pages/clinical.py", title="Clinical Annotations")],
     "Over time": [st.Page("pages/longitudinal.py", title="Longitudinal MRI"),
-                  st.Page("pages/longitudinal_research.py", title="Longitudinal Analytics")],
+                  st.Page("pages/longitudinal_research.py", title="Longitudinal Analytics"),
+                  st.Page("pages/group_differences.py", title="Group differences")],
 }
 st.navigation(pages).run()

@@ -7,7 +7,7 @@ Instructions for coding agents (Codex, Claude Code). Read this first, then `READ
 Urneuro (package `urneuro`, repo name neuromorph-qc) is a local Streamlit app for SEEG research in the Hsieh lab: it checks FreeSurfer reconstructions, measures cortical thickness (per region and in a 5 mm geodesic disc at each SEEG contact), maps contacts to cortex, validates electrode figures, places contacts from CT (prototype), and analyses repeat MRIs (longitudinal). Spike analysis is not built yet.
 
 - **Scientific layer:** `src/urneuro/` (typed, tested, no UI code). **Interface:** `app.py` + `pages/` (Streamlit; calls the scientific layer only).
-- Run: `.venv/bin/streamlit run app.py --server.port 8517` (binds 127.0.0.1). Tests: `.venv/bin/python -m pytest -p no:warnings` (196 pass as of 2026-12-08). CLI: `.venv/bin/urneuro --help`.
+- Run: `.venv/bin/streamlit run app.py --server.port 8517` (binds 127.0.0.1). Tests: `.venv/bin/python -m pytest -p no:warnings` (206 pass as of 2026-12-09). CLI: `.venv/bin/urneuro --help`.
 - Site paths live in git-ignored `config.local.yaml`; shared defaults in `config.yaml`.
 
 ## Hard rules
@@ -34,6 +34,7 @@ Urneuro (package `urneuro`, repo name neuromorph-qc) is a local Streamlit app fo
 - An earlier version overwrote one patient's YAEL working file with wrong automatic placements (restored from backup). Hence rule 2.
 - FreeSurfer: "finished without error" is not a quality check. Compare BrainSegVol between longitudinal and cross-sectional runs (±5%). In FS 7.3.2, `recon-all -long -parallel` crashes (use it only for `-base`).
 - Coordinates: every position carries its space name; undeclared spaces are refused; MNI is display-only (no inverse warp). fsaverage6 (10 mm FWHM) only for longitudinal vertex maps.
+- Group differences page (2026-12-09): `pages/group_differences.py`, stats in `src/urneuro/group_stats.py` (Welch per region, Hedges' g with interval, correction, SMD balance, correlation), figures in `src/urneuro/group_figures.py` (brain map one trace per region, forest, raincloud, group-by-time, correlation). Every section has a plain-language "What test was run?" panel; keep that pattern.
 - Contact thickness: 5 mm geodesic disc on the patient's own surface, uniform mean, edge scale 1.06 (matches the lab MATLAB pipeline exactly).
 
 ## Current state and next steps
