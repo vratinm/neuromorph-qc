@@ -44,6 +44,13 @@ THICKNESS_VARIANTS = {
     "nearest_vertex_thickness_mm": "nearest vertex only",
 }
 
+# Columns of the contact table (real patients and the SYNTHETIC cohort alike). x_mm, y_mm, z_mm are FreeSurfer
+# surface RAS (tkrRAS), the space of the patient's own surfaces.
+CONTACT_COLUMNS = ["subject", "contact_id", "shaft", "contact_number", "hemisphere", "region", "x_mm", "y_mm",
+                   "z_mm", "tissue_class", "dist_mid_vertex_mm", "eligible", "missingness", "missingness_reason",
+                   "disc_valid_fraction", "disc_area_coverage", "region_mean_mm", "region_sd_mm", "clinical_class",
+                   "synthetic"] + list(THICKNESS_VARIANTS)
+
 
 class SpikeInputError(ValueError):
     pass
@@ -74,8 +81,10 @@ def subject_contacts(cfg: dict, subject: str) -> pd.DataFrame | None:
     if q is not None:
         q = q[["contact_id"] + [c for c in keep if c in q.columns and c not in mp.columns]]
         mp = mp.merge(q, on="contact_id", how="left")
-    t = mp.rename(columns={"local_thickness_mm": "thickness_mm", "anatomical_region": "region",
-                           "x": "x_mm", "y": "y_mm", "z": "z_mm"})
+    # positions in FreeSurfer surface RAS (the space of the patient's surfaces), so contacts can be drawn on them
+    t = mp.drop(columns=[c for c in ("x", "y", "z") if c in mp.columns]).rename(
+        columns={"local_thickness_mm": "thickness_mm", "anatomical_region": "region",
+                 "x_native": "x_mm", "y_native": "y_mm", "z_native": "z_mm"})
     for c in keep + ["nearest_vertex_thickness_mm", "euclid_ball_mean_mm"]:
         if c not in t:
             t[c] = np.nan
@@ -91,11 +100,7 @@ def subject_contacts(cfg: dict, subject: str) -> pd.DataFrame | None:
     t["thickness_region_z"] = (t["thickness_mm"] - t["region_mean_mm"]) / t["region_sd_mm"]
     t["clinical_class"] = clinical_class(_read(out / "clinical" / "contact_labels.csv"), t["contact_id"])
     t["synthetic"] = False
-    cols = ["subject", "contact_id", "shaft", "contact_number", "hemisphere", "region", "x_mm", "y_mm", "z_mm",
-            "tissue_class", "dist_mid_vertex_mm", "eligible", "missingness", "missingness_reason",
-            "disc_valid_fraction", "disc_area_coverage", "region_mean_mm", "region_sd_mm", "clinical_class",
-            "synthetic"] + list(THICKNESS_VARIANTS)
-    return t[[c for c in cols if c in t.columns]]
+    return t[[c for c in CONTACT_COLUMNS if c in t.columns]]
 
 
 def contact_table(cfg: dict, subjects: list[str]) -> pd.DataFrame:
