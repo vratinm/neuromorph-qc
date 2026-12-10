@@ -758,20 +758,20 @@ def group_comparison_figure(overall: StatResult, regional: list[StatResult], usa
 
 # -------------------------------------------------------------------------------------------------- export
 
-def export(bundle: FigureBundle, out_dir: str | Path) -> list[Path]:
-    """Write SVG, PDF and 300 dpi PNG, the plotted data (CSV) and the settings (JSON)."""
+def export(bundle: FigureBundle, out_dir: str | Path, png_dpi: int = PNG_DPI) -> list[Path]:
+    """Write SVG, PDF and PNG (``png_dpi``, 300 by default), the plotted data (CSV) and the settings (JSON)."""
     from .provenance import git_commit, now_iso, package_versions
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     paths = []
     for ext in ("svg", "pdf", "png"):
         p = out / f"{bundle.name}.{ext}"
-        bundle.fig.savefig(p, dpi=PNG_DPI if ext == "png" else None, bbox_inches="tight")
+        bundle.fig.savefig(p, dpi=png_dpi if ext == "png" else None, bbox_inches="tight")
         paths.append(p)
     p = out / f"{bundle.name}_data.csv"
     bundle.data.to_csv(p, index=False)
     paths.append(p)
-    meta = {"figure": bundle.name, "generated_at": now_iso(), "png_dpi": PNG_DPI, "settings": bundle.settings,
+    meta = {"figure": bundle.name, "generated_at": now_iso(), "png_dpi": png_dpi, "settings": bundle.settings,
             "files": [x.name for x in paths], "git_commit": git_commit(PROJECT_ROOT), "packages": package_versions()}
     p = out / f"{bundle.name}_settings.json"
     from .exports import write_json

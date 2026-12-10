@@ -46,10 +46,12 @@ FIGURES: list[FigureSpec] = [
     FigureSpec(
         "thickness_vs_spikes", 1, "Cortical thickness vs interictal spike burden",
         "Within a patient, do contacts in thinner cortex show more (or fewer) interictal spikes?",
-        "Patient-centred thickness and log spike rate; linear mixed model with a random intercept and slope per "
-        "patient; per-patient correlations pooled by a random-effects meta-analysis; patient-level aggregation; "
-        "negative binomial GEE on counts (offset: recorded minutes) as a check; sensitivity across thickness "
-        "measures.",
+        "Region-relative thickness and log spike rate, both centred within each region of each patient and scaled "
+        "by the patient's SD; per-patient correlations (shaft-cluster bootstrap intervals) pooled by a "
+        "DerSimonian–Laird random-effects meta-analysis; linear mixed model with a random slope per patient and a "
+        "shaft variance component; patient-level aggregation for contrast; negative binomial GEE on counts "
+        "(offset: recorded minutes) as a check; sensitivity across thickness measures, disc radii and centring; "
+        "leave-one-patient-out range.",
         ("contacts", "spike_counts"), min_patients=3, built=True,
         panels=("a  Within-patient scatter", "b  Per-patient effects (forest plot)", "c  Three ways to estimate it",
                 "d  Sensitivity to the thickness measure"),
@@ -60,7 +62,8 @@ FIGURES: list[FigureSpec] = [
         rationale="Contacts from one patient share that patient's brain, recording and medication, so they are not "
                   "independent. Comparing contacts within each patient first, then combining patients, stops one "
                   "patient with many contacts from deciding the result and keeps the sample size honest (the "
-                  "number of patients, not contacts)."),
+                  "number of patients, not contacts). Comparing within each region as well stops a region's own "
+                  "tendency to spike, and its usual thickness, from posing as an association."),
     FigureSpec(
         "overview", 2, "Structural–functional overview (one patient)",
         "How do the reconstruction, thickness map, spike burden and clinical classes line up in one patient?",
@@ -78,8 +81,8 @@ FIGURES: list[FigureSpec] = [
         "Descriptive: counts, distributions and agreement between measurement choices (no inference).",
         ("contacts",), optional=("placement_validation", "spike_review"), built=True,
         panels=("a  Contacts kept at each step", "b  Distance to the cortex", "c  Sampling coverage",
-                "d  Thickness before and after QC", "e  Geodesic vs Euclidean sampling",
-                "f  Localization accuracy", "g  Spike detector validation"),
+                "d  Thickness before and after QC", "e  Geodesic vs Euclidean sampling", "f  Disc radius",
+                "g  Localization accuracy", "h  Spike detector validation"),
         shows="Where data are lost and whether the thickness measurement depends on how it is sampled.",
         cannot="Whether FreeSurfer's thickness is itself correct at each contact (that needs visual QC).",
         rationale="A result is only as good as the measurements under it; reviewers ask for this first."),
