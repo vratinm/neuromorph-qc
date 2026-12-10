@@ -85,6 +85,21 @@ OUTPUT_HELP: dict[str, str] = {
                            "other warnings. Read it before trusting any change.",
 }
 
+# Structure and function (figures written by the Downloads tab)
+SF_FIGURES = {"sf_thickness_vs_spikes": "the thickness-vs-spike-rate figure",
+              "sf_methods_qc": "the methods, validation and sample accounting figure",
+              "sf_overview": "the one-patient overview figure"}
+SF_FILES = {".svg": "{fig} as SVG, for editing in Illustrator or Inkscape.",
+            ".pdf": "{fig} as PDF, for journals that want vector figures.",
+            ".png": "{fig} as a 600 dpi PNG, for slides and print.",
+            "_data.csv": "The values plotted in {fig}, one row per point, so anyone can redraw or check it.",
+            "_statistics.csv": "Every estimate behind {fig}: what was estimated, the value, its 95% interval, the "
+                               "number of patients and contacts, the method and any warning. SYNTHETIC rows are "
+                               "marked.",
+            "_settings.json": "The settings, software versions and time that produced {fig}."}
+OUTPUT_HELP["radius_sensitivity.csv"] = ("Thickness at each kept contact measured with discs of 3, 5 and 10 mm, and "
+                                         "whether each disc had enough usable surface. Used by the methods figure.")
+
 _FIGURE_IMAGE = "A saved still of the electrode figure ({view} view), for slides or papers. PNG for slides, SVG to edit."
 
 
@@ -95,6 +110,10 @@ def help_for(path: str | Path) -> str | None:
         return PROVENANCE.format(base=name[: -len(".provenance.json")])
     if name in OUTPUT_HELP:
         return OUTPUT_HELP[name]
+    for stem, fig in SF_FIGURES.items():
+        for suffix, text in SF_FILES.items():
+            if name == stem + suffix:
+                return text.format(fig=fig[0].upper() + fig[1:] if text.startswith("{fig}") else fig)
     if name.startswith("figure_") and name.endswith((".png", ".svg")):
         return _FIGURE_IMAGE.format(view=name[len("figure_"):].rsplit(".", 1)[0])
     return None

@@ -27,7 +27,7 @@ V_TEST = ("Corey Schafer: Unit Testing Your Code", "https://www.youtube.com/watc
 
 # Tour order follows the pipeline, not the sidebar order.
 TOUR = ["demo", "overview", "thickness", "freesurfer_qc", "electrode_mapping", "figure_qc", "clinical",
-        "electrode_placement", "longitudinal", "longitudinal_research", "group_differences"]
+        "electrode_placement", "longitudinal", "longitudinal_research", "group_differences", "structure_function"]
 
 GUIDE: dict[str, dict] = {
     "demo": {
@@ -640,6 +640,76 @@ GUIDE: dict[str, dict] = {
             ("Why is there no p-value for age balance?",
              "With small groups a test rarely reaches significance even when the groups differ noticeably, so "
              "'not significant' would wrongly suggest they are matched."),
+        ],
+        "videos": [V_SBM, V_FAIL],
+    },
+    "structure_function": {
+        "title": "Structure and function",
+        "what": "Whether contacts in thinner or thicker cortex show more interictal spikes, inside each patient, "
+                "from one MRI per patient. Until spike counts exist, the figures are made from a SYNTHETIC cohort "
+                "with a known answer, so you can see what the analysis does. Nothing here shows cause.",
+        "parts": [
+            ("Data", "Your mapped patients, or the SYNTHETIC cohort with an effect you choose (0 = none)."),
+            ("Which figures can be made now", "Each planned figure, whether it is ready, and what it still needs."),
+            ("Thickness vs spikes", "The main figure: each patient's contacts, one correlation per patient, three "
+                                    "ways to estimate the same thing, and how much the answer depends on the "
+                                    "thickness measure."),
+            ("Overview (one patient)", "One patient's surface, thickness map, spike burden and clinical classes, all "
+                                       "from the same viewpoint."),
+            ("Methods and QC", "How many contacts were kept and why the rest were not, and checks on how "
+                               "thickness was measured."),
+            ("Downloads", "Every figure as SVG, PDF and 600 dpi PNG, with the plotted data and the statistics."),
+        ],
+        "try": [
+            "Choose the SYNTHETIC cohort with effect 0. In panel d, compare the grey circles (raw thickness) with "
+            "the purple dots (region-relative): the grey ones show an association that is only region.",
+            "Set the effect to −0.3 and check that the pooled diamond in panel b moves below zero.",
+            "Change the seed a few times with effect 0 and watch how far the pooled estimate wanders by chance.",
+        ],
+        "read": [
+            ("r", "Correlation inside a patient, from −1 to 1; 0 means no straight-line relation."),
+            ("tau² and I²", "How much patients truly differ in their correlation; I² near 0% means the differences "
+                            "between patients look like chance."),
+            ("rate ratio per SD", "How many times higher the spike rate is for a contact one standard deviation "
+                                  "thicker; 1 means no change."),
+            ("not labelled", "The clinical report does not mention this contact. It is unknown, not healthy."),
+        ],
+        "concepts": [
+            ("The patient is the unit", "Hundreds of contacts from eight people are still eight people. Contacts on "
+                                        "one shaft or in one patient share a brain, a recording and medication, so "
+                                        "each patient is analysed first and the patients are then combined."),
+            ("Region is a confounder", "Some regions are thicker and also spike more (mesial temporal cortex, for "
+                                       "example). Comparing raw thickness across regions would mix the two, so "
+                                       "thickness is compared with its own region, and spike rate is compared "
+                                       "within each region too."),
+            ("Association, not cause", "Thin cortex could raise spiking, spiking could thin cortex, or both could "
+                                       "come from something else. With one MRI per patient these cannot be told "
+                                       "apart."),
+        ],
+        "distrust": [
+            "Any SYNTHETIC result as a finding: it only shows the method recovers an effect put in on purpose.",
+            "A narrow interval from the mixed model or the count model with fewer than about 10 patients.",
+            "Raw thickness (grey in panel d) as evidence: it carries region differences.",
+            "Contacts that are not labelled treated as healthy or non-involved tissue.",
+        ],
+        "careful": "The disc radius check reads each patient's FreeSurfer surfaces and writes one table per patient "
+                   "to outputs/; it does not change any source file.",
+        "code": [("src/urneuro/structure_function/stats.py", "per-patient correlations, pooling, mixed and count "
+                                                              "models, sensitivity"),
+                 ("src/urneuro/structure_function/figures.py", "the three figures and their export"),
+                 ("src/urneuro/structure_function/synthetic.py", "the SYNTHETIC cohort with a known effect"),
+                 ("tests/test_structure_function.py", "checks that the null cohort gives no effect and the "
+                                                      "effect cohort recovers its sign")],
+        "checks": [
+            ("Why is the sample size the number of patients, not the number of contacts?",
+             "Contacts from one patient are not independent: they share that patient's brain, recording and "
+             "medication. Treating them as independent would make the result look far more certain than it is."),
+            ("Raw thickness shows a strong positive association in the SYNTHETIC cohort with effect 0. Why?",
+             "Thicker regions were made to spike more. Raw thickness mixes regions, so it picks up that region "
+             "difference; region-relative thickness compared within region does not."),
+            ("A contact is not mentioned in the clinical report. Can it be used as a healthy control?",
+             "No. Not mentioned means unknown; only an explicit non-involved label says the clinicians judged it "
+             "outside the seizure network, and even that is not healthy tissue."),
         ],
         "videos": [V_SBM, V_FAIL],
     },

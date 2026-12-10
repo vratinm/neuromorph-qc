@@ -112,7 +112,9 @@ def test_every_downloadable_output_has_an_explanation():
         "coordinate_transform_log.json", "contact_thickness_qc.csv", "shaft_geometry_qc.csv", "contact_geometry_qc.csv",
         "electrode_inventory_qc.csv", "figure_validation.csv", "figure_qc_checklist.csv", "figure_qc_summary.json",
         "figure_qc_report.html", "figure_interactive.html", "figure_left.png", "figure_top.svg", "placement.csv",
-        "longitudinal_thickness.csv", "longitudinal_change.csv", "longitudinal_qc.csv"]
+        "longitudinal_thickness.csv", "longitudinal_change.csv", "longitudinal_qc.csv", "radius_sensitivity.csv"] + [
+        f"{stem}{suffix}" for stem in ("sf_thickness_vs_spikes", "sf_methods_qc", "sf_overview")
+        for suffix in (".svg", ".pdf", ".png", "_data.csv", "_statistics.csv", "_settings.json")]
     assert not [n for n in downloadable if not help_for(n)]
     assert "fingerprints" in help_for("regional_thickness.csv.provenance.json")
     assert "left" in help_for("figure_left.png") and help_for("unknown.bin") is None

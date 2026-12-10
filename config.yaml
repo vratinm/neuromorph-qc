@@ -120,4 +120,9 @@ longitudinal:
   # group_defining_covariates: [cudit_baseline]   # Group differences page: covariates that define the groups,
   #                                               # so they are not shown as a balance check
 
+structure_function:
+  # One tab-separated spike-count file per patient (columns: contact_id, start_h, minutes, n_spikes);
+  # {subject} is replaced by the patient ID. Put the real path in config.local.yaml.
+  # spike_counts: ~/data/{subject}/spikes/{subject}_spike_counts.tsv
+
 subjects: {}                     # per-subject overrides, e.g. expected inventories (put in config.local.yaml)
