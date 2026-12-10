@@ -31,7 +31,7 @@ CATEGORIES: dict[str, tuple[str, ...] | None] = {
     "interictal_spikes": ("major", "minor"),          # maximal contacts of an interictal population
     "interictal_hfo": None,
     "interictal_slowing": None,
-    "ictal": ("onset", "spread", "late_spread", "involved"),
+    "ictal": ("onset", "spread", "late_spread", "involved", "not_involved"),   # not_involved only if stated
     "stim_functional": None,                          # value = intensity; detail = evoked phenomenon
     "stim_afterdischarge": None,                      # detail = duration as written
     "stim_cleared": None,                             # stimulated without clinical response
