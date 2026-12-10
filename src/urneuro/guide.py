@@ -87,10 +87,11 @@ GUIDE: dict[str, dict] = {
             ("Counts row", "Subjects, complete reconstructions, and how many have thickness, manual QC, mapped "
                            "electrodes, figure QC and repeat MRIs."),
             ("Filters", "Narrow the table by reconstruction status, manual QC status, missing input or name."),
-            ("Subject table", "One row per subject. Clicking a row makes it the current subject for every page."),
+            ("Subject table", "One row per subject. Tick one row to make it the current subject for every page; "
+                              "tick several (or the header box for all) to choose a batch."),
             ("Status definitions", "The exact rule behind each status word."),
-            ("Batch processing", "Runs thickness extraction or automated QC for every subject the filters leave in "
-                                 "view, and saves the registry."),
+            ("Batch processing", "Runs thickness extraction or automated QC on the ticked subjects, or on every "
+                                 "subject the filters leave if none are ticked, and saves the registry."),
         ],
         "try": [
             "Click NM28's row, or pick NM28 in the sidebar's Subject box. Every other page then shows NM28.",

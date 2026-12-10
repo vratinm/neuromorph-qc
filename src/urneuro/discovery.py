@@ -278,6 +278,16 @@ def registry_table(recs: list[SubjectRecord]) -> pd.DataFrame:
     return pd.DataFrame([r.row() for r in recs])
 
 
+def batch_targets(view: pd.DataFrame, ticked: list[str]) -> tuple[list[str], list[str]]:
+    """Subjects a batch run should process: the ticked ones if any, otherwise every row in `view`.
+
+    Returns (runnable, skipped); skipped are chosen subjects with no reconstruction (status Missing).
+    """
+    chosen = view[view.subject.isin(ticked)] if ticked else view
+    missing = chosen.recon_status == "Missing"
+    return chosen.loc[~missing, "subject"].tolist(), chosen.loc[missing, "subject"].tolist()
+
+
 def find(recs: list[SubjectRecord], subject: str) -> SubjectRecord:
     for r in recs:
         if r.subject == subject:

@@ -58,12 +58,20 @@ if q:
 cols = ["subject", "recon_status", "recon_fs_version", "recon_warnings", "missing_files", "thickness_status",
         "automated_qc", "qc_status", "n_shafts", "n_contacts", "electrode_mapping", "registration_available",
         "implant_sheets", "figure_qc", "longitudinal_eligible", "longitudinal_reason", "recon_dir"]
-sel = st.dataframe(view[cols], width="stretch", hide_index=True, on_select="rerun", selection_mode="single-row",
-                   key="overview_table")
+# The key follows the filters, so ticks clear when the rows change and can never point at the wrong subject.
+table_key = "overview_table_" + "|".join([",".join(rs), ",".join(qs), ",".join(miss), q])
+st.caption("Tick the patients you want for batch processing. To tick every row shown, hover over the "
+           "header's first cell and click the box that appears. "
+           "With nothing ticked, the batch buttons use every row the filters leave.")
+sel = st.dataframe(view[cols], width="stretch", hide_index=True, on_select="rerun", selection_mode="multi-row",
+                   key=table_key)
 rows = sel.selection.rows if sel and sel.selection else []
-if rows:
-    st.session_state["subject"] = view.iloc[rows[0]]["subject"]
-    st.success(f"Selected {st.session_state['subject']}. Open another page to work on it.")
+ticked = view.iloc[rows]["subject"].tolist()
+if len(ticked) == 1:
+    st.session_state["subject"] = ticked[0]
+    st.success(f"Selected {ticked[0]}. Open another page to work on it, or tick more rows for a batch run.")
+elif ticked:
+    st.info(f"{len(ticked)} ticked for batch processing: {', '.join(ticked)}.")
 
 st.caption("Status definitions: Complete = all required files present and non-empty and recon-all recorded a "
            "successful finish. Incomplete = required files missing. Unreadable = empty/unreadable required files. "
@@ -72,8 +80,11 @@ st.caption("Status definitions: Complete = all required files present and non-em
 
 st.subheader("Batch processing")
 b1, b2, b3 = st.columns(3)
-targets = view[view.recon_status != "Missing"]["subject"].tolist()
-if b1.button(f"Extract thickness ({len(targets)} filtered subjects)"):
+targets, skipped = discovery.batch_targets(view, ticked)
+which = "ticked" if ticked else "filtered"
+if skipped:
+    st.caption(f"Skipped, no reconstruction: {', '.join(skipped)}.")
+if b1.button(f"Extract thickness ({len(targets)} {which})", disabled=not targets):
     prog = st.progress(0.0)
     for i, s in enumerate(targets):
         r = discovery.find(recs, s)
@@ -85,7 +96,7 @@ if b1.button(f"Extract thickness ({len(targets)} filtered subjects)"):
             exports.write_table(d, output_dir(cfg, "cohort") / name, cfg)
     ui.refresh_registry()
     st.rerun()
-if b2.button(f"Run automated QC ({len(targets)} filtered subjects)"):
+if b2.button(f"Run automated QC ({len(targets)} {which})", disabled=not targets):
     from urneuro.qc import automated, reports
     prog = st.progress(0.0)
     for i, s in enumerate(targets):
