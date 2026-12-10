@@ -117,5 +117,7 @@ clinical:
 longitudinal:
   min_interval_days: 30
   voxel_size_tolerance_mm: 0.05   # acquisition_settings_match: max per-axis voxel-size difference between time points
+  # group_defining_covariates: [cudit_baseline]   # Group differences page: covariates that define the groups,
+  #                                               # so they are not shown as a balance check
 
 subjects: {}                     # per-subject overrides, e.g. expected inventories (put in config.local.yaml)

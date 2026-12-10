@@ -7,12 +7,15 @@ spike rates). Spike analysis is deliberately **not** included.
 * **Scientific layer:** `src/urneuro/` (typed, tested, no UI code)
 * **Interface:** `app.py` + `pages/` (Streamlit; calls the scientific layer only)
 * **Everything runs locally.** No uploads, external APIs, telemetry or sync. Source data are never modified.
+* **Guided tour:** the sidebar's *Guided tour* switch adds a plain-language panel to every page (what it shows, how
+  to read it, what to distrust) and explains each download when you hover over it. Text: `src/urneuro/guide.py`,
+  `src/urneuro/output_help.py`.
 
 ## Quick start
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[test]"
-.venv/bin/pytest                         # 107 tests on synthetic data
+.venv/bin/pytest                         # 211 tests on synthetic data
 .venv/bin/urneuro make-demo        # SYNTHETIC demo dataset in demo_data/
 .venv/bin/streamlit run app.py           # pick "Site configuration" or "SYNTHETIC demo data" in the sidebar
 ```
@@ -28,7 +31,12 @@ freesurfer:
 electrodes:                                      # optional
   sources:
     - {format: rave_electrodes_csv, path: ~/rave_data/data_dir/YAEL/{subject}/rave/meta/electrodes.csv}
+  number_shafts_by: map_letter                   # label shafts with the implant-map letters (or anterior_to_posterior)
 ```
+
+Other optional local settings: `yael_browser` (the browser the *Open in YAEL* button uses) and
+`group_defining_covariates` (covariates that define the groups on the Group differences page, so they are not
+shown as a balance check). Both are commented examples in `config.yaml`, which lists every key with comments.
 
 ## Command line
 
@@ -50,16 +58,63 @@ append-only CSVs, so the history is kept.
 
 ## Pages
 
-1. **Overview:** registry, status counts, filters (status, QC, missing inputs), batch extraction and QC.
-2. **Cortical Thickness:** native DK statistics next to independent vertex summaries, L/R and LI, distributions, interactive surface map, exports.
-3. **FreeSurfer QC:** automated checks, slice viewer with white/pial/ribbon/aseg/brainmask overlays, manual decisions and findings, standardized screenshots, Freeview command.
-4. **Electrode Mapping:** import with a declared space, transform validation (landmarks, inverse, `mri_info`), mapping, 5 mm geodesic thickness with missingness reasons.
-5. **Electrode Figure QC:** interactive 3D reconstruction (presentation/diagnostic), inventory, geometry, geodesic diagnostics, figure-to-data validation, checklist, MRI–CT slice review, exports.
-6. **Clinical Annotations:** contact labels from clinical sources (interictal populations, seizure involvement, stimulation), thickness by label group (descriptive), grey/white and planned-target concordance.
-7. **Longitudinal MRI:** session inventory, `recon-all -base/-long` status and commands (launch needs explicit approval), trajectories, change, QC.
-8. **Longitudinal Analytics:** cohort change statistics (paired change with CIs, BH/Holm, mixed models with actual dates, change vs baseline spike rate with within/between-patient terms, SOZ/irritative contrasts, leave-one-patient-out and QC sensitivity) and publication figures (SVG/PDF/300 dpi PNG with plotted data and settings). Electrophysiology analyses run only on a labelled SYNTHETIC cohort until real repeat MRIs and spike rates exist; see `docs/LONGITUDINAL_ANALYTICS_AUDIT.md`.
+The sidebar groups the pages as in the app.
+
+**Start**
+
+* **Overview:** registry, status counts and filters (status, QC, missing inputs). Tick patients in the table (or the
+  header box for all) to choose who batch thickness extraction and automated QC run on; with nothing ticked they
+  run on every filtered row.
+* **Demo:** a step-by-step walkthrough on one example (a public participant, a SYNTHETIC example or your own
+  `aparc.stats`), what the app does today with how each part was checked, and proposed uses (labelled as proposals).
+
+**One scan**
+
+* **Cortical Thickness:** native DK statistics next to independent vertex summaries, L/R and LI, distributions,
+  interactive surface map, exports.
+* **FreeSurfer QC:** automated checks, slice viewer with white/pial/ribbon/aseg/brainmask overlays, manual decisions
+  and findings, standardized screenshots, Freeview command.
+
+**Electrodes**
+
+* **Electrode Placement (prototype):** finds the shafts in the CT (rotatable 3D view and CT projections), names them
+  from the subject's validated contacts or implant map (every uncertain name must be confirmed), places every
+  contact, lets a reviewer adjust shafts and contacts live, and exports a placement table or fills YAEL's plan
+  (never over a saved localization; *Open in YAEL* for hand fixes). The lab's deliverables still use hand-placed
+  contacts. Validation: [docs/PLACEMENT.md](docs/PLACEMENT.md).
+* **Electrode Mapping:** import with a declared space, transform validation (landmarks, inverse, `mri_info`),
+  mapping, 5 mm geodesic thickness with missingness reasons.
+* **Electrode Figure QC:** interactive 3D reconstruction (presentation/diagnostic, shafts labelled with the
+  implant-map letters, follows the app's light or dark mode, PNG export on white), inventory, geometry, geodesic
+  diagnostics, figure-to-data validation, checklist, MRI–CT slice review, exports.
+* **Clinical Annotations:** contact labels from clinical sources (interictal populations, seizure involvement,
+  stimulation), thickness by label group (descriptive), grey/white and planned-target concordance.
+
+**Over time**
+
+* **Longitudinal MRI:** session inventory, `recon-all -base/-long` status and commands (launch needs explicit
+  approval), trajectories, change, QC.
+* **Longitudinal Analytics:** cohort change statistics (paired change with CIs, BH/Holm, mixed models with actual
+  dates, change vs baseline spike rate with within/between-patient terms, SOZ/irritative contrasts,
+  leave-one-patient-out and QC sensitivity) and publication figures (SVG/PDF/300 dpi PNG with plotted data and
+  settings). Electrophysiology analyses run only on a labelled SYNTHETIC cohort until real repeat MRIs and spike
+  rates exist; see [docs/LONGITUDINAL_ANALYTICS_AUDIT.md](docs/LONGITUDINAL_ANALYTICS_AUDIT.md).
+* **Group differences:** how two groups differ in cortical thickness (built on the public ds000174 cohort:
+  cannabis users vs controls), pictures first: who is compared and how similar the groups are (standardized
+  differences), a brain map and ranked chart of effect sizes (Hedges' g with 95% intervals, Welch tests, BH/Holm/
+  Bonferroni correction), one region in detail, and a clinical score against thickness. Each section says which
+  test was run. Associations only, not adjusted for age or sex yet; read-only.
 
 Pages that need optional inputs (electrodes, CT, repeat MRI) explain what is missing and stay usable without them.
 
-See [docs/METHODS.md](docs/METHODS.md) for methods and conventions, and [docs/VALIDATION.md](docs/VALIDATION.md)
-for what has and has not been validated.
+## Documentation
+
+* [docs/METHODS.md](docs/METHODS.md): methods and conventions.
+* [docs/VALIDATION.md](docs/VALIDATION.md): what has and has not been validated.
+* [docs/PLACEMENT.md](docs/PLACEMENT.md): how automatic electrode placement works and how it compares with hand
+  placements.
+* [docs/LONGITUDINAL_ANALYTICS_AUDIT.md](docs/LONGITUDINAL_ANALYTICS_AUDIT.md): what the longitudinal analytics
+  built and how it was checked.
+* [docs/PLATFORM_ASSESSMENT.md](docs/PLATFORM_ASSESSMENT.md): a critical review of what the platform can and cannot
+  do yet (2026-11-30).
+* `scripts/validate_placement.py`: reruns the placement check against the validated deliverables.
