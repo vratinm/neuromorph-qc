@@ -35,6 +35,11 @@ Urneuro (package `urneuro`, repo name neuromorph-qc) is a local Streamlit app fo
 - FreeSurfer: "finished without error" is not a quality check. Compare BrainSegVol between longitudinal and cross-sectional runs (±5%). In FS 7.3.2, `recon-all -long -parallel` crashes (use it only for `-base`).
 - Coordinates: every position carries its space name; undeclared spaces are refused; MNI is display-only (no inverse warp). fsaverage6 (10 mm FWHM) only for longitudinal vertex maps.
 - Group differences page (2026-12-09): `pages/group_differences.py`, stats in `src/urneuro/group_stats.py` (Welch per region, Hedges' g with interval, correction, SMD balance, correlation), figures in `src/urneuro/group_figures.py` (brain map one trace per region, forest, raincloud, group-by-time, correlation). Every section has a plain-language "What test was run?" panel; keep that pattern.
+- Structure and function page (2026-12-10): `src/urneuro/structure_function/` (inputs, registry, synthetic, stats,
+  figures), `pages/structure_function.py`. Built and tested on the SYNTHETIC cohort only (`sf_cohort`; IDs
+  `SYNTH-SF..`). Primary estimate centres thickness and log spike rate within patient *and region*: region-relative
+  thickness alone leaks the region confound at region borders (see docs/STRUCTURE_FUNCTION_ROADMAP.md). Contact
+  table positions (`x_mm`..) are surface RAS. Figures export at 600 dpi with a statistics CSV.
 - Contact thickness: 5 mm geodesic disc on the patient's own surface, uniform mean, edge scale 1.06 (matches the lab MATLAB pipeline exactly).
 
 ## Current state and next steps

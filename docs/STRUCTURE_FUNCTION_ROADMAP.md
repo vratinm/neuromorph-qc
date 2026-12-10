@@ -1,6 +1,17 @@
 # Structure–function figures: ranked roadmap (proposal)
 
-Status: **proposal, nothing built yet.** This ranks the figures requested in the "Prospective Structure–Function
+Status (2026-12-10): **ranks 1, 2 and 3 are built and tested on SYNTHETIC data only** (`structure_function/`
+`synthetic.py`, `stats.py`, `figures.py`; page *Structure and function*). They have not been run on real patients
+yet, and no real spike counts exist. Ranks 4 to 9 remain proposals.
+
+One design change from the plan below, found while building on the SYNTHETIC cohort: region-relative thickness alone
+does not remove the region confound. A 5 mm disc near a region border takes in the neighbouring region, so contacts
+at the edge of a thick region read thinner than that region's mean; when thick regions also spike more, this creates
+a spurious negative association (SYNTHETIC null cohorts: mean r about −0.12, intervals excluding 0 far more often
+than 5%). The primary estimate therefore centres both thickness and log spike rate within each region of each
+patient (regions with one contact drop out). The within-patient-only estimate is kept as a sensitivity row.
+
+Original text of the proposal follows. This ranks the figures requested in the "Prospective Structure–Function
 Analysis and Figure Generation" brief before any implementation. The question throughout is whether baseline cortical
 morphology is associated with the spatial organization, intensity and temporal dynamics of epileptic activity. No
 direction of effect is assumed: every figure must read just as clearly if there is no association.
