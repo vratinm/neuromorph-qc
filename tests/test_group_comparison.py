@@ -117,3 +117,19 @@ def test_group_figure_panels_colours_and_export(tmp_path):
     assert {p.name for p in lf.export(b, tmp_path)} >= {"group_comparison.png", "group_comparison_data.csv"}
     b2 = lf.group_comparison_figure(o, reg, synthetic=True)          # no usage → two panels
     assert len(b2.fig.axes) == 2
+
+
+def test_group_figure_without_whole_cortex_values_says_so_instead_of_crashing():
+    # A cohort with regions but no hemisphere-mean thickness (as in the SYNTHETIC research cohort) has no
+    # whole-cortex value per subject; the figure used to fail with "Axis limits cannot be NaN or Inf".
+    th, groups = _thick()
+    ch = ls.paired_change(th[th.region != ls.HEMI_MEAN])
+    o = ls.group_change_overall(ch, groups, noun="subject", synthetic=True)
+    reg = ls.group_change(ch, groups, noun="subject", synthetic=True)
+    assert o.extra["values"].empty
+    b = lf.group_comparison_figure(o, reg, synthetic=True)
+    texts = " ".join(t.get_text() for t in b.fig.axes[0].texts)
+    assert "No whole-cortex value" in texts and "not tested" in texts
+    usage = pd.Series({s: float(i) for i, s in enumerate(groups)})
+    b2 = lf.group_comparison_figure(o, reg, usage=usage, usage_label="score", synthetic=True)
+    assert "No whole-cortex value" in " ".join(t.get_text() for t in b2.fig.axes[1].texts)

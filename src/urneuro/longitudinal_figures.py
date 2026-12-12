@@ -722,10 +722,17 @@ def group_comparison_figure(overall: StatResult, regional: list[StatResult], usa
         bx.legend(fontsize=7, loc="upper left")
         bx.set_title("b  change vs " + (usage_label or "usage score"), loc="left", fontsize=8.5)
     # empty bands below and above the points, for the statistics text and the legend
-    lo, hi = min(v[col].min(), 0), max(v[col].max(), 0)
-    pad = (hi - lo) or 1.0
-    for x in axes[:2 if has_usage else 1]:
-        x.set_ylim(lo - 0.26 * pad, hi + 0.26 * pad)
+    vals = pd.to_numeric(v[col], errors="coerce").to_numpy(float) if col in v else np.array([])
+    vals = vals[np.isfinite(vals)]
+    if vals.size:
+        lo, hi = min(vals.min(), 0.0), max(vals.max(), 0.0)
+        pad = (hi - lo) or 1.0
+        for x in axes[:2 if has_usage else 1]:
+            x.set_ylim(lo - 0.26 * pad, hi + 0.26 * pad)
+    else:   # e.g. a cohort without hemisphere-mean thickness: say so instead of drawing empty axes
+        for x in axes[:2 if has_usage else 1]:
+            x.text(0.5, 0.5, "No whole-cortex value for any subject\n(hemisphere-mean thickness is missing)",
+                   transform=x.transAxes, ha="center", va="center", fontsize=8, color=INK)
     # (c) regional differences
     cx = axes[-1]
     rf = results_frame(regional)
