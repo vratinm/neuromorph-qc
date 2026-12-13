@@ -37,7 +37,7 @@ _CSS = """
 
 _SITE_CSS = """
 <style>
-[data-testid="stTopNav"]::before{content:"Urneuro for Patients"!important}
+[data-testid="stTopNav"]::before{content:"for Patients";color:#fff;opacity:.7;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:0 20px 0 -8px;white-space:nowrap}
 [data-testid="stSidebar"]{background:#f4efe6!important;color:#1d1c2a!important}
 [data-testid="stSidebar"] *{color:#1d1c2a!important}
 [data-testid="stSidebarNav"]::after{display:none!important}

@@ -11,7 +11,8 @@ from urneuro import ui
 from urneuro.config import PROJECT_ROOT
 
 BRAND = PROJECT_ROOT / "static" / "brand"
-st.set_page_config(page_title="Urneuro Learn", page_icon=str(BRAND / "urneuro_favicon_v2.png"), layout="wide")
+st.set_page_config(page_title="Urneuro for Patients", page_icon=str(BRAND / "urneuro_favicon_v3.png"), layout="wide")
+st.logo(str(BRAND / "urneuro_wordmark.png"), icon_image=str(BRAND / "urneuro_wordmark.png"), size="large")
 st.session_state["edu_site"] = True
 ui.style()
 

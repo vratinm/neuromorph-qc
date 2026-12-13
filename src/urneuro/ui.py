@@ -96,8 +96,9 @@ _CSS = """
   border-bottom:1px solid rgba(255,255,255,.08);height:64px}
 .stApp [data-testid="stHeader"] [data-testid="stToolbar"]{height:64px;align-items:center}
 .stApp [data-testid="stTopNav"]{align-items:center;gap:8px}
-.stApp [data-testid="stTopNav"]::before{content:"Urneuro";color:#fff;font-weight:600;font-size:20px;letter-spacing:-.01em;
-  margin:0 28px 0 4px;white-space:nowrap}
+/* the logo (st.logo: brain mark + "urneuro" wordmark) sits at the left of the bar */
+.stApp img.stLogo, img.stLogo{height:44px!important;max-height:44px!important;width:auto!important;max-width:none!important}
+.stApp [data-testid="stTopNav"]{margin-left:20px}
 .stApp [data-testid="stTopNavSection"], .stApp [data-testid="stTopNavLink"]{color:#fff!important;background:transparent!important;
   border-radius:999px;padding:6px 14px}
 .stApp [data-testid="stTopNavSection"] *, .stApp [data-testid="stTopNavLink"] *{color:#fff!important}
