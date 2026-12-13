@@ -4,12 +4,14 @@ import streamlit as st
 from urneuro.education import kb, scenes as S, view as V
 from urneuro.education import anatomy3d as a3
 
-V.style()
-st.title("Anatomy and pathways")
+V.page("Anatomy and pathways", levels=False)
 groups = {g["id"]: g["title"] for g in kb.structure_groups()}
 items = {s["id"]: s for s in kb.structures()}
-lvl = V.level()
-gid = st.segmented_control("System", list(groups), format_func=groups.get, default="memory", key="anat_group") or "memory"
+c1, c2 = st.columns([3, 2])
+with c1:
+    gid = st.segmented_control("System", list(groups), format_func=groups.get, default="memory", key="anat_group") or "memory"
+with c2:
+    lvl = V.level_picker(st)
 in_group = [k for k, s in items.items() if s["group"] == gid]
 st.session_state.setdefault("anat_item", in_group[0])
 if st.session_state["anat_item"] not in items:

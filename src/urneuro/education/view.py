@@ -37,6 +37,7 @@ _CSS = """
 
 _SITE_CSS = """
 <style>
+[data-testid="stTopNav"]::before{content:"Urneuro for Patients"!important}
 [data-testid="stSidebar"]{background:#f4efe6!important;color:#1d1c2a!important}
 [data-testid="stSidebar"] *{color:#1d1c2a!important}
 [data-testid="stSidebarNav"]::after{display:none!important}
@@ -56,21 +57,38 @@ def style() -> None:
     st.html(_CSS)
     if st.session_state.get("edu_site"):
         st.html(_SITE_CSS)
-    level_picker()
+
+
+_NO_SIDEBAR = """<style>[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"]{display:none!important}</style>"""
+
+
+def page(title: str, levels: bool = True, clinician: bool = False) -> str:
+    """Start an education page: look, title band, and the reading-level control on the right just under it.
+    Patient pages have no sidebar (Streamlit can leave an empty one behind after a clinician page)."""
+    style()
+    if not clinician:
+        st.html(_NO_SIDEBAR)
+    st.title(title)
+    if levels:
+        _, right = st.columns([3, 2])
+        with right:
+            level_picker(st)
+    return level()
 
 
 def level() -> str:
-    st.session_state.setdefault("edu_level", "patient")
-    return st.session_state["edu_level"]
+    return st.session_state.get("edu_level_saved") or "patient"
 
 
 def level_picker(where=None) -> str:
-    """Reading level, kept in the sidebar so every page shares it."""
-    where = where or st.sidebar
-    st.session_state.setdefault("edu_level", "patient")
-    where.segmented_control("Explain for", list(LEVELS), format_func=LEVELS.get, key="edu_level",
+    """Reading level. The value is copied to a plain session key so it survives pages that do not show the control."""
+    where = where or st
+    st.session_state.setdefault("edu_level_saved", "patient")
+    st.session_state["_edu_level_w"] = st.session_state.get("edu_level_saved", "patient")
+    where.segmented_control("Explain for", list(LEVELS), format_func=LEVELS.get, key="_edu_level_w",
+                            on_change=lambda: st.session_state.update(edu_level_saved=st.session_state.get("_edu_level_w") or "patient"),
                             help="Patient: plain words. Student: anatomy and physiology terms. Clinician: concise and technical.")
-    return st.session_state.get("edu_level") or "patient"
+    return level()
 
 
 def disclaimer() -> None:

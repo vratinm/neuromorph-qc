@@ -3,8 +3,7 @@ import streamlit as st
 
 from urneuro.education import diagrams as D, kb, view as V
 
-V.style()
-st.title("Patient journeys")
+V.page("Patient journeys", levels=False)
 js = {j["id"]: j for j in kb.journeys()}
 procs = {p["id"]: p for p in kb.procedures()}
 jid = st.segmented_control("Journey", list(js), format_func=lambda k: js[k]["title"], default="epilepsy", key="jr") or "epilepsy"

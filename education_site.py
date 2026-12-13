@@ -25,4 +25,4 @@ pages = {
              st.Page("pages/learn/journey.py", title="Patient journeys", url_path="journeys")],
     "Sources": [st.Page("pages/learn/evidence.py", title="Evidence library", url_path="evidence")],
 }
-st.navigation(pages).run()
+st.navigation(pages, position="top").run()

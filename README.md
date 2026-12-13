@@ -42,7 +42,8 @@ shown as a balance check). Both are commented examples in `config.yaml`, which l
 ## Urneuro Learn (patient education)
 
 Interactive explanations of epilepsy, stroke and cerebrovascular disease, and brain atrophy, for patients, students
-and clinicians. It appears as the **Learn** group in the main app and can also run on its own, with no patient data:
+and clinicians. The main app's top bar has two menus, **Urneuro for Clinicians** (the analysis pages) and
+**Urneuro for Patients** (this module). The patient pages can also run on their own, with no patient data:
 
 ```bash
 streamlit run education_site.py --server.port 8502
@@ -51,7 +52,7 @@ streamlit run education_site.py --server.port 8502
 - **Pages:** disease atlas (five questions per condition, topic views, animations), anatomy and pathways, lifestyle
   and risk (short-term seizure triggers kept apart from long-term risk; population figures only, no individual
   prediction), what the neurologist does, surgery and procedures (normal / disease / after), patient journeys,
-  evidence library, and a clinician-only view of the selected patient's reviewed findings (main app only).
+  evidence library. A clinician-only view of the selected patient's reviewed findings sits in the Clinicians menu.
 - **Anatomy:** FreeSurfer's fsaverage template, read at run time from the local FreeSurfer install (not committed).
   Pathways and arteries are labelled schematic; vascular territories are approximate.
 - **Evidence:** every statement cites `src/urneuro/education/content/evidence.yaml`. Run

@@ -4,8 +4,7 @@ import streamlit as st
 
 from urneuro.education import kb, view as V
 
-V.style()
-st.title("Evidence library")
+V.page("Evidence library", levels=False)
 st.markdown("Every medical statement in Urneuro Learn cites one or more of these sources. Each DOI was checked "
             "against Crossref; quoted numbers were checked against the published abstract.")
 ev = kb.evidence()

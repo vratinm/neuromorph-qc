@@ -3,13 +3,15 @@ import streamlit as st
 
 from urneuro.education import kb, scenes as S, view as V
 
-V.style()
-st.title("Disease atlas")
+V.page("Disease atlas", levels=False)
 conds = {c["id"]: c for c in kb.conditions()}
 SHORT = {"epilepsy": "Epilepsy", "cerebrovascular": "Stroke and blood vessels", "atrophy": "Brain atrophy"}
 names = {cid: SHORT.get(cid, c["title"]) for cid, c in conds.items()}
-lvl = V.level()
-cid = st.segmented_control("Condition", list(names), format_func=names.get, default="epilepsy", key="atlas_cond") or "epilepsy"
+c1, c2 = st.columns([3, 2])
+with c1:
+    cid = st.segmented_control("Condition", list(names), format_func=names.get, default="epilepsy", key="atlas_cond") or "epilepsy"
+with c2:
+    lvl = V.level_picker(st)
 c = conds[cid]
 
 st.subheader(c["title"])

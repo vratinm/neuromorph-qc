@@ -33,7 +33,7 @@ _CSS = """
   --accent-line:color-mix(in srgb,#7d4fc0 30%,transparent);--navy:var(--accent);--navy-2:var(--accent);--green:#4f8a6c;
   --band:#0b0b0c;--mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 .stApp{font-variant-numeric:tabular-nums}
-.stApp [data-testid="stMainBlockContainer"]{padding-top:56px!important;padding-bottom:96px!important}
+.stApp [data-testid="stMainBlockContainer"]{padding-top:88px!important;padding-bottom:96px!important}
 .stApp p, .stApp li{line-height:1.65}
 /* captions are smaller, not fainter */
 .stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] *{color:inherit!important;opacity:1!important;
@@ -89,7 +89,26 @@ _CSS = """
   border-top:1px solid var(--line);padding-top:24px!important;margin-top:24px}
 /* small heads: uppercase, widely spaced, like a lab site's eyebrow labels */
 .stApp h4, .stApp h5, .stApp h6{font-size:12px!important;font-weight:600!important;letter-spacing:.12em;text-transform:uppercase}
-.stApp [data-testid="stHeader"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid var(--line)}
+/* top bar (navigation sits here, position="top"): a black band like a lab site's header. Urneuro wordmark on the
+   left, the two audience menus in white spaced capitals, the Northwestern Medicine logo on the right (local file,
+   not in git). The sidebar, when a clinician page shows it, is the same black, so the two read as one frame. */
+.stApp [data-testid="stHeader"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0b0b0c!important;
+  border-bottom:1px solid rgba(255,255,255,.08);height:64px}
+.stApp [data-testid="stHeader"] [data-testid="stToolbar"]{height:64px;align-items:center}
+.stApp [data-testid="stTopNav"]{align-items:center;gap:8px}
+.stApp [data-testid="stTopNav"]::before{content:"Urneuro";color:#fff;font-weight:600;font-size:20px;letter-spacing:-.01em;
+  margin:0 28px 0 4px;white-space:nowrap}
+.stApp [data-testid="stTopNavSection"], .stApp [data-testid="stTopNavLink"]{color:#fff!important;background:transparent!important;
+  border-radius:999px;padding:6px 14px}
+.stApp [data-testid="stTopNavSection"] *, .stApp [data-testid="stTopNavLink"] *{color:#fff!important}
+/* labels only: the arrow is an icon-font ligature, which capitals would break */
+.stApp [data-testid="stTopNavSection"] > span, .stApp [data-testid="stTopNavLink"] > span{font-size:13px!important;
+  font-weight:500!important;letter-spacing:.12em;text-transform:uppercase}
+.stApp [data-testid="stTopNavSection"]:hover, .stApp [data-testid="stTopNavLink"]:hover{background:rgba(255,255,255,.08)!important}
+.stApp [data-testid="stToolbarActions"]::before{content:"";display:inline-block;width:150px;height:28px;margin-right:16px;
+  background:url("app/static/brand/nm_logo_white.svg") right center/contain no-repeat;vertical-align:middle}
+.stApp [data-testid="stMainMenuButton"] svg{color:#fff!important;fill:#fff!important}
+.stApp [data-testid="stHeader"] [data-testid="stLogo"]{filter:none}
 /* sidebar: the black band. Northwestern Medicine logo (static/brand, local only, not in git), white wordmark,
    uppercase section names, the current page a lighter step */
 [data-testid="stSidebar"]{color:#fff}

@@ -3,8 +3,7 @@ import streamlit as st
 
 from urneuro.education import diagrams as D, kb, scenes as S, view as V
 
-V.style()
-st.title("What the neurologist does")
+V.page("What the neurologist does", levels=False)
 secs = {s["condition"]: s for s in kb.care_sections()}
 names = {k: s["title"] for k, s in secs.items()}
 cid = st.segmented_control("Condition", list(names), format_func=names.get, default="epilepsy", key="neuro_cond") or "epilepsy"

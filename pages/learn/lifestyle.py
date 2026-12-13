@@ -3,8 +3,7 @@ import streamlit as st
 
 from urneuro.education import diagrams as D, kb, view as V
 
-V.style()
-st.title("Lifestyle and risk")
+V.page("Lifestyle and risk", levels=False)
 st.markdown("Compare two example profiles. Short-term seizure triggers and long-term brain and vascular health are "
             "kept separate because they work on different time scales.")
 st.info("This is not a personal prediction. It shows what published studies say about each factor at the population "

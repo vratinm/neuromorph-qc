@@ -3,8 +3,7 @@ import streamlit as st
 
 from urneuro.education import kb, scenes as S, view as V
 
-V.style()
-st.title("Surgery and procedures")
+V.page("Surgery and procedures", levels=False)
 st.caption("For understanding what a procedure changes, not how it is performed.")
 groups = {g["id"]: g["title"] for g in kb.procedure_groups()}
 procs = {p["id"]: p for p in kb.procedures()}

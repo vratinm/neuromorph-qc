@@ -12,8 +12,7 @@ from urneuro.education import view as V
 from urneuro.figure_qc import visualization as viz
 from urneuro.qc.manual import QCStore
 
-V.style()
-st.title("This patient's anatomy")
+V.page("This patient's anatomy", levels=False, clinician=True)
 if st.session_state.get("edu_site"):
     st.error("Patient-specific views are not available on the public education site.")
     st.stop()
