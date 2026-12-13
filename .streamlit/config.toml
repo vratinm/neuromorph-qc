@@ -7,25 +7,32 @@ gatherUsageStats = false
 toolbarMode = "viewer"
 
 [theme]
-# Precision-instrument look (2026-12-06), in a light and a dark version; switch in the ⋮ menu → Settings.
-# Light: white report paper, black text. Dark: graphite, off-white text. Both: IBM Plex Mono for every measured value
-# value, Northwestern purple (#4E2A84) as the single accent, square-ish corners (controls 8px, cards 12px), hairlines. Green only
-# marks right-hemisphere data and passed checks. Inter Tight + IBM Plex Mono are bundled (static/fonts, SIL OFL 1.1).
-# Details in src/urneuro/ui.py. No `base` here: setting one would remove the light/dark choice.
+# Clinical lab-site look (2026-12-13, modelled on a Feinberg lab website, then made sober): a black sidebar with the
+# Northwestern Medicine logo, black page banners over a grey template brain, near-black semibold headings, small
+# uppercase labels, pill-shaped buttons; Northwestern purple only on buttons, tabs and links. Light and dark versions; switch in
+# the ⋮ menu → Settings. Montserrat (bundled, SIL OFL 1.1) is the face, Lexend
+# (bundled) the fallback. IBM Plex Mono only for code. Green only marks right-hemisphere data and passed
+# checks. Details in src/urneuro/ui.py. No `base` here: setting one would remove the light/dark choice.
 showWidgetBorder = true
-showSidebarBorder = true
-font = "'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-headingFont = "'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+showSidebarBorder = false
+font = "Montserrat, Lexend, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "Montserrat, Lexend, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 codeFont = "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 baseFontSize = 15
-headingFontWeights = [400, 500, 500, 500, 500, 500]
+headingFontWeights = [700, 700, 700, 700, 700, 700]
 baseRadius = "10px"
-buttonRadius = "8px"
+buttonRadius = "full"
 
 # Bundled and served by this app, so no font request leaves the computer.
 [[theme.fontFaces]]
-family = "Inter Tight"
-url = "app/static/fonts/InterTight-wght.ttf"
+family = "Montserrat"
+url = "app/static/fonts/Montserrat-wght.ttf"
+weight = "100 900"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Lexend"
+url = "app/static/fonts/Lexend-wght.ttf"
 weight = "100 900"
 style = "normal"
 
@@ -45,8 +52,8 @@ style = "normal"
 primaryColor = "#4e2a84"
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f5f5f3"
-textColor = "#0b0d10"
-linkColor = "#0b0d10"
+textColor = "#14161c"
+linkColor = "#5b3b8c"
 borderColor = "#e3e3e0"
 dataframeBorderColor = "#ececea"
 dataframeHeaderBackgroundColor = "#ffffff"
@@ -77,16 +84,21 @@ chartSequentialColors = ["#f3f1f8", "#e4e0ee", "#ccc4df", "#b6acd1", "#a495c3", 
 chartDivergingColors = ["#2d6a4f", "#4f8a6c", "#7fae96", "#b4d1c2", "#e6efea", "#eeebf4", "#ccc4df", "#a495c3", "#684c96", "#4e2a84"]
 
 [theme.light.sidebar]
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f5f5f3"
+# A black band with white text (same in both themes).
+backgroundColor = "#0b0b0c"
+secondaryBackgroundColor = "#1c1c1e"
+textColor = "#ffffff"
+primaryColor = "#d4d4d8"
+borderColor = "#2c2c2f"
+linkColor = "#ffffff"
 
 [theme.dark]
 # Graphite, like an imaging viewer at night: neutral surfaces, off-white text, the purple lifted so it reads on dark.
-primaryColor = "#b6acd1"
+primaryColor = "#7a59b0"
 backgroundColor = "#141415"
 secondaryBackgroundColor = "#1c1c1e"
 textColor = "#ededed"
-linkColor = "#ededed"
+linkColor = "#c9bce6"
 borderColor = "#2c2c2f"
 dataframeBorderColor = "#26262a"
 dataframeHeaderBackgroundColor = "#141415"
@@ -117,8 +129,13 @@ chartSequentialColors = ["#1d1729", "#2c2042", "#3b2a5a", "#4e2a84", "#684c96", 
 chartDivergingColors = ["#7fae96", "#5f9479", "#4f8a6c", "#2f5c48", "#1f2a25", "#241f2e", "#4e2a84", "#684c96", "#836eaa", "#b6acd1"]
 
 [theme.dark.sidebar]
-backgroundColor = "#0f0f10"
-secondaryBackgroundColor = "#19191b"
+# A black band with white text (same in both themes).
+backgroundColor = "#0b0b0c"
+secondaryBackgroundColor = "#1c1c1e"
+textColor = "#ffffff"
+primaryColor = "#d4d4d8"
+borderColor = "#2c2c2f"
+linkColor = "#ffffff"
 
 [server]
 # Patient-derived data: serve to this computer only. Without this, `streamlit run app.py` listens on every

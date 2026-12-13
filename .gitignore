@@ -69,3 +69,6 @@ demo_data/*
 # Impeccable design tool: per-developer settings and caches
 .impeccable/config.local.json
 .impeccable/*.cache.json
+
+# Northwestern Medicine logo (trademark of Northwestern Memorial HealthCare): used locally only, not redistributed
+static/brand/nm_logo*.svg
