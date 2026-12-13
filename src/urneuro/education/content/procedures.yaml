@@ -1,0 +1,190 @@
+# "What the neurosurgeon and neurointerventionalist do". For patient understanding, not operative instruction.
+# Each procedure has three 3D states drawn by education/scenes.py: normal, disease, after.
+# Fields: pathology, target, mechanism, changed (preserved/removed/disconnected/modulated), benefits, risks,
+# recovery. Numbers are quoted from the cited abstracts (checked 2026-12-13).
+
+groups:
+- id: epilepsy_surgery
+  title: Epilepsy surgery
+- id: vascular
+  title: Cerebrovascular interventions
+
+procedures:
+# ------------------------------------------------------------------ epilepsy
+- id: seeg
+  group: epilepsy_surgery
+  title: SEEG implantation and monitoring
+  scene: seeg
+  pathology: Seizures whose starting point cannot be pinned down by scalp EEG and imaging alone.
+  target: Thin depth electrodes placed through small holes in the skull into the suspected network (for example amygdala, hippocampus, insula, frontal regions).
+  mechanism: Diagnostic only. Electrodes record seizures from inside the brain, and gentle stimulation can map function.
+  changed: {preserved: All brain tissue; the electrodes are removed after monitoring.}
+  benefits: Defines where seizures start and spread, so the team can decide whether and what to treat.
+  risks: Bleeding and infection are uncommon but possible; monitoring takes days to weeks in hospital.
+  recovery: Electrodes are removed at the bedside or in theatre; results go to the multidisciplinary conference.
+  cite: [jayakar_invasive_eeg_2016]
+- id: atl
+  group: epilepsy_surgery
+  title: Anterior temporal lobectomy
+  scene: atl
+  pathology: Seizures starting in the front and inner part of one temporal lobe, often with hippocampal sclerosis.
+  target: The front of the temporal lobe plus the amygdala and front part of the hippocampus on one side.
+  mechanism: Removes the seizure-generating tissue.
+  changed: {removed: "Anterior temporal neocortex, amygdala, anterior hippocampus (one side)", preserved: "Opposite temporal lobe, most of the brain"}
+  benefits: >-
+    In a randomised trial, 58% were free of seizures impairing awareness at one year after surgery versus 8% with
+    continued medicines. A meta-analysis found a higher chance of seizure freedom than selective
+    amygdalohippocampectomy (risk ratio 1.32).
+  risks: >-
+    Verbal memory or naming decline, mainly after dominant-side (usually left) surgery; a gap in the upper part of
+    vision on the opposite side (in both eyes) when Meyer's loop is affected; general surgical risks.
+  recovery: Several days in hospital; weeks to return to usual activities; medicines usually continue for a time.
+  cite: [wiebe_surgery_rct_2001, josephson_sah_vs_atl_2013, sherman_neuropsych_2011, ebeling_meyer_1988]
+- id: sah
+  group: epilepsy_surgery
+  title: Selective amygdalohippocampectomy
+  scene: selective_ah
+  pathology: Mesial temporal lobe epilepsy.
+  target: The amygdala and hippocampus only, reached through a small corridor.
+  mechanism: Removes the mesial structures while sparing lateral temporal cortex.
+  changed: {removed: "Amygdala and hippocampus (one side)", preserved: "Lateral temporal neocortex"}
+  benefits: Aims to spare more temporal cortex.
+  risks: In pooled studies, a somewhat lower chance of seizure freedom than anterior temporal lobectomy (number needed to treat 13 to favour ATL); memory risks remain.
+  recovery: Similar to lobectomy.
+  cite: [josephson_sah_vs_atl_2013, sherman_neuropsych_2011]
+- id: litt
+  group: epilepsy_surgery
+  title: Laser interstitial thermal therapy (LITT)
+  scene: litt
+  pathology: Mesial temporal lobe epilepsy and some small lesions.
+  target: A thin laser fibre placed along the long axis of the amygdala and hippocampus through a small hole.
+  mechanism: Heat from the laser destroys a defined volume of tissue, monitored with MRI during the procedure.
+  changed: {removed: "Ablated (heat-destroyed) amygdala and hippocampus volume", preserved: "Surrounding cortex"}
+  benefits: Minimally invasive; in a 234-patient multicentre study, 58.0% were in Engel class I (free of disabling seizures) at 1 and 2 years. Including more anterior, medial structures was linked to better outcomes.
+  risks: Fewer long-term and comparative data than for open surgery; there is no randomised comparison with resection.
+  recovery: Often one night in hospital.
+  cite: [wu_litt_2019]
+  status: emerging
+- id: rns
+  group: epilepsy_surgery
+  title: Responsive neurostimulation (RNS)
+  scene: rns
+  pathology: Drug-resistant focal epilepsy with one or two seizure starting points that cannot be removed safely.
+  target: Leads placed on or in the seizure onset zone, connected to a stimulator set into the skull.
+  mechanism: Detects the start of abnormal activity and delivers brief pulses to interrupt it.
+  changed: {modulated: "Seizure onset zone(s)", preserved: "All tissue"}
+  benefits: In the pivotal trial, seizures fell by 37.9% with stimulation versus 17.3% with sham during the blinded period, with no worsening of mood or cognition.
+  risks: Infection, bleeding, lead problems; battery replacement.
+  recovery: Short hospital stay; settings adjusted over months.
+  cite: [morrell_rns_2011]
+- id: dbs
+  group: epilepsy_surgery
+  title: Deep brain stimulation (anterior thalamus)
+  scene: dbs
+  pathology: Drug-resistant focal epilepsy, including when seizures start in several places.
+  target: The anterior nucleus of the thalamus on both sides, a hub of the Papez circuit.
+  mechanism: Continuous or cycled stimulation modulates the network that seizures spread through.
+  changed: {modulated: "Anterior thalamic nuclei (both sides)", preserved: "All tissue"}
+  benefits: In the SANTE trial, median seizure frequency fell 40.4% with stimulation versus 14.5% in controls by the end of the blinded phase, and by 56% at 2 years.
+  risks: Depression and memory complaints were reported more often with stimulation; surgical risks.
+  recovery: Short hospital stay; programming visits.
+  cite: [fisher_sante_2010, papez_1937]
+- id: vns
+  group: epilepsy_surgery
+  title: Vagus nerve stimulation (VNS)
+  scene: vns
+  pathology: Drug-resistant epilepsy, focal or generalized, when surgery is not possible.
+  target: The left vagus nerve in the neck, with a pulse generator under the skin of the chest.
+  mechanism: Regular pulses travel up the vagus nerve to the brainstem and widely through brain networks.
+  changed: {modulated: "Left vagus nerve and its brainstem connections", preserved: "All brain tissue"}
+  benefits: In pooled studies of children, 55% had a reduction of more than half in seizures; response may improve over time. Mood improvement was reported in adults.
+  risks: Hoarseness and cough during stimulation; site infection, more often in children.
+  recovery: Day-case or overnight; settings increased gradually.
+  cite: [aan_vns_2013]
+
+# ------------------------------------------------------------------ cerebrovascular
+- id: thrombectomy
+  group: vascular
+  title: Mechanical thrombectomy
+  scene: thrombectomy
+  pathology: A clot blocking a large artery, most often the middle cerebral artery.
+  target: The clot, reached with a catheter from the groin or wrist artery.
+  mechanism: A stent retriever or suction catheter pulls the clot out, restoring blood flow to at-risk tissue.
+  changed: {removed: "The clot", preserved: "The artery and the tissue that has not yet died"}
+  benefits: Across five trials, thrombectomy reduced disability at 90 days (adjusted common odds ratio 2.49); for every 2.6 people treated, one had less disability.
+  risks: Bleeding, vessel injury, groin complications.
+  recovery: Stroke unit care, then rehabilitation and prevention.
+  cite: [hermes_2016, dawn_2018, defuse3_2018]
+- id: clipping
+  group: vascular
+  title: Aneurysm clipping
+  scene: clipping
+  pathology: An aneurysm, a balloon-like bulge in an artery wall.
+  target: The aneurysm's neck, reached through an opening in the skull.
+  mechanism: A small metal clip closes the neck so blood can no longer enter the aneurysm.
+  changed: {disconnected: "Aneurysm sac", preserved: "Parent artery"}
+  benefits: Durable closure; very low rebleeding in long-term follow-up.
+  risks: Open surgery risks; in ISAT (ruptured aneurysms suitable for both), dependency or death at 1 year was 30.6% after clipping versus 23.7% after coiling.
+  recovery: Longer hospital stay than coiling, especially after rupture.
+  cite: [isat_2002, aha_sah_2023, aha_unruptured_aneurysm_2015]
+- id: coiling
+  group: vascular
+  title: Endovascular coiling
+  scene: coiling
+  pathology: An intracranial aneurysm.
+  target: The inside of the aneurysm, reached by catheter.
+  mechanism: Soft platinum coils fill the aneurysm so blood clots inside it and it is sealed off.
+  changed: {disconnected: "Aneurysm sac filled with coils", preserved: "Parent artery"}
+  benefits: In ISAT, dependency or death at 1 year was 23.7% versus 30.6% with clipping (absolute risk reduction 6.9%).
+  risks: Recurrence needing retreatment; rebleeding was somewhat more frequent than after clipping.
+  recovery: Shorter recovery than open surgery; follow-up imaging.
+  cite: [isat_2002, aha_sah_2023]
+- id: flow_diversion
+  group: vascular
+  title: Flow diversion
+  scene: flow_diversion
+  pathology: Large or wide-necked aneurysms not suited to coiling.
+  target: The parent artery across the aneurysm neck.
+  mechanism: A fine-mesh stent redirects flow along the artery; the aneurysm gradually clots and shrinks over months.
+  changed: {modulated: "Blood flow in the parent artery", disconnected: "Aneurysm over time"}
+  benefits: In a single-arm trial of large or giant carotid aneurysms, 73.6% met the complete-occlusion endpoint.
+  risks: Needs antiplatelet medicines; major stroke or neurological death occurred in 5.6% in that trial.
+  recovery: Short stay; follow-up imaging over months.
+  cite: [pufs_2013, aha_unruptured_aneurysm_2015]
+  status: emerging
+- id: avm
+  group: vascular
+  title: AVM embolization and resection
+  scene: avm
+  pathology: An arteriovenous malformation, a tangle where arteries connect directly to veins.
+  target: The nidus (the tangle) and its feeding arteries.
+  mechanism: Embolization blocks feeders from inside with glue-like material; resection removes the nidus; radiosurgery is another option.
+  changed: {removed: "Nidus (after resection)", disconnected: "Feeding arteries (after embolization)"}
+  benefits: Removes bleeding risk once the AVM is fully treated.
+  risks: For unruptured AVMs, ARUBA found more death or stroke with intervention (30.7%) than with medical management (10.1%) over about 33 months, though follow-up was short.
+  recovery: Depends on approach.
+  cite: [aruba_2014]
+- id: bypass
+  group: vascular
+  title: Cerebral bypass in selected conditions
+  scene: bypass
+  pathology: Poor blood supply from a blocked or narrowed artery (for example moyamoya disease).
+  target: A scalp artery connected to a brain-surface artery.
+  mechanism: Brings a new blood supply to the brain from outside the skull.
+  changed: {modulated: "Blood supply to a cortical territory"}
+  benefits: In hemorrhagic moyamoya disease, one trial found fewer rebleeds after bypass (borderline statistical significance).
+  risks: In symptomatic carotid occlusion, the COSS trial found no reduction in recurrent stroke at 2 years and a higher early stroke rate after surgery.
+  recovery: Several days in hospital.
+  cite: [jam_moyamoya_2014, coss_2011]
+- id: craniectomy
+  group: vascular
+  title: Decompressive craniectomy
+  scene: craniectomy
+  pathology: Dangerous brain swelling after a large middle cerebral artery stroke.
+  target: A large piece of skull over the swollen hemisphere.
+  mechanism: Removing the bone lets the swollen brain expand outwards instead of compressing vital structures.
+  changed: {removed: "Skull flap (replaced months later)", preserved: "Brain tissue"}
+  benefits: In a pooled analysis of three trials (patients up to 60, surgery within 48 hours), survival rose from 29% to 78%.
+  risks: Many survivors live with moderate to severe disability; the decision is individual.
+  recovery: Long rehabilitation; skull replacement (cranioplasty) later.
+  cite: [decompressive_pooled_2007]

@@ -1,0 +1,714 @@
+# Evidence base for the patient-education module.
+#
+# Every substantive medical statement in the education content cites one or more ids from this file.
+# Fields
+#   tier     1 guideline, position statement or formal classification from a professional body
+#            2 systematic review or meta-analysis
+#            3 randomised controlled trial
+#            4 observational study (cohort, case-control, cross-sectional)
+#            5 narrative review, historical description or reference atlas
+#   status   established  consistent, guideline-level knowledge
+#            emerging     supported by some studies, not yet settled or not yet in guidelines
+#            hypothesis   plausible but unproven; shown only with a clear label
+#   population  who the evidence applies to; limitations: what it does not show
+# DOIs are checked against Crossref by scripts/verify_evidence.py, which writes evidence_verification.yaml.
+# Statements are written for education. They are not treatment recommendations for an individual.
+
+last_reviewed: "2026-12-13"
+
+sources:
+
+# ------------------------------------------------------------------ epilepsy: definitions and classification
+- id: ilae_definition_2014
+  citation: "Fisher RS, Acevedo C, Arzimanoglou A, et al. ILAE official report: a practical clinical definition of epilepsy. Epilepsia. 2014;55(4):475-482."
+  title: "ILAE official report: a practical clinical definition of epilepsy"
+  year: 2014
+  doi: 10.1111/epi.12550
+  body: ILAE
+  tier: 1
+  status: established
+  population: People of all ages with seizures
+  limitations: Definition for clinical use; does not address cause or treatment
+
+- id: ilae_seizure_types_2017
+  citation: "Fisher RS, Cross JH, French JA, et al. Operational classification of seizure types by the International League Against Epilepsy: Position Paper of the ILAE Commission for Classification and Terminology. Epilepsia. 2017;58(4):522-530."
+  title: "Operational classification of seizure types by the International League Against Epilepsy"
+  year: 2017
+  doi: 10.1111/epi.13670
+  body: ILAE
+  tier: 1
+  status: established
+  population: People with seizures
+  limitations: Classification framework; updated by later ILAE work
+
+- id: ilae_epilepsy_classification_2017
+  citation: "Scheffer IE, Berkovic S, Capovilla G, et al. ILAE classification of the epilepsies: Position paper of the ILAE Commission for Classification and Terminology. Epilepsia. 2017;58(4):512-521."
+  title: "ILAE classification of the epilepsies"
+  year: 2017
+  doi: 10.1111/epi.13709
+  body: ILAE
+  tier: 1
+  status: established
+  population: People with epilepsy
+  limitations: Classification framework
+
+- id: ilae_drug_resistance_2010
+  citation: "Kwan P, Arzimanoglou A, Berg AT, et al. Definition of drug resistant epilepsy: consensus proposal by the ad hoc Task Force of the ILAE Commission on Therapeutic Strategies. Epilepsia. 2010;51(6):1069-1077."
+  title: "Definition of drug resistant epilepsy"
+  year: 2010
+  doi: 10.1111/j.1528-1167.2009.02397.x
+  body: ILAE
+  tier: 1
+  status: established
+  population: People with epilepsy treated with antiseizure medication
+  limitations: Consensus definition, not an outcome study
+
+- id: ilae_hippocampal_sclerosis_2013
+  citation: "Blümcke I, Thom M, Aronica E, et al. International consensus classification of hippocampal sclerosis in temporal lobe epilepsy: a Task Force report from the ILAE Commission on Diagnostic Methods. Epilepsia. 2013;54(7):1315-1329."
+  title: "International consensus classification of hippocampal sclerosis in temporal lobe epilepsy"
+  year: 2013
+  doi: 10.1111/epi.12220
+  body: ILAE
+  tier: 1
+  status: established
+  population: People with temporal lobe epilepsy who had surgery (tissue-based classification)
+  limitations: Based on resected tissue
+
+- id: ilae_status_definition_2015
+  citation: "Trinka E, Cock H, Hesdorffer D, et al. A definition and classification of status epilepticus: Report of the ILAE Task Force on Classification of Status Epilepticus. Epilepsia. 2015;56(10):1515-1523."
+  title: "A definition and classification of status epilepticus"
+  year: 2015
+  doi: 10.1111/epi.13121
+  body: ILAE
+  tier: 1
+  status: established
+  population: People of all ages with prolonged seizures
+  limitations: Time points t1 and t2 are operational, partly based on animal and clinical data
+
+- id: aes_status_guideline_2016
+  citation: "Glauser T, Shinnar S, Gloss D, et al. Evidence-based guideline: treatment of convulsive status epilepticus in children and adults: report of the Guideline Committee of the American Epilepsy Society. Epilepsy Curr. 2016;16(1):48-61."
+  title: "Evidence-based guideline: treatment of convulsive status epilepticus in children and adults"
+  year: 2016
+  doi: 10.5698/1535-7597-16.1.48
+  body: AES
+  tier: 1
+  status: established
+  population: Children and adults with convulsive status epilepticus
+  limitations: Hospital and pre-hospital treatment; not a first-aid guide for the public
+
+- id: cdc_seizure_first_aid
+  citation: "Centers for Disease Control and Prevention. First Aid for Seizures. Accessed 2026-12-13."
+  title: "First Aid for Seizures"
+  url: https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html
+  body: CDC
+  tier: 1
+  status: established
+  population: General public
+  limitations: First-aid guidance only
+
+- id: aan_aes_first_seizure_2015
+  citation: "Krumholz A, Wiebe S, Gronseth GS, et al. Evidence-based guideline: Management of an unprovoked first seizure in adults: Report of the Guideline Development Subcommittee of the American Academy of Neurology and the American Epilepsy Society. Neurology. 2015;84(16):1705-1713."
+  title: "Evidence-based guideline: Management of an unprovoked first seizure in adults"
+  year: 2015
+  doi: 10.1212/WNL.0000000000001487
+  body: AAN/AES
+  tier: 1
+  status: established
+  population: Adults after a first unprovoked seizure
+  limitations: Recurrence estimates are population averages
+
+- id: nice_ng217_2022
+  citation: "National Institute for Health and Care Excellence. Epilepsies in children, young people and adults (NG217). 2022."
+  title: "Epilepsies in children, young people and adults"
+  url: https://www.nice.org.uk/guidance/ng217
+  body: NICE
+  tier: 1
+  status: established
+  population: Children, young people and adults with epilepsy (England)
+  limitations: UK health-system context
+
+- id: aan_aes_new_onset_asm_2018
+  citation: "Kanner AM, Ashman E, Gloss D, et al. Practice guideline update summary: Efficacy and tolerability of the new antiepileptic drugs I: Treatment of new-onset epilepsy: Report of the American Epilepsy Society and the Guideline Development, Dissemination, and Implementation Subcommittee of the American Academy of Neurology. Neurology. 2018;91(2):74-81."
+  title: "Practice guideline update summary: Efficacy and tolerability of the new antiepileptic drugs I: Treatment of new-onset epilepsy"
+  year: 2018
+  doi: 10.1212/WNL.0000000000005755
+  body: AAN/AES
+  tier: 1
+  status: established
+  population: Adults and children with new-onset epilepsy
+  limitations: Covers newer medications only
+
+- id: sudep_guideline_2017
+  citation: "Harden C, Tomson T, Gloss D, et al. Practice guideline summary: Sudden unexpected death in epilepsy incidence rates and risk factors: Report of the Guideline Development, Dissemination, and Implementation Subcommittee of the American Academy of Neurology and the American Epilepsy Society. Neurology. 2017;88(17):1674-1680."
+  title: "Practice guideline summary: Sudden unexpected death in epilepsy incidence rates and risk factors"
+  year: 2017
+  doi: 10.1212/WNL.0000000000003685
+  body: AAN/AES
+  tier: 1
+  status: established
+  population: Children and adults with epilepsy
+  limitations: Incidence figures are population estimates
+
+- id: faught_adherence_2008
+  citation: "Faught E, Duh MS, Weiner JR, Guérin A, Cunnington MC. Nonadherence to antiepileptic drugs and increased mortality: findings from the RANSOM Study. Neurology. 2008;71(20):1572-1578."
+  title: "Nonadherence to antiepileptic drugs and increased mortality"
+  year: 2008
+  doi: 10.1212/01.wnl.0000319693.10338.b9
+  tier: 4
+  status: established
+  population: US adults with epilepsy (Medicaid claims)
+  limitations: Observational; association, not proof that nonadherence alone causes the harms
+
+- id: ferlisi_precipitants_2014
+  citation: "Ferlisi M, Shorvon S. Seizure precipitants (triggering factors) in patients with epilepsy. Epilepsy Behav. 2014;33:101-105."
+  title: "Seizure precipitants (triggering factors) in patients with epilepsy"
+  year: 2014
+  doi: 10.1016/j.yebeh.2014.02.019
+  tier: 4
+  status: established
+  population: 104 adults attending a tertiary epilepsy clinic
+  limitations: Self-reported precipitants in a single clinic
+
+- id: wiebe_surgery_rct_2001
+  citation: "Wiebe S, Blume WT, Girvin JP, Eliasziw M. A randomized, controlled trial of surgery for temporal-lobe epilepsy. N Engl J Med. 2001;345(5):311-318."
+  title: "A randomized, controlled trial of surgery for temporal-lobe epilepsy"
+  year: 2001
+  doi: 10.1056/NEJM200108023450501
+  tier: 3
+  status: established
+  population: Adults with drug-resistant temporal lobe epilepsy
+  limitations: Single centre, one-year outcome
+
+- id: engel_erset_2012
+  citation: "Engel J Jr, McDermott MP, Wiebe S, et al. Early surgical therapy for drug-resistant temporal lobe epilepsy: a randomized trial. JAMA. 2012;307(9):922-930."
+  title: "Early surgical therapy for drug-resistant temporal lobe epilepsy: a randomized trial"
+  year: 2012
+  doi: 10.1001/jama.2012.220
+  tier: 3
+  status: established
+  population: People with mesial temporal lobe epilepsy within two years of drug resistance
+  limitations: Small trial stopped early for slow recruitment
+
+- id: jayakar_invasive_eeg_2016
+  citation: "Jayakar P, Gotman J, Harvey AS, et al. Diagnostic utility of invasive EEG for epilepsy surgery: Indications, modalities, and techniques. Epilepsia. 2016;57(11):1735-1747."
+  title: "Diagnostic utility of invasive EEG for epilepsy surgery: Indications, modalities, and techniques"
+  year: 2016
+  doi: 10.1111/epi.13515
+  body: ILAE
+  tier: 1
+  status: established
+  population: Candidates for epilepsy surgery
+  limitations: Expert consensus
+
+- id: josephson_sah_vs_atl_2013
+  citation: "Josephson CB, Dykeman J, Fiest KM, et al. Systematic review and meta-analysis of standard vs selective temporal lobe epilepsy surgery. Neurology. 2013;80(18):1669-1676."
+  title: "Systematic review and meta-analysis of standard vs selective temporal lobe epilepsy surgery"
+  year: 2013
+  doi: 10.1212/WNL.0b013e3182904f82
+  tier: 2
+  status: established
+  population: People who had anterior temporal lobectomy or selective amygdalohippocampectomy
+  limitations: Mostly non-randomised studies
+
+- id: sherman_neuropsych_2011
+  citation: "Sherman EMS, Wiebe S, Fay-McClymont TB, et al. Neuropsychological outcomes after epilepsy surgery: systematic review and pooled estimates. Epilepsia. 2011;52(5):857-869."
+  title: "Neuropsychological outcomes after epilepsy surgery: systematic review and pooled estimates"
+  year: 2011
+  doi: 10.1111/j.1528-1167.2011.03022.x
+  tier: 2
+  status: established
+  population: Children and adults after epilepsy surgery
+  limitations: Heterogeneous tests and follow-up times
+
+- id: wu_litt_2019
+  citation: "Wu C, Jermakowicz WJ, Chakravorti S, et al. Effects of surgical targeting in laser interstitial thermal therapy for mesial temporal lobe epilepsy: A multicenter study of 234 patients. Epilepsia. 2019;60(6):1171-1183."
+  title: "Effects of surgical targeting in laser interstitial thermal therapy for mesial temporal lobe epilepsy"
+  year: 2019
+  doi: 10.1111/epi.15565
+  tier: 4
+  status: emerging
+  population: People with mesial temporal lobe epilepsy treated with laser ablation
+  limitations: Retrospective, no randomised comparison with resection
+
+- id: morrell_rns_2011
+  citation: "Morrell MJ; RNS System in Epilepsy Study Group. Responsive cortical stimulation for the treatment of medically intractable partial epilepsy. Neurology. 2011;77(13):1295-1304."
+  title: "Responsive cortical stimulation for the treatment of medically intractable partial epilepsy"
+  year: 2011
+  doi: 10.1212/WNL.0b013e3182302056
+  tier: 3
+  status: established
+  population: Adults with drug-resistant focal epilepsy and one or two seizure foci
+  limitations: Blinded phase was short
+
+- id: fisher_sante_2010
+  citation: "Fisher R, Salanova V, Witt T, et al. Electrical stimulation of the anterior nucleus of thalamus for treatment of refractory epilepsy. Epilepsia. 2010;51(5):899-908."
+  title: "Electrical stimulation of the anterior nucleus of thalamus for treatment of refractory epilepsy"
+  year: 2010
+  doi: 10.1111/j.1528-1167.2010.02536.x
+  tier: 3
+  status: established
+  population: Adults with drug-resistant focal epilepsy
+  limitations: Blinded phase was three months
+
+- id: aan_vns_2013
+  citation: "Morris GL 3rd, Gloss D, Buchhalter J, Mack KJ, Nickels K, Harden C. Evidence-based guideline update: vagus nerve stimulation for the treatment of epilepsy: report of the Guideline Development Subcommittee of the American Academy of Neurology. Neurology. 2013;81(16):1453-1459."
+  title: "Evidence-based guideline update: vagus nerve stimulation for the treatment of epilepsy"
+  year: 2013
+  doi: 10.1212/WNL.0b013e3182a393d1
+  body: AAN
+  tier: 1
+  status: established
+  population: Children and adults with drug-resistant epilepsy
+  limitations: Most evidence is uncontrolled
+
+- id: spencer_networks_2002
+  citation: "Spencer SS. Neural networks in human epilepsy: evidence of and implications for treatment. Epilepsia. 2002;43(3):219-227."
+  title: "Neural networks in human epilepsy: evidence of and implications for treatment"
+  year: 2002
+  doi: 10.1046/j.1528-1157.2002.26901.x
+  tier: 5
+  status: established
+  population: People with focal epilepsy
+  limitations: Narrative review
+
+- id: bernhardt_thickness_progression_2009
+  citation: "Bernhardt BC, Worsley KJ, Kim H, Evans AC, Bernasconi A, Bernasconi N. Longitudinal and cross-sectional analysis of atrophy in pharmacoresistant temporal lobe epilepsy. Neurology. 2009;72(20):1747-1754."
+  title: "Longitudinal and cross-sectional analysis of atrophy in pharmacoresistant temporal lobe epilepsy"
+  year: 2009
+  doi: 10.1212/01.wnl.0000345969.57574.f5
+  tier: 4
+  status: emerging
+  population: Adults with drug-resistant temporal lobe epilepsy
+  limitations: Small cohort; cannot separate the effect of seizures from other causes
+
+- id: enigma_epilepsy_2018
+  citation: "Whelan CD, Altmann A, Botía JA, et al. Structural brain abnormalities in the common epilepsies assessed in a worldwide ENIGMA study. Brain. 2018;141(2):391-408."
+  title: "Structural brain abnormalities in the common epilepsies assessed in a worldwide ENIGMA study"
+  year: 2018
+  doi: 10.1093/brain/awx341
+  tier: 4
+  status: established
+  population: Adults with common epilepsies across many centres
+  limitations: Cross-sectional; group averages, not individual findings
+
+# ------------------------------------------------------------------ cerebrovascular
+- id: aha_ais_2019
+  citation: "Powers WJ, Rabinstein AA, Ackerson T, et al. Guidelines for the Early Management of Patients With Acute Ischemic Stroke: 2019 Update to the 2018 Guidelines. Stroke. 2019;50(12):e344-e418."
+  title: "Guidelines for the Early Management of Patients With Acute Ischemic Stroke: 2019 Update to the 2018 Guidelines for the Early Management of Acute Ischemic Stroke"
+  year: 2019
+  doi: 10.1161/STR.0000000000000211
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: Adults with acute ischemic stroke
+  limitations: US practice; later trials have extended some time windows
+
+- id: aha_secondary_prevention_2021
+  citation: "Kleindorfer DO, Towfighi A, Chaturvedi S, et al. 2021 Guideline for the Prevention of Stroke in Patients With Stroke and Transient Ischemic Attack. Stroke. 2021;52(7):e364-e467."
+  title: "2021 Guideline for the Prevention of Stroke in Patients With Stroke and Transient Ischemic Attack"
+  year: 2021
+  doi: 10.1161/STR.0000000000000375
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: Adults after ischemic stroke or TIA
+  limitations: US practice
+
+- id: aha_ich_2022
+  citation: "Greenberg SM, Ziai WC, Cordonnier C, et al. 2022 Guideline for the Management of Patients With Spontaneous Intracerebral Hemorrhage. Stroke. 2022;53(7):e282-e361."
+  title: "2022 Guideline for the Management of Patients With Spontaneous Intracerebral Hemorrhage"
+  year: 2022
+  doi: 10.1161/STR.0000000000000407
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: Adults with spontaneous intracerebral hemorrhage
+  limitations: US practice
+
+- id: aha_sah_2023
+  citation: "Hoh BL, Ko NU, Amin-Hanjani S, et al. 2023 Guideline for the Management of Patients With Aneurysmal Subarachnoid Hemorrhage. Stroke. 2023;54(7):e314-e370."
+  title: "2023 Guideline for the Management of Patients With Aneurysmal Subarachnoid Hemorrhage"
+  year: 2023
+  doi: 10.1161/STR.0000000000000436
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: Adults with aneurysmal subarachnoid hemorrhage
+  limitations: US practice
+
+- id: aha_unruptured_aneurysm_2015
+  citation: "Thompson BG, Brown RD Jr, Amin-Hanjani S, et al. Guidelines for the Management of Patients With Unruptured Intracranial Aneurysms. Stroke. 2015;46(8):2368-2400."
+  title: "Guidelines for the Management of Patients With Unruptured Intracranial Aneurysms"
+  year: 2015
+  doi: 10.1161/STR.0000000000000070
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: Adults with unruptured intracranial aneurysms
+  limitations: Older guideline; device options have changed since
+
+- id: asa_stroke_symptoms
+  citation: "American Stroke Association. Stroke Symptoms (F.A.S.T.). Accessed 2026-12-13."
+  title: "Stroke Symptoms"
+  url: https://www.stroke.org/en/about-stroke/stroke-symptoms
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: General public
+  limitations: Warning-sign education only
+
+- id: ninds_tpa_1995
+  citation: "The National Institute of Neurological Disorders and Stroke rt-PA Stroke Study Group. Tissue plasminogen activator for acute ischemic stroke. N Engl J Med. 1995;333(24):1581-1587."
+  title: "Tissue plasminogen activator for acute ischemic stroke"
+  year: 1995
+  doi: 10.1056/NEJM199512143332401
+  body: NIH
+  tier: 3
+  status: established
+  population: Adults within 3 hours of ischemic stroke onset
+  limitations: Bleeding risk; strict eligibility
+
+- id: hermes_2016
+  citation: "Goyal M, Menon BK, van Zwam WH, et al. Endovascular thrombectomy after large-vessel ischaemic stroke: a meta-analysis of individual patient data from five randomised trials. Lancet. 2016;387(10029):1723-1731."
+  title: "Endovascular thrombectomy after large-vessel ischaemic stroke: a meta-analysis of individual patient data from five randomised trials"
+  year: 2016
+  doi: 10.1016/S0140-6736(16)00163-X
+  tier: 2
+  status: established
+  population: Adults with anterior-circulation large-vessel occlusion
+  limitations: Mostly treated within 6 hours
+
+- id: dawn_2018
+  citation: "Nogueira RG, Jadhav AP, Haussen DC, et al. Thrombectomy 6 to 24 Hours after Stroke with a Mismatch between Deficit and Infarct. N Engl J Med. 2018;378(1):11-21."
+  title: "Thrombectomy 6 to 24 Hours after Stroke with a Mismatch between Deficit and Infarct"
+  year: 2018
+  doi: 10.1056/NEJMoa1706442
+  tier: 3
+  status: established
+  population: Selected adults with large-vessel occlusion and a small infarct on imaging
+  limitations: Selection by imaging mismatch
+
+- id: defuse3_2018
+  citation: "Albers GW, Marks MP, Kemp S, et al. Thrombectomy for Stroke at 6 to 16 Hours with Selection by Perfusion Imaging. N Engl J Med. 2018;378(8):708-718."
+  title: "Thrombectomy for Stroke at 6 to 16 Hours with Selection by Perfusion Imaging"
+  year: 2018
+  doi: 10.1056/NEJMoa1713973
+  tier: 3
+  status: established
+  population: Selected adults with large-vessel occlusion and salvageable tissue on perfusion imaging
+  limitations: Selection by perfusion imaging
+
+- id: interstroke_2016
+  citation: "O'Donnell MJ, Chin SL, Rangarajan S, et al. Global and regional effects of potentially modifiable risk factors associated with acute stroke in 32 countries (INTERSTROKE): a case-control study. Lancet. 2016;388(10046):761-775."
+  title: "Global and regional effects of potentially modifiable risk factors associated with acute stroke in 32 countries (INTERSTROKE): a case-control study"
+  year: 2016
+  doi: 10.1016/S0140-6736(16)30506-2
+  tier: 4
+  status: established
+  population: Adults with first acute stroke and matched controls in 32 countries
+  limitations: Case-control design; associations and population attributable risk, not individual prediction
+
+- id: isat_2002
+  citation: "Molyneux A, Kerr R, Stratton I, et al. International Subarachnoid Aneurysm Trial (ISAT) of neurosurgical clipping versus endovascular coiling in 2143 patients with ruptured intracranial aneurysms: a randomised trial. Lancet. 2002;360(9342):1267-1274."
+  title: "International Subarachnoid Aneurysm Trial (ISAT) of neurosurgical clipping versus endovascular coiling in 2143 patients with ruptured intracranial aneurysms: a randomised trial"
+  year: 2002
+  doi: 10.1016/S0140-6736(02)11314-6
+  tier: 3
+  status: established
+  population: Adults with ruptured aneurysms suitable for either treatment
+  limitations: Selected aneurysms; mostly small anterior-circulation aneurysms
+
+- id: pufs_2013
+  citation: "Becske T, Kallmes DF, Saatci I, et al. Pipeline for uncoilable or failed aneurysms: results from a multicenter clinical trial. Radiology. 2013;267(3):858-868."
+  title: "Pipeline for uncoilable or failed aneurysms: results from a multicenter clinical trial"
+  year: 2013
+  doi: 10.1148/radiol.13120099
+  tier: 4
+  status: established
+  population: Adults with large or giant internal carotid artery aneurysms
+  limitations: Single-arm study
+
+- id: aruba_2014
+  citation: "Mohr JP, Parides MK, Stapf C, et al. Medical management with or without interventional therapy for unruptured brain arteriovenous malformations (ARUBA): a multicentre, non-blinded, randomised trial. Lancet. 2014;383(9917):614-621."
+  title: "Medical management with or without interventional therapy for unruptured brain arteriovenous malformations (ARUBA)"
+  year: 2014
+  doi: 10.1016/S0140-6736(13)62302-8
+  tier: 3
+  status: established
+  population: Adults with unruptured brain AVMs
+  limitations: Short follow-up; treatment methods varied; debated generalisability
+
+- id: strive_2013
+  citation: "Wardlaw JM, Smith EE, Biessels GJ, et al. Neuroimaging standards for research into small vessel disease and its contribution to ageing and neurodegeneration. Lancet Neurol. 2013;12(8):822-838."
+  title: "Neuroimaging standards for research into small vessel disease and its contribution to ageing and neurodegeneration"
+  year: 2013
+  doi: 10.1016/S1474-4422(13)70124-8
+  tier: 1
+  status: established
+  population: Research and clinical imaging of small vessel disease
+  limitations: Imaging definitions, not treatment
+
+- id: aha_vcid_2011
+  citation: "Gorelick PB, Scuteri A, Black SE, et al. Vascular contributions to cognitive impairment and dementia: a statement for healthcare professionals from the American Heart Association/American Stroke Association. Stroke. 2011;42(9):2672-2713."
+  title: "Vascular contributions to cognitive impairment and dementia"
+  year: 2011
+  doi: 10.1161/STR.0b013e3182299496
+  body: AHA/ASA
+  tier: 1
+  status: established
+  population: Adults with or at risk of vascular cognitive impairment
+  limitations: Scientific statement
+
+- id: decompressive_pooled_2007
+  citation: "Vahedi K, Hofmeijer J, Juettler E, et al. Early decompressive surgery in malignant infarction of the middle cerebral artery: a pooled analysis of three randomised controlled trials. Lancet Neurol. 2007;6(3):215-222."
+  title: "Early decompressive surgery in malignant infarction of the middle cerebral artery: a pooled analysis of three randomised controlled trials"
+  year: 2007
+  doi: 10.1016/S1474-4422(07)70036-4
+  tier: 2
+  status: established
+  population: Adults up to 60 years with malignant middle cerebral artery infarction
+  limitations: More survivors, but many with moderate to severe disability
+
+- id: yaggi_osa_2005
+  citation: "Yaggi HK, Concato J, Kernan WN, Lichtman JH, Brass LM, Mohsenin V. Obstructive sleep apnea as a risk factor for stroke and death. N Engl J Med. 2005;353(19):2034-2041."
+  title: "Obstructive sleep apnea as a risk factor for stroke and death"
+  year: 2005
+  doi: 10.1056/NEJMoa043104
+  tier: 4
+  status: established
+  population: Adults referred for sleep studies
+  limitations: Observational
+
+- id: tatu_territories_1998
+  citation: "Tatu L, Moulin T, Bogousslavsky J, Duvernoy H. Arterial territories of the human brain: cerebral hemispheres. Neurology. 1998;50(6):1699-1708."
+  title: "Arterial territories of the human brain: cerebral hemispheres"
+  year: 1998
+  doi: 10.1212/WNL.50.6.1699
+  tier: 5
+  status: established
+  population: Anatomical reference
+  limitations: Territories vary between people
+
+- id: sprint_mind_2019
+  citation: "SPRINT MIND Investigators for the SPRINT Research Group. Effect of Intensive vs Standard Blood Pressure Control on Probable Dementia: A Randomized Clinical Trial. JAMA. 2019;321(6):553-561."
+  title: "Effect of Intensive vs Standard Blood Pressure Control on Probable Dementia"
+  year: 2019
+  doi: 10.1001/jama.2018.21442
+  tier: 3
+  status: emerging
+  population: Adults 50 and over with high cardiovascular risk, without diabetes or prior stroke
+  limitations: Main dementia outcome was not statistically significant; mild cognitive impairment outcome was
+
+# ------------------------------------------------------------------ atrophy and dementia
+- id: lancet_commission_2024
+  citation: "Livingston G, Huntley J, Liu KY, et al. Dementia prevention, intervention, and care: 2024 report of the Lancet standing Commission. Lancet. 2024;404(10452):572-628."
+  title: "Dementia prevention, intervention, and care: 2024 report of the Lancet standing Commission"
+  year: 2024
+  doi: 10.1016/S0140-6736(24)01296-0
+  tier: 2
+  status: established
+  population: Adults; population-level estimates
+  limitations: Population attributable fractions assume causal effects; not an individual prediction
+
+- id: aa_criteria_2024
+  citation: "Jack CR Jr, Andrews JS, Beach TG, et al. Revised criteria for diagnosis and staging of Alzheimer's disease: Alzheimer's Association Workgroup. Alzheimers Dement. 2024;20(8):5143-5169."
+  title: "Revised criteria for diagnosis and staging of Alzheimer's disease: Alzheimer's Association Workgroup"
+  year: 2024
+  doi: 10.1002/alz.13859
+  tier: 1
+  status: emerging
+  population: Adults evaluated for Alzheimer's disease
+  limitations: Biological definition is debated; not adopted by every clinical body
+
+- id: aan_mci_2018
+  citation: "Petersen RC, Lopez O, Armstrong MJ, et al. Practice guideline update summary: Mild cognitive impairment: Report of the Guideline Development, Dissemination, and Implementation Subcommittee of the American Academy of Neurology. Neurology. 2018;90(3):126-135."
+  title: "Practice guideline update summary: Mild cognitive impairment"
+  year: 2018
+  doi: 10.1212/WNL.0000000000004826
+  body: AAN
+  tier: 1
+  status: established
+  population: Adults with or assessed for mild cognitive impairment
+  limitations: Predates anti-amyloid antibody approvals
+
+- id: nice_ng97_2018
+  citation: "National Institute for Health and Care Excellence. Dementia: assessment, management and support for people living with dementia and their carers (NG97). 2018."
+  title: "Dementia: assessment, management and support for people living with dementia and their carers"
+  url: https://www.nice.org.uk/guidance/ng97
+  body: NICE
+  tier: 1
+  status: established
+  population: People living with dementia and carers (England)
+  limitations: UK health-system context
+
+- id: clarity_ad_2023
+  citation: "van Dyck CH, Swanson CJ, Aisen P, et al. Lecanemab in Early Alzheimer's Disease. N Engl J Med. 2023;388(1):9-21."
+  title: "Lecanemab in Early Alzheimer's Disease"
+  year: 2023
+  doi: 10.1056/NEJMoa2212948
+  tier: 3
+  status: established
+  population: Adults with early Alzheimer's disease and confirmed amyloid
+  limitations: Modest slowing of decline; ARIA risk; 18-month trial
+
+- id: trailblazer_alz2_2023
+  citation: "Sims JR, Zimmer JA, Evans CD, et al. Donanemab in Early Symptomatic Alzheimer Disease: The TRAILBLAZER-ALZ 2 Randomized Clinical Trial. JAMA. 2023;330(6):512-527."
+  title: "Donanemab in Early Symptomatic Alzheimer Disease"
+  year: 2023
+  doi: 10.1001/jama.2023.13239
+  tier: 3
+  status: established
+  population: Adults with early symptomatic Alzheimer's disease and confirmed amyloid and tau
+  limitations: Modest slowing of decline; ARIA risk
+
+- id: finger_2015
+  citation: "Ngandu T, Lehtisalo J, Solomon A, et al. A 2 year multidomain intervention of diet, exercise, cognitive training, and vascular risk monitoring versus control to prevent cognitive decline in at-risk elderly people (FINGER): a randomised controlled trial. Lancet. 2015;385(9984):2255-2263."
+  title: "A 2 year multidomain intervention of diet, exercise, cognitive training, and vascular risk monitoring versus control to prevent cognitive decline in at-risk elderly people (FINGER)"
+  year: 2015
+  doi: 10.1016/S0140-6736(15)60461-5
+  tier: 3
+  status: emerging
+  population: Finnish adults aged 60 to 77 at increased dementia risk
+  limitations: Outcome was a cognitive test score, not dementia diagnosis; modest effect
+
+- id: erickson_exercise_2011
+  citation: "Erickson KI, Voss MW, Prakash RS, et al. Exercise training increases size of hippocampus and improves memory. Proc Natl Acad Sci U S A. 2011;108(7):3017-3022."
+  title: "Exercise training increases size of hippocampus and improves memory"
+  year: 2011
+  doi: 10.1073/pnas.1015950108
+  tier: 3
+  status: emerging
+  population: Healthy older adults (120 people, one year)
+  limitations: Single trial; small change; not shown in people with dementia
+
+- id: fjell_aging_2009
+  citation: "Fjell AM, Walhovd KB, Fennema-Notestine C, et al. One-year brain atrophy evident in healthy aging. J Neurosci. 2009;29(48):15223-15231."
+  title: "One-year brain atrophy evident in healthy aging"
+  year: 2009
+  doi: 10.1523/JNEUROSCI.3252-09.2009
+  tier: 4
+  status: established
+  population: Healthy older adults
+  limitations: Group averages over one year
+
+- id: jack_mci_hippocampus_1999
+  citation: "Jack CR Jr, Petersen RC, Xu YC, et al. Prediction of AD with MRI-based hippocampal volume in mild cognitive impairment. Neurology. 1999;52(7):1397-1403."
+  title: "Prediction of AD with MRI-based hippocampal volume in mild cognitive impairment"
+  year: 1999
+  doi: 10.1212/WNL.52.7.1397
+  tier: 4
+  status: established
+  population: Older adults with mild cognitive impairment
+  limitations: Group-level prediction; single centre
+
+- id: braak_1991
+  citation: "Braak H, Braak E. Neuropathological stageing of Alzheimer-related changes. Acta Neuropathol. 1991;82(4):239-259."
+  title: "Neuropathological stageing of Alzheimer-related changes"
+  year: 1991
+  doi: 10.1007/BF00308809
+  tier: 5
+  status: established
+  population: Post-mortem brains
+  limitations: Pathology staging, not imaging
+
+# ------------------------------------------------------------------ anatomy and networks
+- id: papez_1937
+  citation: "Papez JW. A proposed mechanism of emotion. Arch Neurol Psychiatry. 1937;38(4):725-743."
+  title: "A proposed mechanism of emotion"
+  year: 1937
+  doi: 10.1001/archneurpsyc.1937.02260220069003
+  tier: 5
+  status: established
+  population: Anatomical description
+  limitations: Original proposal concerned emotion; the circuit's role in memory came from later work
+
+- id: buckner_dmn_2008
+  citation: "Buckner RL, Andrews-Hanna JR, Schacter DL. The brain's default network: anatomy, function, and relevance to disease. Ann N Y Acad Sci. 2008;1124:1-38."
+  title: "The brain's default network: anatomy, function, and relevance to disease"
+  year: 2008
+  doi: 10.1196/annals.1440.011
+  tier: 5
+  status: established
+  population: Healthy adults and patient groups (fMRI)
+  limitations: Network boundaries depend on method
+
+- id: hickok_poeppel_2007
+  citation: "Hickok G, Poeppel D. The cortical organization of speech processing. Nat Rev Neurosci. 2007;8(5):393-402."
+  title: "The cortical organization of speech processing"
+  year: 2007
+  doi: 10.1038/nrn2113
+  tier: 5
+  status: established
+  population: Healthy adults and people with aphasia
+  limitations: Model; details remain debated
+
+- id: catani_atlas_2008
+  citation: "Catani M, Thiebaut de Schotten M. A diffusion tensor imaging tractography atlas for virtual in vivo dissections. Cortex. 2008;44(8):1105-1132."
+  title: "A diffusion tensor imaging tractography atlas for virtual in vivo dissections"
+  year: 2008
+  doi: 10.1016/j.cortex.2008.05.004
+  tier: 5
+  status: established
+  population: Healthy adults
+  limitations: Tractography reconstructs likely paths, not individual axons
+
+- id: ebeling_meyer_1988
+  citation: "Ebeling U, Reulen HJ. Neurosurgical topography of the optic radiation in the temporal lobe. Acta Neurochir (Wien). 1988;92(1-4):29-36."
+  title: "Neurosurgical topography of the optic radiation in the temporal lobe"
+  year: 1988
+  doi: 10.1007/BF01401969
+  tier: 5
+  status: established
+  population: Post-mortem brains
+  limitations: Position of Meyer's loop varies between people
+
+- id: fischl_freesurfer_2012
+  citation: "Fischl B. FreeSurfer. Neuroimage. 2012;62(2):774-781."
+  title: "FreeSurfer"
+  year: 2012
+  doi: 10.1016/j.neuroimage.2012.01.021
+  tier: 5
+  status: established
+  population: Software reference (template brain and labels shown in this module)
+  limitations: Template anatomy is an average brain, not any one person
+
+- id: desikan_atlas_2006
+  citation: "Desikan RS, Ségonne F, Fischl B, et al. An automated labeling system for subdividing the human cerebral cortex on MRI scans into gyral based regions of interest. Neuroimage. 2006;31(3):968-980."
+  title: "An automated labeling system for subdividing the human cerebral cortex on MRI scans into gyral based regions of interest"
+  year: 2006
+  doi: 10.1016/j.neuroimage.2006.01.021
+  tier: 5
+  status: established
+  population: Adult brains
+  limitations: Region borders are approximate
+
+# ------------------------------------------------------------------ added during content writing
+- id: sills_asm_mechanisms_2020
+  citation: "Sills GJ, Rogawski MA. Mechanisms of action of currently used antiseizure drugs. Neuropharmacology. 2020;168:107966."
+  title: "Mechanisms of action of currently used antiseizure drugs"
+  year: 2020
+  doi: 10.1016/j.neuropharm.2020.107966
+  tier: 5
+  status: established
+  population: Pharmacology review
+  limitations: Mechanisms of some medicines are incompletely understood
+
+- id: coss_2011
+  citation: "Powers WJ, Clarke WR, Grubb RL Jr, et al. Extracranial-intracranial bypass surgery for stroke prevention in hemodynamic cerebral ischemia: the Carotid Occlusion Surgery Study randomized trial. JAMA. 2011;306(18):1983-1992."
+  title: "Extracranial-Intracranial Bypass Surgery for Stroke Prevention in Hemodynamic Cerebral Ischemia"
+  year: 2011
+  doi: 10.1001/jama.2011.1610
+  tier: 3
+  status: established
+  population: Adults with recently symptomatic carotid occlusion and hemodynamic ischemia
+  limitations: Stopped early for futility; high perioperative stroke rate
+
+- id: jam_moyamoya_2014
+  citation: "Miyamoto S, Yoshimoto T, Hashimoto N, et al. Effects of extracranial-intracranial bypass for patients with hemorrhagic moyamoya disease: results of the Japan Adult Moyamoya Trial. Stroke. 2014;45(5):1415-1421."
+  title: "Effects of Extracranial-Intracranial Bypass for Patients With Hemorrhagic Moyamoya Disease"
+  year: 2014
+  doi: 10.1161/STROKEAHA.113.004386
+  tier: 3
+  status: emerging
+  population: Japanese adults with hemorrhagic moyamoya disease
+  limitations: 80 patients; primary result was of borderline statistical significance

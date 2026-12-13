@@ -1,0 +1,121 @@
+# Lifestyle and risk-factor explorer.
+# Two separate time scales, never mixed:
+#   seizure_trigger  SHORT TERM: can make a seizure more likely in the next hours or days in someone with epilepsy
+#   long_term        LONG TERM: associated with stroke, vascular brain injury or dementia over years
+# `interstroke` holds figures quoted from the INTERSTROKE abstract (O'Donnell 2016), checked 2026-12-13:
+#   odds ratio for stroke and population attributable risk (PAR) across 32 countries. Population figures,
+#   not individual predictions.
+# `limits` says what managing the factor cannot be promised to do.
+
+factors:
+- id: sleep
+  name: Sleep duration and consistency
+  seizure_trigger:
+    text: Sleep deprivation is one of the most commonly reported seizure triggers, especially in generalized epilepsies.
+    cite: [ferlisi_precipitants_2014]
+  long_term:
+    text: >-
+      Untreated obstructive sleep apnea (a separate factor below) is linked to stroke. Evidence on sleep duration and
+      long-term brain structure is mixed and is not shown as established here.
+    cite: [yaggi_osa_2005]
+  managed: Regular sleep with consistent times.
+  limits: Better sleep lowers trigger risk; it does not cure epilepsy.
+- id: adherence
+  name: Medication adherence
+  seizure_trigger:
+    text: >-
+      Missed antiseizure medicine is a common, preventable cause of breakthrough seizures. In a large US cohort,
+      periods of nonadherence were associated with a threefold higher risk of death (HR 3.32) and more emergency
+      visits and injuries.
+    cite: [faught_adherence_2008, sudep_guideline_2017]
+  long_term:
+    text: >-
+      After stroke or TIA, taking prescribed antithrombotic, blood pressure and lipid medicines is central to
+      preventing another stroke.
+    cite: [aha_secondary_prevention_2021]
+  managed: Taking medicines as prescribed, using reminders and pill organisers.
+  limits: The adherence study is observational; it shows association, not that missed doses alone caused the harm.
+- id: alcohol
+  name: Alcohol
+  seizure_note: Ask your epilepsy team about alcohol; advice depends on your medicines and seizure pattern.
+  long_term:
+    text: High or heavy episodic intake was associated with stroke in INTERSTROKE.
+    cite: [interstroke_2016]
+  interstroke: {or: "2.09 (high or heavy episodic vs never or former)", par: "5.8% (current vs never or former drinker)"}
+  managed: Low intake or none, no binge drinking.
+  limits: Population association; individual risk depends on many factors.
+- id: tobacco
+  name: Tobacco
+  long_term:
+    text: Current smoking was associated with stroke in INTERSTROKE, and stopping is a core part of stroke prevention.
+    cite: [interstroke_2016, aha_secondary_prevention_2021]
+  interstroke: {or: "1.67", par: "12.4%"}
+  managed: Not smoking.
+  limits: Stopping lowers future risk; it does not reverse existing brain injury.
+- id: activity
+  name: Physical activity
+  long_term:
+    text: >-
+      Regular physical activity was associated with lower stroke risk in INTERSTROKE. In one trial of 120 healthy
+      older adults, a year of aerobic exercise increased hippocampal volume by 2% (emerging, single trial).
+    cite: [interstroke_2016, erickson_exercise_2011]
+  interstroke: {or: "0.60 (regular activity, protective)", par: "35.8% (attributed to inactivity)"}
+  managed: Regular moderate activity most days.
+  limits: Exercise has not been shown to reverse neurodegenerative atrophy.
+- id: blood_pressure
+  name: Blood pressure
+  long_term:
+    text: >-
+      High blood pressure was the largest single contributor to stroke in INTERSTROKE. Intensive blood pressure
+      control in SPRINT MIND did not significantly reduce probable dementia (HR 0.83, 95% CI 0.67 to 1.04) but did
+      reduce mild cognitive impairment.
+    cite: [interstroke_2016, sprint_mind_2019, aha_secondary_prevention_2021]
+  interstroke: {or: "2.98", par: "47.9%"}
+  managed: Blood pressure at the target your clinician sets.
+  limits: Lowers future vascular risk; does not guarantee that a stroke will not happen.
+- id: diabetes
+  name: Diabetes and glucose control
+  long_term:
+    text: Diabetes was associated with stroke in INTERSTROKE and is a vascular contributor to cognitive impairment.
+    cite: [interstroke_2016, aha_vcid_2011]
+  interstroke: {or: "1.16", par: "3.9%"}
+  managed: Glucose at the target your clinician sets.
+  limits: Population association.
+- id: cholesterol
+  name: Cholesterol
+  long_term:
+    text: >-
+      An unfavourable apolipoprotein B/A1 ratio was associated with stroke in INTERSTROKE; lipid lowering is part of
+      secondary prevention after ischemic stroke.
+    cite: [interstroke_2016, aha_secondary_prevention_2021]
+  interstroke: {or: "1.84 (highest vs lowest tertile of ApoB/ApoA1)", par: "26.8%"}
+  managed: Lipids at the target your clinician sets.
+  limits: Benefit applies mainly to ischemic, atherosclerotic disease.
+- id: diet
+  name: Diet
+  long_term:
+    text: A healthier diet score was associated with lower stroke risk in INTERSTROKE.
+    cite: [interstroke_2016]
+  interstroke: {or: "0.60 (highest vs lowest diet-quality tertile, protective)", par: "23.2% (lower two tertiles)"}
+  managed: Diet rich in vegetables, fruit and whole grains, low in processed foods.
+  limits: Population association.
+- id: stress
+  name: Stress
+  seizure_trigger:
+    text: Stress was the most frequently reported seizure trigger in a clinic study.
+    cite: [ferlisi_precipitants_2014]
+  long_term:
+    text: Psychosocial stress was associated with stroke in INTERSTROKE.
+    cite: [interstroke_2016]
+  interstroke: {or: "2.20", par: "17.4%"}
+  managed: Support, sleep, and treatment of anxiety or depression where present.
+  limits: Self-reported triggers; association only.
+- id: osa
+  name: Obstructive sleep apnea
+  long_term:
+    text: >-
+      In a cohort of 1,022 people having sleep studies, obstructive sleep apnea was associated with stroke or death
+      independently of other risk factors, including hypertension.
+    cite: [yaggi_osa_2005]
+  managed: Diagnosis and treatment (for example CPAP) when present.
+  limits: Observational; treatment effect on stroke is not established by this study.

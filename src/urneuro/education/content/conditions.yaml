@@ -1,0 +1,404 @@
+# Disease atlas content. Each text block has three reading levels and the evidence ids it rests on.
+# Levels: patient (plain words), student (anatomy and physiology terms), clinician (concise, technical).
+# Every number quoted here was checked against the cited source's abstract (2026-12-13).
+# `scene` names a 3D view in education/scenes.py.
+
+conditions:
+
+# =====================================================================================================  EPILEPSY
+- id: epilepsy
+  title: Epilepsy
+  emergency: seizure
+  scene: epilepsy_overview
+  intro:
+    patient: >-
+      Epilepsy means the brain has a lasting tendency to produce seizures. A seizure is a burst of abnormal,
+      too-synchronised electrical activity in brain cells. What a seizure looks like depends on where it starts
+      and where it spreads.
+    student: >-
+      Epilepsy is a disease of the brain defined by at least two unprovoked seizures more than 24 hours apart, or one
+      unprovoked seizure with a high (at least 60%) recurrence risk, or an epilepsy syndrome.
+    clinician: >-
+      ILAE practical definition (2014): two unprovoked or reflex seizures more than 24 h apart; one unprovoked seizure
+      with recurrence probability of at least 60% over 10 years; or a diagnosed epilepsy syndrome.
+    cite: [ilae_definition_2014]
+  questions:
+    anatomy:
+      patient: >-
+        Seizures come from the cortex, the folded outer layer of the brain, and from closely linked structures such as
+        the hippocampus. In focal epilepsy, seizures start in one network on one side. In generalized epilepsy they
+        start in networks on both sides at once.
+      student: >-
+        Focal seizures arise within networks limited to one hemisphere; generalized seizures arise in, and rapidly
+        engage, bilaterally distributed networks. The mesial temporal lobe (hippocampus, amygdala, entorhinal cortex)
+        is the commonest source of focal seizures in adults who are evaluated for surgery.
+      clinician: >-
+        ILAE 2017 onset classes: focal, generalized, unknown. Epilepsy types: focal, generalized, combined generalized
+        and focal, unknown. Mesial temporal lobe epilepsy with hippocampal sclerosis is the most frequent substrate in
+        adult surgical series.
+      cite: [ilae_seizure_types_2017, ilae_epilepsy_classification_2017, ilae_hippocampal_sclerosis_2013]
+    physiology:
+      patient: >-
+        Normally, brain cells balance "go" signals and "stop" signals. In a seizure that balance tips: many cells fire
+        together, and the burst can spread along the brain's connections.
+      student: >-
+        Seizures reflect a shift in the balance of excitation (mainly glutamate) and inhibition (mainly GABA), with
+        abnormal synchrony. Activity propagates along existing anatomical connections, so epilepsy is increasingly
+        described as a network disorder.
+      clinician: >-
+        Ictogenesis involves excitation-inhibition imbalance and hypersynchrony within an epileptogenic network;
+        propagation follows structural connectivity (for example limbic, temporal-insular-frontal routes in TLE).
+      cite: [spencer_networks_2002, ilae_seizure_types_2017]
+    symptoms:
+      patient: >-
+        Symptoms match the job of the brain area involved. A seizure starting in the temporal lobe can bring a rising
+        feeling in the stomach, déjà vu, staring and lip-smacking, and memory gaps. One starting in the motor strip can
+        cause jerking of one hand or one side of the face.
+      student: >-
+        Semiology maps to the symptomatogenic zone: mesial temporal onset often gives epigastric aura, experiential
+        phenomena, behavioural arrest and oral or manual automatisms with impaired awareness; perirolandic onset gives
+        contralateral clonic activity.
+      clinician: >-
+        Semiology localises the symptomatogenic, not necessarily the epileptogenic, zone; early propagation can mislead.
+        Lateralising signs (for example dystonic posturing contralateral to onset) support but do not replace EEG and
+        imaging.
+      cite: [ilae_seizure_types_2017]
+    progression:
+      patient: >-
+        Many people become seizure-free with medicine. Some keep having seizures despite trying two suitable medicines
+        properly; this is called drug-resistant epilepsy, and other treatments such as surgery may then be
+        considered. Uncontrolled convulsive seizures carry a small risk of sudden death (SUDEP), which falls when
+        seizures are controlled.
+      student: >-
+        Drug resistance is defined as failure of two tolerated, appropriately chosen and used antiseizure medication
+        schedules to achieve sustained seizure freedom. SUDEP risk is about 1 per 1,000 adults with epilepsy per year
+        and rises with the frequency of generalized tonic-clonic seizures.
+      clinician: >-
+        ILAE drug resistance: failure of adequate trials of two tolerated, appropriately chosen and used ASM schedules.
+        AAN/AES 2017: SUDEP about 1.2/1,000 patient-years in adults and 0.22/1,000 in children; GTCS frequency is the
+        major risk factor.
+      cite: [ilae_drug_resistance_2010, sudep_guideline_2017]
+    action:
+      patient: >-
+        Take medicine regularly, sleep enough, limit alcohol, and keep a seizure diary. If seizures continue after two
+        medicines, ask about referral to a specialist epilepsy centre: surgery or a stimulation device can help some
+        people.
+      student: >-
+        First-line care is antiseizure medication chosen by seizure type and patient factors. Drug-resistant focal
+        epilepsy warrants comprehensive epilepsy-centre evaluation for resective, ablative or neuromodulation therapy.
+      clinician: >-
+        Refer after failure of two appropriate ASM trials. In drug-resistant mesial TLE, surgery outperformed continued
+        medical therapy in RCTs (Wiebe 2001: 58% vs 8% free of seizures impairing awareness at 1 year; ERSET 2012:
+        11/15 vs 0/23 seizure-free in year 2).
+      cite: [ilae_drug_resistance_2010, wiebe_surgery_rct_2001, engel_erset_2012, nice_ng217_2022]
+  topics:
+  - id: focal_generalized
+    title: Focal and generalized epilepsy
+    scene: focal_vs_generalized
+    patient: >-
+      Focal seizures start in one area on one side of the brain and may stay there or spread. Generalized seizures
+      involve both sides from the start. The difference matters because some medicines work better for one type.
+    advanced: >-
+      Onset (focal, generalized, unknown) and awareness (aware, impaired) are the first two classification axes.
+      Focal to bilateral tonic-clonic seizures begin focally and then propagate bilaterally.
+    cite: [ilae_seizure_types_2017, ilae_epilepsy_classification_2017]
+  - id: tle_hs
+    title: Temporal lobe epilepsy and hippocampal sclerosis
+    scene: tle_hs
+    patient: >-
+      The hippocampus, deep inside the temporal lobe, is a seahorse-shaped structure for forming memories. In
+      hippocampal sclerosis it is scarred and shrunken, and it often becomes the starting point of seizures. On MRI it
+      can look smaller and brighter on certain images.
+    advanced: >-
+      Hippocampal sclerosis shows segmental neuronal loss and gliosis, classically CA1 and CA4 (ILAE type 1). MRI shows
+      hippocampal atrophy, T2/FLAIR hyperintensity and loss of internal architecture. Outcome of surgery is generally
+      best when MRI, EEG and semiology agree.
+    cite: [ilae_hippocampal_sclerosis_2013, wiebe_surgery_rct_2001]
+  - id: onset_propagation
+    title: Seizure onset, spread and networks
+    scene: seizure_spread
+    animated: true
+    patient: >-
+      This animation shows one common pattern: a seizure starting in the left hippocampus and amygdala, spreading to
+      nearby temporal cortex, then to the insula and frontal lobe, and sometimes to the other side. Real seizures vary;
+      this is an illustration, not a recording.
+    advanced: >-
+      Illustrative mesial temporal propagation: hippocampus and amygdala, then entorhinal and parahippocampal cortex,
+      lateral temporal neocortex, insula and orbitofrontal cortex, then contralateral spread. Order and timing differ
+      between people; SEEG maps an individual's network.
+    cite: [spencer_networks_2002, jayakar_invasive_eeg_2016]
+  - id: interictal
+    title: Interictal spikes and possible structural effects
+    scene: interictal_structure
+    patient: >-
+      Between seizures, EEG can show brief "spikes". They help doctors find where seizures may come from. Some studies
+      find that people with long-standing epilepsy have thinner cortex in connected areas on average, but whether
+      spikes or seizures cause this is not settled.
+    advanced: >-
+      Interictal epileptiform discharges are a localising biomarker. Group studies report cortical thinning and
+      subcortical atrophy in common epilepsies, and some longitudinal data suggest progression in drug-resistant TLE;
+      causality (seizures, spikes, treatment, underlying cause) is unresolved. Shown as emerging evidence.
+    cite: [enigma_epilepsy_2018, bernhardt_thickness_progression_2009]
+    status: emerging
+  - id: memory_language
+    title: Seizures, memory, language and thinking
+    scene: memory_language_epilepsy
+    patient: >-
+      The temporal lobe on the language-dominant side (usually the left) supports word-finding and verbal memory; the
+      hippocampi support forming new memories. That is why memory or word-finding problems are common in temporal lobe
+      epilepsy, and why these functions are tested carefully before surgery.
+    advanced: >-
+      Dominant mesial and lateral temporal structures support verbal memory and naming; neuropsychological and language
+      lateralisation testing estimates risk of postoperative decline, which is higher after dominant-side resection.
+    cite: [sherman_neuropsych_2011, hickok_poeppel_2007]
+
+# ===========================================================================================  CEREBROVASCULAR
+- id: cerebrovascular
+  title: Stroke and cerebrovascular disease
+  emergency: stroke
+  scene: territories
+  intro:
+    patient: >-
+      The brain needs a constant blood supply. A stroke happens when an artery is blocked (ischemic stroke) or bursts
+      (hemorrhagic stroke), and brain tissue in that artery's area is damaged.
+    student: >-
+      Ischemic stroke results from arterial occlusion, hemorrhagic stroke from vessel rupture into brain tissue
+      (intracerebral hemorrhage) or the subarachnoid space. Deficits follow the vascular territory involved.
+    clinician: >-
+      Management is time-critical for ischemic stroke (IV thrombolysis, thrombectomy for large-vessel occlusion) and
+      for hemorrhage (blood pressure, reversal of anticoagulation, aneurysm securing).
+    cite: [aha_ais_2019, aha_ich_2022, aha_sah_2023]
+  questions:
+    anatomy:
+      patient: >-
+        Three main arteries feed each side of the brain's surface: the anterior (ACA), middle (MCA) and posterior
+        (PCA) cerebral arteries. They are linked at the base of the brain by a ring called the circle of Willis. Small
+        perforating arteries feed deep structures.
+      student: >-
+        ACA supplies the medial frontal and parietal cortex; MCA the lateral convexity, insula and, through
+        lenticulostriate perforators, the basal ganglia and internal capsule; PCA the occipital lobe, inferior temporal
+        lobe and thalamus. Watershed zones lie at the borders between territories.
+      clinician: >-
+        Territory boundaries are variable between individuals; maps here are approximate (after Tatu et al. 1998).
+      cite: [tatu_territories_1998]
+    physiology:
+      patient: >-
+        Without blood flow, brain cells run out of energy within minutes. Around the dying core there may be tissue
+        that is struggling but can still be saved if blood flow returns quickly.
+      student: >-
+        Ischemia produces an irreversibly injured core surrounded by hypoperfused but potentially salvageable penumbra;
+        reperfusion therapies aim to rescue the penumbra. Hemorrhage injures tissue by mass effect and secondary injury.
+      clinician: >-
+        Perfusion-imaging selection (core-penumbra mismatch) underpinned late-window thrombectomy trials (DAWN, DEFUSE 3).
+      cite: [aha_ais_2019, dawn_2018, defuse3_2018]
+    symptoms:
+      patient: >-
+        Symptoms come on suddenly and depend on the territory: face drooping, arm weakness, speech trouble, loss of
+        vision on one side, or severe sudden headache in a bleed. Call emergency services immediately.
+      student: >-
+        Dominant MCA: contralateral face and arm weakness and sensory loss, aphasia. Non-dominant MCA: neglect. ACA:
+        contralateral leg weakness. PCA: contralateral homonymous hemianopia. Subarachnoid hemorrhage: thunderclap
+        headache.
+      clinician: >-
+        Syndromes are probabilistic; imaging defines the lesion. Acute decisions rely on time last known well, deficit
+        severity and imaging.
+      cite: [aha_ais_2019, asa_stroke_symptoms, aha_sah_2023]
+    progression:
+      patient: >-
+        Some recovery is common in the weeks and months after a stroke, helped by rehabilitation. Having one stroke
+        raises the risk of another, which is why prevention matters.
+      student: >-
+        Recovery reflects resolution of edema, reperfusion and neural reorganisation; recurrence risk is highest early
+        and is reduced by secondary prevention.
+      clinician: >-
+        Secondary prevention per AHA/ASA 2021: antithrombotic therapy by mechanism, blood pressure and lipid targets,
+        diabetes control, smoking cessation, physical activity, and treatment of atrial fibrillation and carotid disease.
+      cite: [aha_secondary_prevention_2021]
+    action:
+      patient: >-
+        In an emergency: call immediately; clot-busting medicine and clot removal work best the earlier they are given.
+        Long term: control blood pressure, cholesterol and diabetes, stop smoking, stay active and take prescribed
+        medicines.
+      student: >-
+        IV thrombolysis improved outcomes when given within 3 hours in the NINDS trial; thrombectomy reduces disability
+        in large-vessel occlusion.
+      clinician: >-
+        NINDS rt-PA: at least 30% more likely to have minimal or no disability at 3 months; symptomatic ICH 6.4% vs 0.6%.
+        HERMES: adjusted common OR 2.49 for reduced disability, NNT 2.6 to reduce disability by at least one mRS level.
+      cite: [ninds_tpa_1995, hermes_2016, aha_ais_2019, aha_secondary_prevention_2021]
+  topics:
+  - id: ischemic_hemorrhagic
+    title: Ischemic and hemorrhagic stroke
+    scene: ischemic_vs_hemorrhagic
+    patient: >-
+      Most strokes are caused by a blocked artery. A smaller share are bleeds into the brain. They look alike at first,
+      which is why a brain scan is needed before treatment.
+    advanced: >-
+      Non-contrast CT excludes hemorrhage before thrombolysis. Intracerebral hemorrhage is managed with blood pressure
+      control, anticoagulant reversal and, in selected cases, surgery.
+    cite: [aha_ais_2019, aha_ich_2022]
+  - id: lvo
+    title: Large vessel occlusion
+    scene: mca_occlusion
+    animated: true
+    patient: >-
+      When a large artery such as the middle cerebral artery is blocked, a big area of brain is at risk. This
+      illustration shows the damaged core growing into the surrounding at-risk tissue over time if blood flow is not
+      restored. Timing in real strokes varies widely.
+    advanced: >-
+      Illustrative core growth into penumbra in an M1 occlusion. Thrombectomy benefit is established within 6 hours and,
+      with imaging selection, up to 24 hours.
+    cite: [hermes_2016, dawn_2018, defuse3_2018]
+  - id: aneurysm_avm
+    title: Aneurysms and arteriovenous malformations
+    scene: aneurysm_avm
+    patient: >-
+      An aneurysm is a balloon-like bulge in an artery wall, often at a branch point of the circle of Willis. If it
+      bursts it causes bleeding around the brain. An arteriovenous malformation (AVM) is a tangle where arteries connect
+      directly to veins without the normal small vessels between them.
+    advanced: >-
+      Unruptured aneurysm management weighs rupture risk (size, location, growth, history) against treatment risk. For
+      unruptured AVMs, ARUBA found medical management alone superior for death or stroke over about 33 months
+      (10.1% vs 30.7%), a finding debated for its short follow-up.
+    cite: [aha_unruptured_aneurysm_2015, aha_sah_2023, aruba_2014]
+  - id: small_vessel
+    title: Cerebral small vessel disease
+    scene: small_vessel
+    patient: >-
+      Small vessel disease affects the tiny arteries that feed deep parts of the brain. It often builds up silently,
+      showing on MRI as bright spots in white matter or small old strokes, and is strongly linked to high blood
+      pressure.
+    advanced: >-
+      STRIVE imaging features: recent small subcortical infarcts, lacunes, white matter hyperintensities, perivascular
+      spaces, microbleeds and atrophy.
+    cite: [strive_2013, aha_vcid_2011]
+  - id: vci
+    title: Vascular cognitive impairment
+    scene: vascular_cognitive
+    patient: >-
+      Damage to blood vessels can slowly affect thinking, especially speed and planning. Controlling blood pressure and
+      other vascular risks is the main way to lower the chance of further damage.
+    advanced: >-
+      Vascular contributions to cognitive impairment span strategic infarcts, multiple infarcts and small vessel
+      disease, often mixed with neurodegenerative pathology. In SPRINT MIND, intensive blood pressure control did not
+      significantly reduce probable dementia but did reduce mild cognitive impairment.
+    cite: [aha_vcid_2011, sprint_mind_2019]
+
+# ===========================================================================================  CEREBRAL ATROPHY
+- id: atrophy
+  title: Brain atrophy and neurodegeneration
+  emergency: none
+  scene: atrophy_overview
+  intro:
+    patient: >-
+      Atrophy means loss of brain tissue. Some loss happens with normal ageing. Faster or patterned loss can be a sign
+      of disease such as Alzheimer's disease.
+    student: >-
+      Atrophy appears as cortical thinning, enlarged sulci and ventricles, and reduced volume of structures such as the
+      hippocampus. The pattern helps distinguish ageing from neurodegenerative disease.
+    clinician: >-
+      Healthy ageing shows measurable atrophy even over one year; Alzheimer's disease shows early medial temporal
+      involvement that follows the spread of tau pathology.
+    cite: [fjell_aging_2009, braak_1991]
+  questions:
+    anatomy:
+      patient: >-
+        In normal ageing, brain tissue thins slowly in many areas. In Alzheimer's disease, the memory areas on the inner
+        temporal lobe (hippocampus and entorhinal cortex) are usually affected early, and the fluid spaces (ventricles)
+        enlarge as tissue is lost.
+      student: >-
+        Tau neurofibrillary pathology typically begins in transentorhinal and entorhinal cortex, then hippocampus, then
+        association neocortex (Braak stages). Hippocampal volume loss on MRI is an early structural marker.
+      clinician: >-
+        Hippocampal volume in MCI is associated with later conversion to AD at the group level (Jack 1999); the 2024
+        Alzheimer's Association criteria define AD biologically, with imaging atrophy as a downstream marker.
+      cite: [braak_1991, jack_mci_hippocampus_1999, aa_criteria_2024]
+    physiology:
+      patient: >-
+        Brain cells and their connections are lost. In Alzheimer's disease this is linked to abnormal proteins
+        (amyloid and tau) building up over many years before symptoms.
+      student: >-
+        Amyloid plaques and tau tangles accompany synaptic and neuronal loss; atrophy tracks tau and neurodegeneration
+        more closely than amyloid.
+      clinician: >-
+        Biomarker sequence (amyloid, then tau, then neurodegeneration, then symptoms) underpins current staging
+        frameworks; its universality is debated.
+      cite: [aa_criteria_2024, braak_1991]
+      status: emerging
+    symptoms:
+      patient: >-
+        Early symptoms often include forgetting recent conversations or repeating questions, because memory areas are
+        affected first. Language, planning or visual problems can follow as other areas are involved.
+      student: >-
+        Amnestic presentation reflects medial temporal involvement; atypical variants (logopenic, posterior cortical,
+        frontal) follow their regional atrophy patterns.
+      clinician: >-
+        MCI is a risk state; annual progression is variable. AAN 2018 recommends assessment for reversible contributors
+        and counselling.
+      cite: [aan_mci_2018]
+    progression:
+      patient: >-
+        Atrophy usually progresses over years. Lost brain tissue does not grow back, but the speed of decline differs
+        a lot between people, and other health problems can make it worse.
+      student: >-
+        Neurodegenerative atrophy is not reversible; rates vary by disease stage, comorbidity (especially vascular) and
+        individual factors.
+      clinician: >-
+        Anti-amyloid antibodies modestly slow decline in early symptomatic AD (CLARITY AD: CDR-SB difference -0.45 at 18
+        months; TRAILBLAZER-ALZ 2: -0.7 at 76 weeks in the combined population) with ARIA risk.
+      cite: [clarity_ad_2023, trailblazer_alz2_2023]
+    action:
+      patient: >-
+        Things that may lower risk or support brain health include treating high blood pressure, staying physically
+        active, not smoking, treating hearing loss and staying socially and mentally engaged. These do not reverse
+        atrophy that has already happened.
+      student: >-
+        Modifiable risk factors account for a substantial share of dementia risk at the population level; multidomain
+        interventions (FINGER) produced a small cognitive benefit in at-risk older adults.
+      clinician: >-
+        FINGER: between-group difference in NTB change 0.022 per year (95% CI 0.002 to 0.042). Population attributable
+        fractions in the Lancet Commission assume causality and do not translate to individual risk.
+      cite: [lancet_commission_2024, finger_2015, nice_ng97_2018]
+  topics:
+  - id: aging_vs_pathology
+    title: Normal ageing versus pathological atrophy
+    scene: aging_vs_ad
+    animated: true
+    patient: >-
+      This illustration compares slow, even thinning with ageing against faster loss focused on memory areas, with
+      enlarging fluid spaces. The changes are exaggerated so they can be seen; they are not measurements of anyone.
+    advanced: >-
+      Exaggerated illustration: diffuse mild thinning versus medial temporal-predominant atrophy with ventricular
+      enlargement. Not to scale.
+    cite: [fjell_aging_2009, jack_mci_hippocampus_1999]
+  - id: braak
+    title: Where Alzheimer's changes usually begin
+    scene: braak_spread
+    animated: true
+    patient: >-
+      Tau protein changes usually begin in the entorhinal cortex, then the hippocampus, then spread to wider areas of
+      the cortex. This order explains why memory is often affected first.
+    advanced: >-
+      Simplified Braak sequence: transentorhinal/entorhinal (I-II), limbic including hippocampus (III-IV), isocortical
+      association areas (V-VI).
+    cite: [braak_1991]
+  - id: hippocampus_ventricles
+    title: Hippocampal volume loss and ventricular enlargement
+    scene: hippocampus_ventricles
+    patient: >-
+      The hippocampus shrinks and the fluid-filled ventricles get bigger as tissue is lost. Doctors can see both on MRI.
+    advanced: >-
+      Hippocampal atrophy and ventricular enlargement are imaging markers of neurodegeneration; they are not specific to
+      Alzheimer's disease.
+    cite: [jack_mci_hippocampus_1999, aa_criteria_2024]
+  - id: modifiable
+    title: What can and cannot be changed
+    scene: modifiable_vs_not
+    patient: >-
+      Some risks can be changed, such as blood pressure, activity, smoking and hearing care. Others cannot, such as
+      age and genes. Changing risks may slow future damage; it does not undo tissue already lost.
+    advanced: >-
+      Population-level evidence supports managing vascular and lifestyle risk factors; trial evidence for slowing
+      atrophy in individuals is limited. One exercise RCT reported a 2% hippocampal volume increase in healthy older
+      adults (emerging, single trial).
+    cite: [lancet_commission_2024, erickson_exercise_2011, finger_2015]

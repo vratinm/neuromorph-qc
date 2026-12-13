@@ -38,6 +38,28 @@ Other optional local settings: `yael_browser` (the browser the *Open in YAEL* bu
 `group_defining_covariates` (covariates that define the groups on the Group differences page, so they are not
 shown as a balance check). Both are commented examples in `config.yaml`, which lists every key with comments.
 
+
+## Urneuro Learn (patient education)
+
+Interactive explanations of epilepsy, stroke and cerebrovascular disease, and brain atrophy, for patients, students
+and clinicians. It appears as the **Learn** group in the main app and can also run on its own, with no patient data:
+
+```bash
+streamlit run education_site.py --server.port 8502
+```
+
+- **Pages:** disease atlas (five questions per condition, topic views, animations), anatomy and pathways, lifestyle
+  and risk (short-term seizure triggers kept apart from long-term risk; population figures only, no individual
+  prediction), what the neurologist does, surgery and procedures (normal / disease / after), patient journeys,
+  evidence library, and a clinician-only view of the selected patient's reviewed findings (main app only).
+- **Anatomy:** FreeSurfer's fsaverage template, read at run time from the local FreeSurfer install (not committed).
+  Pathways and arteries are labelled schematic; vascular territories are approximate.
+- **Evidence:** every statement cites `src/urneuro/education/content/evidence.yaml`. Run
+  `python scripts/verify_evidence.py` to re-check every DOI against Crossref; `tests/test_education.py` fails on any
+  unknown or unverified citation.
+- **Adding content:** edit the YAML files in `src/urneuro/education/content/` (conditions, structures, risk factors,
+  care, procedures, journeys) and, for new 3D views, add a function in `education/scenes.py`.
+
 ## Command line
 
 | Command | What it does | Main outputs (`outputs/<subject>/…`) |

@@ -33,5 +33,15 @@ pages = {
                   st.Page("pages/longitudinal_research.py", title="Longitudinal Analytics"),
                   st.Page("pages/group_differences.py", title="Group differences"),
                   st.Page("pages/structure_function.py", title="Structure and function")],
+    # Patient education (also served alone, without patient data, by education_site.py)
+    "Learn": [st.Page("pages/learn/home.py", title="Learn", url_path="learn"),
+              st.Page("pages/learn/atlas.py", title="Disease atlas", url_path="learn-atlas"),
+              st.Page("pages/learn/anatomy.py", title="Anatomy and pathways", url_path="learn-anatomy"),
+              st.Page("pages/learn/lifestyle.py", title="Lifestyle and risk", url_path="learn-lifestyle"),
+              st.Page("pages/learn/neurologist.py", title="What the neurologist does", url_path="learn-neurologist"),
+              st.Page("pages/learn/procedures.py", title="Surgery and procedures", url_path="learn-procedures"),
+              st.Page("pages/learn/journey.py", title="Patient journeys", url_path="learn-journeys"),
+              st.Page("pages/learn/evidence.py", title="Evidence library", url_path="learn-evidence"),
+              st.Page("pages/learn/personal.py", title="This patient's anatomy", url_path="learn-patient")],
 }
 st.navigation(pages).run()

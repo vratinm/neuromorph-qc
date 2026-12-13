@@ -1,0 +1,32 @@
+# Emergency guidance shown on every education page that covers the condition. US emergency number shown;
+# the text says to use the local number elsewhere.
+
+seizure:
+  title: Seizure emergency
+  call_if:
+    - A convulsive seizure lasts 5 minutes or longer
+    - Seizures repeat without the person recovering in between
+    - The person has trouble breathing or does not wake up afterwards
+    - The person is injured, the seizure happened in water, or the person is pregnant or has diabetes
+    - It is the person's first seizure
+  do:
+    - Stay with them, time the seizure, and move hard objects away
+    - Turn them on their side once the jerking stops; put nothing in their mouth
+  note: >-
+    A convulsive seizure lasting 5 minutes or more is treated as status epilepticus, a medical emergency. Follow any
+    rescue-medicine plan your clinician has given you.
+  cite: [ilae_status_definition_2015, aes_status_guideline_2016, cdc_seizure_first_aid]
+
+stroke:
+  title: Stroke emergency
+  call_if:
+    - "Face drooping: one side of the face droops or is numb"
+    - "Arm weakness: one arm is weak or numb, or drifts down when both are raised"
+    - "Speech difficulty: slurred or strange speech, or trouble understanding"
+    - Sudden loss of vision, severe sudden headache, or sudden loss of balance
+  do:
+    - Call emergency services immediately, even if symptoms go away
+    - Note the time the symptoms started or when the person was last seen well
+    - Do not drive yourself to hospital
+  note: Treatments that restore blood flow work best the earlier they are given.
+  cite: [asa_stroke_symptoms, aha_ais_2019]

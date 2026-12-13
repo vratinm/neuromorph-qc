@@ -1,0 +1,137 @@
+# "What the neurologist does": tests and treatments, with where they act and why choices differ.
+# `scene` names a 3D view in education/scenes.py (optional).
+
+sections:
+- condition: epilepsy
+  title: Epilepsy
+  items:
+  - id: eeg
+    title: Routine EEG and video-EEG monitoring
+    what: >-
+      Small sensors on the scalp record the brain's electrical activity. A routine EEG lasts under an hour; video-EEG
+      monitoring records for days in hospital, filming seizures so they can be matched with the recording.
+    why: >-
+      Abnormal discharges help confirm epilepsy, classify it as focal or generalized, and point to where seizures start.
+      Capturing typical seizures is essential before surgery is considered.
+    who: Neurologist or epileptologist, EEG technologists, epilepsy monitoring unit nurses.
+    cite: [aan_aes_first_seizure_2015, nice_ng217_2022]
+  - id: mri
+    title: Structural MRI and functional imaging
+    what: >-
+      MRI shows the brain's structure, for example hippocampal sclerosis or a malformation of cortical development.
+      Functional tests (such as PET, SPECT or functional MRI) show metabolism, blood flow or where language lives.
+    why: A visible cause that agrees with EEG and seizure symptoms makes surgery more likely to succeed.
+    who: Neuroradiologist, nuclear medicine specialist, epileptologist.
+    cite: [aan_aes_first_seizure_2015, ilae_hippocampal_sclerosis_2013]
+  - id: asm
+    title: Antiseizure medications and how they work
+    scene: asm_targets
+    what: >-
+      Most antiseizure medicines calm over-excited brain cells. Some block sodium channels so cells cannot fire rapidly
+      (for example carbamazepine, lamotrigine, lacosamide). Levetiracetam binds a protein in the nerve ending (SV2A)
+      that releases chemical messengers. Others strengthen the brain's main "stop" signal, GABA (for example
+      benzodiazepines), or act on several targets (for example valproate, topiramate).
+    why: >-
+      Choice depends on seizure type and epilepsy syndrome, age, sex and pregnancy plans, other conditions, other
+      medicines and side effects. Some medicines can worsen certain generalized seizure types.
+    who: Neurologist; pharmacist for interactions.
+    cite: [sills_asm_mechanisms_2020, aan_aes_new_onset_asm_2018, nice_ng217_2022]
+  - id: monitoring
+    title: Medication selection and monitoring
+    what: Starting one medicine, increasing slowly, checking response, side effects and sometimes blood levels or tests.
+    why: >-
+      If two suitable medicines, used properly, have not stopped seizures, epilepsy is called drug-resistant and
+      referral to a specialist epilepsy service, including assessment for surgery, is advised.
+    who: Neurologist, epilepsy nurse specialist.
+    cite: [ilae_drug_resistance_2010, nice_ng217_2022]
+  - id: neuropsych
+    title: Neuropsychological testing
+    what: Pencil-and-paper and computer tests of memory, language, attention and mood.
+    why: Shows which functions are strong or weak, helps localise the affected network, and estimates the risk to memory and language from surgery.
+    who: Neuropsychologist.
+    cite: [sherman_neuropsych_2011]
+  - id: drug_resistant
+    title: Evaluation of drug-resistant epilepsy
+    what: Video-EEG, high-resolution MRI, neuropsychology and, when needed, functional imaging and invasive EEG (SEEG).
+    why: To find out whether seizures start in one area that can be removed, ablated or modulated safely.
+    who: Comprehensive epilepsy centre team.
+    cite: [ilae_drug_resistance_2010, jayakar_invasive_eeg_2016, engel_erset_2012]
+
+- condition: atrophy
+  title: Cognitive decline and neurodegeneration
+  items:
+  - id: cognitive_assessment
+    title: Cognitive assessments
+    what: Short screening tests and, when needed, detailed neuropsychological testing, plus a history from someone who knows the person well.
+    why: Distinguishes normal ageing, mild cognitive impairment and dementia, and looks for treatable contributors (for example medicines, mood, sleep, vitamin or thyroid problems).
+    who: Neurologist, geriatrician, neuropsychologist.
+    cite: [aan_mci_2018, nice_ng97_2018]
+  - id: imaging_biomarkers
+    title: Structural imaging and biomarkers
+    scene: hippocampus_ventricles
+    what: MRI to look at atrophy patterns and vascular damage; amyloid or tau PET and spinal fluid or blood tests in selected people.
+    why: Biomarkers show whether Alzheimer's disease proteins are present, which matters for diagnosis and for anti-amyloid treatment eligibility.
+    who: Neurologist, neuroradiologist, nuclear medicine specialist.
+    cite: [aa_criteria_2024, jack_mci_hippocampus_1999]
+  - id: ad_treatments
+    title: Symptomatic and disease-modifying treatments
+    what: >-
+      Cholinesterase inhibitors and memantine can help symptoms in some people. Anti-amyloid antibodies (lecanemab,
+      donanemab) remove amyloid and modestly slowed decline in early Alzheimer's disease in trials.
+    why: >-
+      Antibodies are only for early, biomarker-confirmed disease, need regular MRI monitoring for ARIA (brain swelling or
+      small bleeds), and do not stop or reverse the disease.
+    who: Dementia specialist team.
+    cite: [nice_ng97_2018, clarity_ad_2023, trailblazer_alz2_2023]
+  - id: risk_management
+    title: Managing modifiable risk factors
+    what: Blood pressure, diabetes, hearing, physical activity, smoking and social engagement.
+    why: These are linked to dementia risk at the population level; a multidomain programme gave a small cognitive benefit in one large trial.
+    who: Primary care, neurologist.
+    cite: [lancet_commission_2024, finger_2015, sprint_mind_2019]
+  - id: rehab_support
+    title: Cognitive rehabilitation and supportive care
+    what: Strategies and aids for memory, support for carers, planning for the future and safety.
+    why: Improves daily functioning and wellbeing even when the disease itself cannot be reversed.
+    who: Occupational therapist, social worker, nurse specialist.
+    cite: [nice_ng97_2018]
+
+- condition: cerebrovascular
+  title: Stroke and cerebrovascular disease
+  items:
+  - id: bp_lipids
+    title: Blood pressure and cholesterol management
+    what: Medicines and lifestyle changes to reach targets set by the care team.
+    why: High blood pressure is the largest modifiable contributor to stroke; lipid lowering reduces recurrence after atherosclerotic ischemic stroke.
+    who: Neurologist, primary care.
+    cite: [interstroke_2016, aha_secondary_prevention_2021]
+  - id: antithrombotic
+    title: Antiplatelet and anticoagulant therapy
+    scene: antithrombotic
+    what: >-
+      Antiplatelet medicines (for example aspirin, clopidogrel) make platelets less sticky. Anticoagulants block the
+      clotting cascade and are used mainly when a clot forms in the heart, for example in atrial fibrillation.
+    why: The choice depends on what caused the stroke; using the wrong type can add bleeding risk without benefit.
+    who: Stroke neurologist, cardiologist.
+    cite: [aha_secondary_prevention_2021]
+  - id: thrombolysis
+    title: Intravenous thrombolysis
+    scene: mca_occlusion
+    what: A clot-dissolving medicine given into a vein after a brain scan rules out bleeding.
+    why: >-
+      In the NINDS trial, people treated within 3 hours were at least 30% more likely to have minimal or no disability
+      at 3 months; symptomatic brain bleeding occurred in 6.4% versus 0.6% with placebo.
+    who: Emergency and stroke team.
+    cite: [ninds_tpa_1995, aha_ais_2019]
+  - id: prevention
+    title: Primary and secondary stroke prevention
+    what: Primary prevention lowers the chance of a first stroke; secondary prevention lowers the chance of another.
+    why: Many risk factors are modifiable; their combined population share of stroke risk was about 90% in INTERSTROKE.
+    who: Primary care, neurologist, cardiologist.
+    cite: [interstroke_2016, aha_secondary_prevention_2021]
+  - id: rehab_followup
+    title: Rehabilitation and long-term follow-up
+    what: Physiotherapy, occupational and speech therapy, mood support and regular review of risk factors.
+    why: Recovery continues for months; follow-up keeps prevention on track.
+    who: Rehabilitation team, neurologist.
+    cite: [aha_secondary_prevention_2021]

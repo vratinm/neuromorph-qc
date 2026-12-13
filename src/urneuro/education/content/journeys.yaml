@@ -1,0 +1,144 @@
+# Patient journeys: steps in order, with why each happens, who does it, and how it shapes the next decision.
+# `branch` lists the possible next steps when the path divides. Steps are typical; not every patient has all of them.
+
+journeys:
+- id: epilepsy
+  title: Epilepsy, from diagnosis to surgery
+  steps:
+  - id: diagnosis
+    title: Diagnosis
+    why: Confirm that the events are seizures, classify them, and look for a cause.
+    who: Neurologist, EEG and MRI teams
+    decides: Whether to start medicine, and which type.
+    cite: [ilae_definition_2014, aan_aes_first_seizure_2015]
+  - id: medication
+    title: Medication management
+    why: Most people are treated with antiseizure medicine first.
+    who: Neurologist, epilepsy nurse
+    decides: If seizures stop, continue and review. If two suitable medicines fail, consider drug resistance.
+    cite: [aan_aes_new_onset_asm_2018, nice_ng217_2022]
+  - id: drug_resistance
+    title: Evaluation for drug resistance
+    why: Check the diagnosis, adherence and whether the medicines tried were appropriate.
+    who: Epilepsy specialist
+    decides: Whether to refer for presurgical evaluation.
+    cite: [ilae_drug_resistance_2010]
+  - id: presurgical
+    title: Presurgical workup
+    why: Video-EEG, high-resolution MRI, neuropsychology and functional tests look for a single, safely treatable seizure source.
+    who: Comprehensive epilepsy centre
+    decides: Whether the picture is clear enough to treat, or invasive EEG is needed.
+    cite: [jayakar_invasive_eeg_2016, sherman_neuropsych_2011]
+  - id: conference
+    title: Multidisciplinary conference
+    why: Neurologists, neurosurgeons, neuroradiologists and neuropsychologists review all results together.
+    who: Epilepsy surgery team
+    decides: Proceed to surgery, to SEEG, to neuromodulation, or continue medicines.
+    cite: [jayakar_invasive_eeg_2016]
+  - id: seeg
+    title: SEEG when indicated
+    why: Records seizures from inside the brain when non-invasive tests disagree or point to deep or several areas.
+    who: Neurosurgeon, epileptologist
+    decides: Where seizures start and whether that area can be treated safely.
+    cite: [jayakar_invasive_eeg_2016]
+    procedure: seeg
+  - id: treatment
+    title: Resection, ablation or neuromodulation
+    why: Remove or ablate the seizure source if it is safe; otherwise modulate the network.
+    who: Neurosurgeon
+    decides: The treatment option.
+    branch: [atl, sah, litt, rns, dbs, vns]
+    cite: [wiebe_surgery_rct_2001, wu_litt_2019, morrell_rns_2011, fisher_sante_2010, aan_vns_2013]
+  - id: followup
+    title: Postoperative follow-up
+    why: Track seizures, memory, mood and medicines; consider tapering medicines in some people after a seizure-free period.
+    who: Epilepsy team
+    decides: Medication plan and further treatment if seizures return.
+    cite: [nice_ng217_2022]
+
+- id: stroke
+  title: Acute stroke
+  steps:
+  - id: recognise
+    title: Recognise and call
+    why: Treatments work best the earlier they start.
+    who: Anyone nearby; emergency services
+    decides: Transfer to a stroke-ready hospital.
+    cite: [asa_stroke_symptoms, aha_ais_2019]
+  - id: imaging
+    title: Emergency brain imaging
+    why: CT rules out bleeding; CT angiography finds a blocked large artery; perfusion imaging can show tissue still at risk.
+    who: Emergency and stroke team, radiologist
+    decides: Thrombolysis, thrombectomy, or hemorrhage management.
+    cite: [aha_ais_2019, dawn_2018, defuse3_2018]
+  - id: reperfusion
+    title: Thrombolysis or thrombectomy
+    why: Restoring blood flow can save tissue that is not yet lost.
+    who: Stroke neurologist, neurointerventionalist
+    decides: Admission to the stroke unit.
+    branch: [thrombectomy]
+    cite: [ninds_tpa_1995, hermes_2016]
+  - id: stroke_unit
+    title: Stroke unit care
+    why: Monitoring, swallow checks, preventing complications, and finding the cause of the stroke.
+    who: Stroke team
+    decides: Secondary prevention plan; decompressive surgery if dangerous swelling develops.
+    branch: [craniectomy]
+    cite: [aha_ais_2019, decompressive_pooled_2007]
+  - id: prevention
+    title: Secondary prevention and rehabilitation
+    why: Lower the chance of another stroke and recover function.
+    who: Neurologist, rehabilitation team, primary care
+    decides: Long-term follow-up.
+    cite: [aha_secondary_prevention_2021]
+
+- id: aneurysm
+  title: Aneurysm evaluation
+  steps:
+  - id: found
+    title: Aneurysm found
+    why: Either after a bleed (emergency) or by chance on a scan done for another reason.
+    who: Neurologist, neurosurgeon, neuroradiologist
+    decides: Emergency treatment after rupture; risk assessment if unruptured.
+    cite: [aha_sah_2023, aha_unruptured_aneurysm_2015]
+  - id: risk
+    title: Weigh rupture risk against treatment risk
+    why: Size, location, shape, growth, age and health all matter; many small unruptured aneurysms are monitored.
+    who: Cerebrovascular team
+    decides: Monitor, coil, clip, or flow-divert.
+    branch: [coiling, clipping, flow_diversion]
+    cite: [aha_unruptured_aneurysm_2015]
+  - id: followup
+    title: Follow-up imaging and risk-factor control
+    why: Check that the aneurysm stays sealed or stable; control blood pressure and stop smoking.
+    who: Cerebrovascular team, primary care
+    decides: Further treatment if it grows or recurs.
+    cite: [aha_unruptured_aneurysm_2015, aha_sah_2023]
+
+- id: cognitive
+  title: Cognitive decline
+  steps:
+  - id: concern
+    title: First concern
+    why: Memory or thinking changes noticed by the person or family.
+    who: Primary care
+    decides: Referral for assessment.
+    cite: [nice_ng97_2018]
+  - id: assessment
+    title: Cognitive assessment and reversible causes
+    why: Distinguish normal ageing, mild cognitive impairment and dementia; check for treatable contributors.
+    who: Neurologist, geriatrician, neuropsychologist
+    decides: Whether further tests are needed.
+    cite: [aan_mci_2018, nice_ng97_2018]
+  - id: imaging
+    title: MRI and biomarkers
+    why: Atrophy pattern, vascular damage, and Alzheimer's proteins where relevant.
+    who: Neurologist, neuroradiologist
+    decides: Diagnosis and treatment eligibility.
+    cite: [aa_criteria_2024, jack_mci_hippocampus_1999]
+  - id: treatment
+    title: Treatment and support
+    why: Symptomatic medicines, anti-amyloid treatment for eligible early Alzheimer's disease, risk-factor management, and support for daily life.
+    who: Dementia specialist team, primary care, carers
+    decides: Ongoing plan and follow-up.
+    cite: [nice_ng97_2018, clarity_ad_2023, lancet_commission_2024]

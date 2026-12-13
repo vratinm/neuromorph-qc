@@ -1,0 +1,348 @@
+# Anatomy and pathway explorer. `show` says what to draw on the template:
+#   cortex: Desikan-Killiany region names; aseg: deep structure names (both sides unless a side is given);
+#   pathways / arteries: names from education/anatomy3d.py (schematic lines).
+# Anatomy statements are standard neuroanatomy (shown in the app as such); `cite` lists the sources for the
+# clinical and network claims and reference atlases for further reading.
+
+groups:
+- id: memory
+  title: Memory and cognition
+- id: language
+  title: Language
+- id: movement
+  title: Movement and sensation
+- id: vision
+  title: Vision
+- id: vascular
+  title: Blood supply
+
+structures:
+# ------------------------------------------------------------------ memory
+- id: hippocampus
+  group: memory
+  name: Hippocampus
+  show: {aseg: [Left hippocampus, Right hippocampus], glass: true}
+  connections: [entorhinal, fornix, papez, amygdala]
+  function: Forms new long-term memories of facts and events and links them to place and time.
+  patient: >-
+    A curved structure deep in each temporal lobe. Without it, new memories do not stick, even though old memories
+    and skills often remain.
+  advanced: >-
+    Trisynaptic circuit (entorhinal cortex to dentate gyrus to CA3 to CA1) with output through subiculum and fornix.
+    Left hippocampus is weighted to verbal memory in most people, right to non-verbal memory.
+  disorders: [Temporal lobe epilepsy with hippocampal sclerosis, Alzheimer's disease, Hypoxic injury]
+  injury: Difficulty forming new memories; bilateral damage causes severe amnesia.
+  cite: [ilae_hippocampal_sclerosis_2013, jack_mci_hippocampus_1999, sherman_neuropsych_2011]
+- id: entorhinal
+  group: memory
+  name: Entorhinal cortex
+  show: {cortex: [entorhinal, parahippocampal]}
+  connections: [hippocampus, papez]
+  function: Main gateway between the hippocampus and the rest of the cortex.
+  patient: >-
+    The doorway for information going into and out of the hippocampus. It is one of the first areas affected in
+    Alzheimer's disease.
+  advanced: >-
+    Layer II projects via the perforant path to the dentate gyrus; transentorhinal and entorhinal cortex are the
+    earliest sites of neurofibrillary tangles (Braak I-II).
+  disorders: [Alzheimer's disease, Mesial temporal lobe epilepsy]
+  injury: Memory impairment and disorientation.
+  cite: [braak_1991, desikan_atlas_2006]
+- id: amygdala
+  group: memory
+  name: Amygdala
+  show: {aseg: [Left amygdala, Right amygdala], glass: true}
+  connections: [hippocampus, entorhinal]
+  function: Detects emotional importance, especially threat, and strengthens emotional memories.
+  patient: >-
+    An almond-shaped cluster just in front of the hippocampus. Seizures starting here often begin with fear or a
+    rising feeling in the stomach.
+  advanced: >-
+    Frequent ictal onset or early spread site in mesial TLE; removed in selective amygdalohippocampectomy and an
+    important laser-ablation target.
+  disorders: [Mesial temporal lobe epilepsy]
+  injury: Reduced recognition of fear; altered emotional memory.
+  cite: [ilae_seizure_types_2017, wu_litt_2019]
+- id: fornix
+  group: memory
+  name: Fornix
+  show: {pathways: [Fornix], aseg: [Left hippocampus, Right hippocampus], glass: true}
+  connections: [hippocampus, papez]
+  function: Main output bundle of the hippocampus, carrying signals to the mammillary bodies and beyond.
+  patient: An arched cable of nerve fibres leaving the hippocampus. Damage to it on both sides can cause memory loss.
+  advanced: Schematic course shown. Bilateral fornix injury can produce anterograde amnesia.
+  disorders: [Surgical or traumatic injury, Neurodegeneration]
+  injury: Anterograde memory impairment when both sides are affected.
+  cite: [catani_atlas_2008]
+- id: papez
+  group: memory
+  name: Papez circuit
+  show: {pathways: [Papez circuit, Fornix], aseg: [Left hippocampus, Left thalamus], cortex: [posteriorcingulate, caudalanteriorcingulate, isthmuscingulate, parahippocampal], hemis: [lh], glass: true}
+  connections: [hippocampus, fornix, entorhinal]
+  function: A loop linking hippocampus, mammillary body, anterior thalamus and cingulate cortex, involved in memory.
+  patient: >-
+    A ring of connected areas that helps store memories. Seizures can travel around such loops; one deep brain
+    stimulation target for epilepsy (the anterior thalamus) sits on it.
+  advanced: >-
+    Hippocampus, fornix, mammillary body, mammillothalamic tract, anterior thalamic nucleus, cingulum, parahippocampal
+    gyrus. Papez proposed it for emotion (1937); its role in memory came from later work. Anterior thalamic DBS targets
+    this circuit.
+  disorders: [Epilepsy, Korsakoff syndrome, Alzheimer's disease]
+  injury: Memory impairment.
+  cite: [papez_1937, fisher_sante_2010]
+- id: dmn
+  group: memory
+  name: Default mode network
+  show: {cortex: [posteriorcingulate, isthmuscingulate, precuneus, medialorbitofrontal, rostralanteriorcingulate, inferiorparietal, superiorfrontal], aseg: [Left hippocampus, Right hippocampus]}
+  connections: [hippocampus]
+  function: Brain areas most active during rest, remembering the past and imagining the future.
+  patient: >-
+    A set of areas that work together when the mind wanders or recalls memories. Alzheimer's-related changes
+    often affect parts of this network.
+  advanced: >-
+    Core nodes: posterior cingulate/precuneus, medial prefrontal cortex, inferior parietal lobule, medial temporal lobe.
+    Shown approximately with whole Desikan regions.
+  disorders: [Alzheimer's disease]
+  injury: Not a single injury syndrome; network-level changes are seen in many disorders.
+  cite: [buckner_dmn_2008]
+# ------------------------------------------------------------------ language
+- id: broca
+  group: language
+  name: Inferior frontal language area (Broca's area)
+  show: {cortex: [parsopercularis, parstriangularis], hemis: [lh]}
+  connections: [arcuate, wernicke, ventral]
+  function: Producing speech and processing sentence structure.
+  patient: Usually on the left. Damage makes speech slow and effortful while understanding is relatively preserved.
+  advanced: Pars opercularis and triangularis of the dominant inferior frontal gyrus; part of the dorsal speech stream.
+  disorders: [Stroke (MCA superior division), Tumour, Epilepsy surgery planning]
+  injury: Non-fluent (expressive) aphasia.
+  cite: [hickok_poeppel_2007, desikan_atlas_2006]
+- id: wernicke
+  group: language
+  name: Posterior temporal language area (Wernicke's area)
+  show: {cortex: [superiortemporal, bankssts, supramarginal], hemis: [lh]}
+  connections: [arcuate, broca, ventral]
+  function: Understanding spoken words and mapping sounds to meaning.
+  patient: Usually on the left. Damage makes speech fluent but hard to understand, with poor comprehension.
+  advanced: Posterior superior temporal gyrus and adjacent regions; shown approximately with whole Desikan regions.
+  disorders: [Stroke (MCA inferior division), Temporal lobe epilepsy surgery planning]
+  injury: Fluent (receptive) aphasia.
+  cite: [hickok_poeppel_2007]
+- id: arcuate
+  group: language
+  name: Arcuate fasciculus
+  show: {pathways: [Arcuate fasciculus], cortex: [parsopercularis, parstriangularis, superiortemporal, bankssts], hemis: [lh]}
+  connections: [broca, wernicke]
+  function: Links temporal and frontal language areas; supports repeating words.
+  patient: A curved bundle of fibres joining the two main language areas.
+  advanced: Dorsal stream; lesions classically cause conduction aphasia with poor repetition. Course shown is schematic.
+  disorders: [Stroke, Tumour]
+  injury: Impaired repetition with relatively preserved comprehension (conduction aphasia).
+  cite: [catani_atlas_2008, hickok_poeppel_2007]
+- id: slf
+  group: language
+  name: Superior longitudinal fasciculus
+  show: {pathways: [Superior longitudinal fasciculus, Arcuate fasciculus], hemis: [lh]}
+  connections: [arcuate]
+  function: Connects frontal and parietal cortex for attention, language and movement planning.
+  patient: Long fibres connecting the front and back of the brain above the language loop.
+  advanced: Subdivided (SLF I-III) in tractography; lateral components interact with the arcuate. Schematic.
+  disorders: [Stroke, Tumour]
+  injury: Depends on side; attention and language problems.
+  cite: [catani_atlas_2008]
+- id: ventral
+  group: language
+  name: Ventral language pathway
+  show: {pathways: [Ventral language pathway], cortex: [middletemporal, inferiortemporal, parsorbitalis], hemis: [lh]}
+  connections: [broca, wernicke]
+  function: Maps sounds and words to meaning along the temporal lobe.
+  patient: A lower route through the temporal lobe that links words to their meaning.
+  advanced: Ventral stream via extreme capsule and inferior fronto-occipital/uncinate systems; course is schematic.
+  disorders: [Semantic variant primary progressive aphasia, Temporal lobe surgery]
+  injury: Problems with word meaning and naming.
+  cite: [hickok_poeppel_2007, catani_atlas_2008]
+# ------------------------------------------------------------------ movement and sensation
+- id: m1
+  group: movement
+  name: Primary motor cortex
+  show: {cortex: [precentral, paracentral]}
+  connections: [cst, bg_loop, s1]
+  function: Sends commands for voluntary movement of the opposite side of the body.
+  patient: A strip running over the top of the brain. Each part controls a body part on the other side, with the leg at the top and face at the side.
+  advanced: Somatotopic organisation; leg on the medial surface (ACA territory), hand and face laterally (MCA territory).
+  disorders: [Stroke, Focal motor seizures, Tumour]
+  injury: Weakness of the opposite side.
+  cite: [tatu_territories_1998, desikan_atlas_2006]
+- id: s1
+  group: movement
+  name: Primary somatosensory cortex
+  show: {cortex: [postcentral]}
+  connections: [dcml, stt, m1]
+  function: Receives touch, position and pain signals from the opposite side of the body.
+  patient: The strip just behind the motor strip, where body feeling arrives.
+  advanced: Postcentral gyrus, somatotopic; receives thalamocortical input from VPL and VPM.
+  disorders: [Stroke, Focal sensory seizures]
+  injury: Numbness and loss of position sense on the opposite side.
+  cite: [desikan_atlas_2006]
+- id: cst
+  group: movement
+  name: Corticospinal tract and internal capsule
+  show: {pathways: [Corticospinal tract], cortex: [precentral], aseg: [Left thalamus, Left putamen, Left caudate], glass: true}
+  connections: [m1]
+  function: Carries movement commands from cortex to the spinal cord; most fibres cross in the lower brainstem.
+  patient: >-
+    The main movement cable. Its fibres pack tightly as they pass between the deep grey structures (the internal
+    capsule), so a small stroke there can cause weakness of the whole opposite side.
+  advanced: Posterior limb of the internal capsule; pyramidal decussation in the medulla. Course schematic.
+  disorders: [Lacunar stroke, Hemorrhage, Tumour]
+  injury: Weakness of the opposite face, arm and leg.
+  cite: [catani_atlas_2008, strive_2013]
+- id: bg_loop
+  group: movement
+  name: Basal ganglia-thalamocortical circuits
+  show: {pathways: [Basal ganglia-thalamocortical loop], aseg: [Left caudate, Left putamen, Left pallidum, Left thalamus], glass: true}
+  connections: [m1]
+  function: Selects and scales movements and habits through loops from cortex through basal ganglia and thalamus back to cortex.
+  patient: Deep circuits that help start, stop and smooth movements.
+  advanced: Direct and indirect pathways via striatum, pallidum and thalamus; DBS targets lie on these loops. Schematic.
+  disorders: [Parkinson's disease, Dystonia, Small vessel disease]
+  injury: Slowness, tremor, involuntary movements depending on the site.
+  cite: [desikan_atlas_2006]
+- id: dcml
+  group: movement
+  name: Dorsal column-medial lemniscus pathway
+  show: {pathways: [Dorsal column-medial lemniscus], aseg: [Left thalamus, Brainstem], cortex: [postcentral], glass: true}
+  connections: [s1]
+  function: Carries fine touch, vibration and position sense.
+  patient: The pathway for fine touch and knowing where your limbs are without looking.
+  advanced: Crosses in the lower medulla (internal arcuate fibres) and relays in VPL thalamus. Schematic course.
+  disorders: [Stroke, Spinal cord disease]
+  injury: Loss of position and vibration sense.
+  cite: [catani_atlas_2008]
+- id: stt
+  group: movement
+  name: Spinothalamic tract
+  show: {pathways: [Spinothalamic tract], aseg: [Left thalamus, Brainstem], cortex: [postcentral], glass: true}
+  connections: [s1]
+  function: Carries pain and temperature.
+  patient: The pathway for pain and temperature; it crosses to the other side low down in the spinal cord.
+  advanced: Crosses in the spinal cord near entry level; ascends to VPL thalamus. Schematic course.
+  disorders: [Stroke, Spinal cord disease]
+  injury: Loss of pain and temperature sensation.
+  cite: [catani_atlas_2008]
+# ------------------------------------------------------------------ vision
+- id: optic_nerve
+  group: vision
+  name: Optic nerves, chiasm and tracts
+  show: {pathways: [Optic nerve and tract], hemis: [lh, rh], aseg: [Left thalamus, Right thalamus], glass: true}
+  connections: [optic_radiation, v1]
+  function: Carries signals from the eyes; fibres from the inner half of each retina cross at the chiasm.
+  patient: >-
+    The cables from the eyes meet and partly cross just above the pituitary gland. After the crossing, each side of
+    the brain sees the opposite half of the world.
+  advanced: Chiasmal lesions cause bitemporal hemianopia; optic tract lesions cause contralateral homonymous hemianopia. Schematic.
+  disorders: [Pituitary tumour, Optic neuritis, Stroke]
+  injury: Pattern of vision loss depends on the site.
+  cite: [ebeling_meyer_1988]
+- id: optic_radiation
+  group: vision
+  name: Optic radiations and Meyer's loop
+  show: {pathways: [Optic radiation (with Meyer's loop)], aseg: [Left thalamus, Left lateral ventricle], cortex: [pericalcarine], hemis: [lh], glass: true}
+  connections: [optic_nerve, v1]
+  function: Carries visual signals from the thalamus to the visual cortex.
+  patient: >-
+    Some of these fibres loop forward into the temporal lobe before running back. Surgery on the front of the temporal
+    lobe can nick this loop and cause a gap in the upper vision on the opposite side.
+  advanced: Meyer's loop lies near the temporal horn tip, with variable anterior extent; injury gives a contralateral superior quadrantanopia. Schematic.
+  disorders: [Temporal lobe surgery, Stroke, Tumour]
+  injury: Contralateral superior quadrantanopia (temporal) or hemianopia (more posterior).
+  cite: [ebeling_meyer_1988, sherman_neuropsych_2011]
+- id: v1
+  group: vision
+  name: Primary visual cortex
+  show: {cortex: [pericalcarine, cuneus, lingual]}
+  connections: [optic_radiation]
+  function: First cortical stage of vision, mapped to the opposite half of the visual field.
+  patient: At the back of the brain, along the calcarine fissure. Each side sees the opposite half of the world.
+  advanced: Calcarine cortex, PCA territory; a PCA stroke causes contralateral homonymous hemianopia, often with macular sparing.
+  disorders: [PCA stroke, Occipital lobe epilepsy]
+  injury: Loss of the opposite half of vision in both eyes.
+  cite: [tatu_territories_1998]
+# ------------------------------------------------------------------ vascular
+- id: willis
+  group: vascular
+  name: Circle of Willis
+  show: {arteries: all, glass: true}
+  connections: [aca, mca, pca, vb]
+  function: A ring of arteries at the base of the brain linking the carotid and vertebrobasilar systems.
+  patient: A ring of arteries under the brain. It can reroute blood if one artery narrows, and it is where most aneurysms form.
+  advanced: Anatomical variants are common (for example hypoplastic segments). Schematic geometry.
+  disorders: [Aneurysm, Stroke]
+  injury: Depends on the segment.
+  cite: [aha_unruptured_aneurysm_2015, tatu_territories_1998]
+- id: aca
+  group: vascular
+  name: Anterior cerebral artery territory
+  show: {territory: ACA, arteries: [Anterior cerebral artery (ACA), Anterior communicating artery, Internal carotid artery (ICA)]}
+  connections: [willis, m1]
+  function: Supplies the inner surface of the frontal and parietal lobes, including leg motor and sensory areas.
+  patient: Feeds the inner surfaces of the front and top of the brain.
+  advanced: Approximate territory by Desikan region majority (after Tatu et al. 1998).
+  disorders: [ACA stroke]
+  injury: Weakness and numbness of the opposite leg; apathy.
+  cite: [tatu_territories_1998]
+- id: mca
+  group: vascular
+  name: Middle cerebral artery territory
+  show: {territory: MCA, arteries: [Middle cerebral artery (MCA), MCA lower branch, Internal carotid artery (ICA), Lenticulostriate (perforating) arteries]}
+  connections: [willis, broca, wernicke, m1, cst]
+  function: Supplies most of the outer surface of the hemisphere, the insula, and deep structures through lenticulostriate arteries.
+  patient: Feeds the outer side of the brain, including movement of face and arm and, on the left, language.
+  advanced: Largest territory and the most common site of large-vessel occlusion.
+  disorders: [MCA stroke, Large vessel occlusion]
+  injury: Opposite face and arm weakness, aphasia (dominant side) or neglect (non-dominant side).
+  cite: [tatu_territories_1998, hermes_2016]
+- id: pca
+  group: vascular
+  name: Posterior cerebral artery territory
+  show: {territory: PCA, arteries: [Posterior cerebral artery (PCA), Basilar artery, Thalamoperforating arteries]}
+  connections: [willis, v1, vb]
+  function: Supplies the occipital lobe, inferior temporal lobe and thalamus.
+  patient: Feeds the back of the brain, which handles vision, and the bottom of the temporal lobe.
+  advanced: Thalamic supply via thalamoperforating and thalamogeniculate branches.
+  disorders: [PCA stroke]
+  injury: Loss of half the visual field; memory problems if mesial temporal areas are involved.
+  cite: [tatu_territories_1998]
+- id: vb
+  group: vascular
+  name: Vertebrobasilar circulation
+  show: {arteries: [Vertebral artery, Basilar artery, Posterior cerebral artery (PCA)], aseg: [Brainstem, Left cerebellum, Right cerebellum], glass: true}
+  connections: [willis, pca]
+  function: Supplies brainstem, cerebellum and, through the PCAs, the back of the cerebrum.
+  patient: Arteries running up the front of the brainstem. Blockage can cause dizziness, double vision, trouble swallowing or loss of consciousness.
+  advanced: Basilar occlusion is a high-mortality emergency.
+  disorders: [Posterior circulation stroke, Basilar occlusion]
+  injury: Brainstem and cerebellar syndromes.
+  cite: [aha_ais_2019]
+- id: perforators
+  group: vascular
+  name: Perforating arteries
+  show: {arteries: [Lenticulostriate (perforating) arteries, Thalamoperforating arteries, Middle cerebral artery (MCA), Posterior cerebral artery (PCA)], aseg: [Left putamen, Left thalamus, Left caudate], glass: true}
+  connections: [mca, pca, cst]
+  function: Small arteries that dive straight into deep grey matter and white matter.
+  patient: Tiny arteries feeding deep areas. High blood pressure damages them, causing small deep strokes or bleeds.
+  advanced: End arteries with little collateral supply; substrate of lacunar infarcts and hypertensive hemorrhage. Schematic.
+  disorders: [Small vessel disease, Lacunar stroke, Hypertensive hemorrhage]
+  injury: Small deep strokes or bleeds; symptoms depend on location.
+  cite: [strive_2013, aha_ich_2022]
+- id: watershed
+  group: vascular
+  name: Watershed territories
+  show: {watershed: true}
+  connections: [aca, mca, pca]
+  function: Border zones between arterial territories.
+  patient: The edges between two arteries' areas get the least blood and are most at risk when blood pressure drops.
+  advanced: Cortical watershed between ACA-MCA and MCA-PCA; internal watershed in deep white matter. Regions shown approximately.
+  disorders: [Hypotension, Severe carotid stenosis]
+  injury: Weakness, visual or language problems depending on the zone.
+  cite: [tatu_territories_1998]
