@@ -1,0 +1,5 @@
+# Urneuro for Patients: static site built locally by scripts/build_patient_site.py (needs the local FreeSurfer
+# template, so Netlify only publishes the prebuilt folder; it does not build). Contains no patient data.
+[build]
+  publish = "site"
+  command = ""

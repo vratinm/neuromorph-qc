@@ -72,3 +72,6 @@ demo_data/*
 
 # Northwestern Medicine logo (trademark of Northwestern Memorial HealthCare): used locally only, not redistributed
 static/brand/nm_logo*.svg
+
+# Built static patient site (scripts/build_patient_site.py)
+site/
