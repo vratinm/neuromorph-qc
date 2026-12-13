@@ -70,5 +70,10 @@ ui.mega_menu([
 # Data controls (data source, subject, reviewer, guided tour) live in the sidebar, which appears only on clinician
 # pages; patient pages have no sidebar at all.
 if page.title in {p.title for p in CLINICIANS}:
+    # Clinician pages hold patient data: Northwestern VPN + NetID sign-in (with Duo) when switched on in the config
+    from urneuro import access
+    _site = ui._cfg(None)            # site configuration (cached); access rules never come from a demo config
+    if not access.gate(_site, PROJECT_ROOT / (_site.get("project", {}).get("review_state_dir") or "review_state")):
+        st.stop()
     ui.sidebar()
 page.run()

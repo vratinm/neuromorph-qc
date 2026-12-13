@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+access = ["streamlit>=1.42", "Authlib>=1.3.2"]   # Northwestern sign-in (st.login)
 
 [project.scripts]
 urneuro = "urneuro.cli:main"
