@@ -45,7 +45,28 @@ PATIENTS = [
     st.Page("pages/learn/journey.py", title="Patient journeys", url_path="learn-journeys"),
     st.Page("pages/learn/evidence.py", title="Evidence library", url_path="learn-evidence"),
 ]
-page = st.navigation({"Urneuro for Clinicians": CLINICIANS, "Urneuro for Patients": PATIENTS}, position="top")
+page = st.navigation({"Urneuro for Clinicians": CLINICIANS, "Urneuro for Patients": PATIENTS}, position="hidden")
+P = {pg.title: pg for pg in CLINICIANS + PATIENTS}
+# Apple-style menus: the first column holds the main destinations in large type; the rest are grouped and smaller.
+ui.mega_menu([
+    {"key": "clin", "label": "Urneuro for Clinicians", "columns": [
+        {"heading": "Explore", "big": True, "pages": [P["Overview"], P["Cortical Thickness"], P["Electrode Mapping"],
+                                                      P["Longitudinal Analytics"]]},
+        {"heading": "One scan", "pages": [P["Cortical Thickness"], P["FreeSurfer QC"]]},
+        {"heading": "Electrodes", "pages": [P["Electrode Placement"], P["Electrode Mapping"], P["Electrode Figure QC"],
+                                            P["Clinical Annotations"]]},
+        {"heading": "Over time", "pages": [P["Longitudinal MRI"], P["Longitudinal Analytics"], P["Group differences"],
+                                           P["Structure and function"]]},
+        {"heading": "Consultation", "pages": [P["Patient anatomy for consultations"], P["Demo"]]},
+    ]},
+    {"key": "pat", "label": "Urneuro for Patients", "columns": [
+        {"heading": "Explore", "big": True, "pages": [P["Start here"], P["Disease atlas"], P["Anatomy and pathways"],
+                                                      P["Surgery and procedures"]]},
+        {"heading": "Understand", "pages": [P["Disease atlas"], P["Anatomy and pathways"], P["Lifestyle and risk"]]},
+        {"heading": "Your care", "pages": [P["What the neurologist does"], P["Surgery and procedures"], P["Patient journeys"]]},
+        {"heading": "Sources", "pages": [P["Evidence library"]]},
+    ]},
+])
 # Data controls (data source, subject, reviewer, guided tour) live in the sidebar, which appears only on clinician
 # pages; patient pages have no sidebar at all.
 if page.title in {p.title for p in CLINICIANS}:

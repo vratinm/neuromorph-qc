@@ -26,4 +26,16 @@ pages = {
              st.Page("pages/learn/journey.py", title="Patient journeys", url_path="journeys")],
     "Sources": [st.Page("pages/learn/evidence.py", title="Evidence library", url_path="evidence")],
 }
-st.navigation(pages, position="top").run()
+page = st.navigation(pages, position="hidden")
+P = {pg.title: pg for grp in pages.values() for pg in grp}
+ui.mega_menu([
+    {"key": "learn", "label": "Learn", "columns": [
+        {"heading": "Explore", "big": True, "pages": [P["Start here"], P["Disease atlas"], P["Anatomy and pathways"]]},
+        {"heading": "Everyday health", "pages": [P["Lifestyle and risk"]]}]},
+    {"key": "care", "label": "Care", "columns": [
+        {"heading": "Your care", "big": True, "pages": [P["What the neurologist does"], P["Surgery and procedures"],
+                                                        P["Patient journeys"]]}]},
+    {"key": "sources", "label": "Sources", "columns": [
+        {"heading": "Evidence", "big": True, "pages": [P["Evidence library"]]}]},
+])
+page.run()
