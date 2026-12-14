@@ -67,8 +67,9 @@ conditions:
       patient: >-
         Many people become seizure-free with medicine. Some keep having seizures despite trying two suitable medicines
         properly; this is called drug-resistant epilepsy, and other treatments such as surgery may then be
-        considered. Uncontrolled convulsive seizures carry a small risk of sudden death (SUDEP), which falls when
-        seizures are controlled.
+        considered. Uncontrolled convulsive seizures carry a small risk of sudden death (SUDEP): each year it affects
+        about 1 in 1,000 adults with epilepsy and about 1 in 4,500 children. Freedom from convulsive (tonic-clonic)
+        seizures lowers the risk.
       student: >-
         Drug resistance is defined as failure of two tolerated, appropriately chosen and used antiseizure medication
         schedules to achieve sustained seizure freedom. SUDEP risk is about 1 per 1,000 adults with epilepsy per year
@@ -87,9 +88,9 @@ conditions:
         First-line care is antiseizure medication chosen by seizure type and patient factors. Drug-resistant focal
         epilepsy warrants comprehensive epilepsy-centre evaluation for resective, ablative or neuromodulation therapy.
       clinician: >-
-        Refer after failure of two appropriate ASM trials. In drug-resistant mesial TLE, surgery outperformed continued
-        medical therapy in RCTs (Wiebe 2001: 58% vs 8% free of seizures impairing awareness at 1 year; ERSET 2012:
-        11/15 vs 0/23 seizure-free in year 2).
+        Refer after failure of two appropriate ASM trials. Surgery outperformed continued medical therapy in two small
+        RCTs: drug-resistant temporal lobe epilepsy (Wiebe 2001: 58% vs 8% free of seizures impairing awareness at
+        1 year) and early drug-resistant mesial TLE (ERSET 2012: 11/15 vs 0/23 seizure-free in year 2; stopped early).
       cite: [ilae_drug_resistance_2010, wiebe_surgery_rct_2001, engel_erset_2012, nice_ng217_2022]
   topics:
   - id: focal_generalized

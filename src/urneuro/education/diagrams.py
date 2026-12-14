@@ -32,7 +32,7 @@ def synapse_targets() -> go.Figure:
                            fillcolor="rgba(63,61,158,.18)"))
     fig.update_layout(shapes=shapes)
     labels = [
-        (1.7, 5.9, "Sodium channels<br><b>blocked</b> by carbamazepine,<br>lamotrigine, lacosamide,<br>phenytoin", INDIGO),
+        (1.7, 5.9, "Sodium channels<br><b>blocked</b> by carbamazepine,<br>lamotrigine, phenytoin;<br>lacosamide (slow inactivation)", INDIGO),
         (4.6, 7.35, "SV2A vesicle protein<br><b>bound</b> by levetiracetam,<br>brivaracetam", INDIGO),
         (4.6, 2.55, "Calcium channels<br>(gabapentin, pregabalin;<br>ethosuximide acts on<br>thalamic T-type channels)", INDIGO),
         (8.3, 7.95, "GABA-A receptors<br><b>enhanced</b> by benzodiazepines,<br>phenobarbital", "#2f8f6f"),

@@ -4,7 +4,7 @@
 seizure:
   title: Seizure emergency
   call_if:
-    - A convulsive seizure lasts 5 minutes or longer
+    - A convulsive (tonic-clonic, whole-body jerking) seizure lasts 5 minutes or longer
     - Seizures repeat without the person recovering in between
     - The person has trouble breathing or does not wake up afterwards
     - The person is injured, the seizure happened in water, or the person is pregnant or has diabetes
@@ -13,8 +13,9 @@ seizure:
     - Stay with them, time the seizure, and move hard objects away
     - Turn them on their side once the jerking stops; put nothing in their mouth
   note: >-
-    A convulsive seizure lasting 5 minutes or more is treated as status epilepticus, a medical emergency. Follow any
-    rescue-medicine plan your clinician has given you.
+    A convulsive (tonic-clonic) seizure lasting 5 minutes or more is treated as status epilepticus, a medical
+    emergency; other seizure types have different time limits. Follow any rescue-medicine plan your clinician has
+    given you.
   cite: [ilae_status_definition_2015, aes_status_guideline_2016, cdc_seizure_first_aid]
 
 stroke:
