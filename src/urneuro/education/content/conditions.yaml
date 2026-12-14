@@ -309,8 +309,9 @@ conditions:
         temporal lobe (hippocampus and entorhinal cortex) are usually affected early, and the fluid spaces (ventricles)
         enlarge as tissue is lost.
       student: >-
-        Tau neurofibrillary pathology typically begins in transentorhinal and entorhinal cortex, then hippocampus, then
-        association neocortex (Braak stages). Hippocampal volume loss on MRI is an early structural marker.
+        In the cortex, tau neurofibrillary pathology typically begins in transentorhinal and entorhinal cortex, then
+        hippocampus, then association neocortex (Braak stages); atypical forms of Alzheimer's disease follow other
+        patterns. Hippocampal volume loss on MRI is an early structural marker.
       clinician: >-
         Hippocampal volume in MCI is associated with later conversion to AD at the group level (Jack 1999); the 2024
         Alzheimer's Association criteria define AD biologically, with imaging atrophy as a downstream marker.
@@ -381,9 +382,9 @@ conditions:
       Tau protein changes usually begin in the entorhinal cortex, then the hippocampus, then spread to wider areas of
       the cortex. This order explains why memory is often affected first.
     advanced: >-
-      Simplified Braak sequence: transentorhinal/entorhinal (I-II), limbic including hippocampus (III-IV), isocortical
-      association areas (V-VI).
-    cite: [braak_1991]
+      Simplified cortical Braak sequence: transentorhinal/entorhinal (I-II), limbic including hippocampus (III-IV),
+      isocortical association areas (V-VI). Atypical variants differ.
+    cite: [braak_1991, aa_criteria_2024]
   - id: hippocampus_ventricles
     title: Hippocampal volume loss and ventricular enlargement
     scene: hippocampus_ventricles

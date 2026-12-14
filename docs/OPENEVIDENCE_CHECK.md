@@ -39,3 +39,8 @@ window in the centre of the screen.
   territories vary between people.
 - Imaging before thrombolysis (Partly): MRI is an alternative to CT. Wording now "CT, or MRI where available".
 - Items 3–9 Correct.
+
+## Batch 5: atrophy and dementia (8 statements) — 7 Correct, 1 Partly correct
+- Braak order (Partly): correct for the cortex, but tangles can appear earlier in brainstem nuclei and atypical AD
+  differs. Text now says "in the cortex" and notes atypical forms.
+- Items 2–8 Correct (lecanemab/donanemab, symptomatic drugs, SPRINT MIND, FINGER, ageing atrophy, risk factors).
