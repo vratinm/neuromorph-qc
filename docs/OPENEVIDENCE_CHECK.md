@@ -22,5 +22,5 @@ Caveats and what changed:
 
 ## Batch 3: epilepsy surgery — submitted, answer not yet read
 ## Batches 4–7 (stroke, dementia, neuroanatomy, risk factors and emergency advice) — not yet run
-The question texts are in the build log's scratch folder (oe/q3.txt to q7.txt); rerun them in OpenEvidence with the
+The question texts are in docs/openevidence_questions/q3.txt to q7.txt; rerun them in OpenEvidence with the
 window in the centre of the screen.
