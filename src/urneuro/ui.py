@@ -389,4 +389,7 @@ def mega_menu(menus: list[dict]) -> None:
                         with col.container(key=f"mm_{m['key']}_{c['heading'].lower().replace(' ', '_')}" + ("_big" if c.get("big") else "")):
                             st.markdown(f"<p class='mm-head'>{c['heading']}</p>", unsafe_allow_html=True)
                             for pg in c["pages"]:
-                                st.page_link(pg)
+                                if isinstance(pg, tuple):          # (external URL, label)
+                                    st.page_link(pg[0], label=pg[1])
+                                else:
+                                    st.page_link(pg)

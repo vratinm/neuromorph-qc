@@ -3,6 +3,7 @@
 # Select another file with the URNEURO_CONFIG environment variable.
 
 project:
+  public_site_url: https://urneuro-patients.netlify.app   # public patient-education site (no patient data)
   output_dir: outputs            # relative to the project root unless absolute
   review_state_dir: review_state # manual QC decisions (CSV, append-only)
 

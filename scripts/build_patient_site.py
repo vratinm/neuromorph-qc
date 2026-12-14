@@ -109,7 +109,12 @@ NAV = [
     ("Care", [("Your care", True, [("neurologist.html", "What the neurologist does"),
                                    ("procedures.html", "Surgery and procedures"), ("journeys.html", "Patient journeys")])]),
     ("Sources", [("Evidence", True, [("evidence.html", "Evidence library")])]),
+    ("Clinicians", [("Urneuro for Clinicians", True, [("clinicians.html", "Sign in with your NetID")]),
+                    ("About", False, [("clinicians.html#access", "How access works")])]),
 ]
+# Where the clinician app lives (a Northwestern-managed server). Set URNEURO_CLINICIAN_URL when building; until then
+# the Clinicians page explains access without a live link.
+CLINICIAN_URL = __import__("os").environ.get("URNEURO_CLINICIAN_URL", "").strip()
 
 CSS = (ROOT / "scripts" / "site_assets" / "site.css")
 JS = (ROOT / "scripts" / "site_assets" / "site.js")
@@ -385,6 +390,26 @@ def build_evidence() -> str:
     return page("Evidence library", body)
 
 
+def build_clinicians() -> str:
+    if CLINICIAN_URL:
+        cta = (f"<p><a class='card' href='{E(CLINICIAN_URL)}' rel='noopener'><h3>Open Urneuro for Clinicians</h3>"
+               "<p>Northwestern NetID sign-in with Duo. Connect to the Northwestern VPN first.</p></a></p>")
+    else:
+        cta = ("<p class='note'>The clinician app is being set up on a Northwestern-managed server. The sign-in link "
+               "will appear here once Northwestern IT has approved it.</p>")
+    body = f"""{cta}
+<h2 id='access'>How access works</h2>
+<ul>
+<li><b>Patient data never leaves Northwestern systems.</b> The clinician app runs on a Northwestern-managed server, not on this public site.</li>
+<li><b>Northwestern network.</b> Connect to the Northwestern VPN (GlobalProtect) first; other connections are refused.</li>
+<li><b>NetID and Duo.</b> Sign in with your Northwestern NetID; Northwestern's sign-in includes Duo two-factor authentication.</li>
+<li><b>Authorised users only.</b> Access is limited to the research team listed by the lab, and every sign-in is logged.</li>
+</ul>
+<p class='muted'>This public site shows only template anatomy and evidence-linked education. It contains no patient data.</p>"""
+    return page("Urneuro for Clinicians", body,
+                lede="Electrode localisation, cortical thickness and longitudinal analysis for the research team.")
+
+
 # ---------------------------------------------------------------------------------------------- main
 
 def main() -> None:
@@ -409,7 +434,7 @@ def main() -> None:
     for f in ("Montserrat-wght.ttf", "OFL-Montserrat.txt"):
         shutil.copy(ROOT / "static" / "fonts" / f, out / "assets" / f)
     figs.plain("synapse", D.synapse_targets())
-    pages = {"index.html": build_index(), "anatomy.html": build_anatomy(figs), "lifestyle.html": build_lifestyle(figs),
+    pages = {"index.html": build_index(), "clinicians.html": build_clinicians(), "anatomy.html": build_anatomy(figs), "lifestyle.html": build_lifestyle(figs),
              "neurologist.html": build_neurologist(), "procedures.html": build_procedures(figs),
              "journeys.html": build_journeys(), "evidence.html": build_evidence()}
     for c in kb.conditions():

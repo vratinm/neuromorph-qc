@@ -64,7 +64,9 @@ ui.mega_menu([
                                                       P["Surgery and procedures"]]},
         {"heading": "Understand", "pages": [P["Disease atlas"], P["Anatomy and pathways"], P["Lifestyle and risk"]]},
         {"heading": "Your care", "pages": [P["What the neurologist does"], P["Surgery and procedures"], P["Patient journeys"]]},
-        {"heading": "Sources", "pages": [P["Evidence library"]]},
+        {"heading": "Sources", "pages": [P["Evidence library"]]
+                                        + ([(ui._cfg(None)["project"]["public_site_url"], "Public patient website")]
+                                           if (ui._cfg(None).get("project") or {}).get("public_site_url") else [])},
     ]},
 ])
 # Data controls (data source, subject, reviewer, guided tour) live in the sidebar, which appears only on clinician
