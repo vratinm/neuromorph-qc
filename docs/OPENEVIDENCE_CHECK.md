@@ -32,3 +32,10 @@ window in the centre of the screen.
 - SEEG (Partly): mainly diagnostic, but in selected patients SEEG electrodes can deliver radiofrequency
   thermocoagulation. Added, with a 2026 systematic review on SEEG-guided thermocoagulation.
 - Items 1, 2, 4–7 Correct.
+
+## Batch 4: stroke (9 statements) — 7 Correct, 2 Partly correct
+- Territories (Partly): simplified. Added that the posterior limb of the internal capsule is partly fed by the anterior
+  choroidal artery and that thalamic branches arise near the posterior communicating artery; maps already say
+  territories vary between people.
+- Imaging before thrombolysis (Partly): MRI is an alternative to CT. Wording now "CT, or MRI where available".
+- Items 3–9 Correct.

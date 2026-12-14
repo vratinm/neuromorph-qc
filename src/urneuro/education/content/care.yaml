@@ -117,7 +117,7 @@ sections:
   - id: thrombolysis
     title: Intravenous thrombolysis
     scene: mca_occlusion
-    what: A clot-dissolving medicine given into a vein after a brain scan rules out bleeding.
+    what: A clot-dissolving medicine given into a vein after a brain scan (CT, or MRI) rules out bleeding.
     why: >-
       In the NINDS trial, people treated within 3 hours were at least 30% more likely to have minimal or no disability
       at 3 months; symptomatic brain bleeding occurred in 6.4% versus 0.6% with placebo.

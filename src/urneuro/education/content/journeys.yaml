@@ -67,7 +67,7 @@ journeys:
     cite: [asa_stroke_symptoms, aha_ais_2019]
   - id: imaging
     title: Emergency brain imaging
-    why: CT rules out bleeding; CT angiography finds a blocked large artery; perfusion imaging can show tissue still at risk.
+    why: CT (or MRI) rules out bleeding; CT angiography finds a blocked large artery; perfusion imaging can show tissue still at risk.
     who: Emergency and stroke team, radiologist
     decides: Thrombolysis, thrombectomy, or hemorrhage management.
     cite: [aha_ais_2019, dawn_2018, defuse3_2018]

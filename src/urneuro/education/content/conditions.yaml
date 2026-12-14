@@ -177,8 +177,9 @@ conditions:
         perforating arteries feed deep structures.
       student: >-
         ACA supplies the medial frontal and parietal cortex; MCA the lateral convexity, insula and, through
-        lenticulostriate perforators, the basal ganglia and internal capsule; PCA the occipital lobe, inferior temporal
-        lobe and thalamus. Watershed zones lie at the borders between territories.
+        lenticulostriate perforators, the basal ganglia and much of the internal capsule (its posterior limb is partly
+        fed by the anterior choroidal artery); PCA the occipital lobe and inferior temporal lobe, and with branches near
+        the posterior communicating artery the thalamus. Watershed zones lie at the borders between territories.
       clinician: >-
         Territory boundaries are variable between individuals; maps here are approximate (after Tatu et al. 1998).
       cite: [tatu_territories_1998]
@@ -235,7 +236,7 @@ conditions:
       Most strokes are caused by a blocked artery. A smaller share are bleeds into the brain. They look alike at first,
       which is why a brain scan is needed before treatment.
     advanced: >-
-      Non-contrast CT excludes hemorrhage before thrombolysis. Intracerebral hemorrhage is managed with blood pressure
+      Brain imaging (non-contrast CT, or MRI where available) excludes hemorrhage before thrombolysis. Intracerebral hemorrhage is managed with blood pressure
       control, anticoagulant reversal and, in selected cases, surgery.
     cite: [aha_ais_2019, aha_ich_2022]
   - id: lvo
