@@ -428,6 +428,14 @@ pufs_2013:
   crossref_year: 2013
   match: true
   title_similarity: 1.0
+seeg_rftc_2026:
+  checked: '2026-12-13'
+  crossref_journal: Neurosurgical Review
+  crossref_title: 'Subsequent epilepsy surgery after SEEG-guided radiofrequency thermocoagulation:
+    Outcomes and prognostic value of treatment response—a systematic review and meta-analysis'
+  crossref_year: 2026
+  match: true
+  title_similarity: 0.634
 sherman_neuropsych_2011:
   checked: '2026-12-13'
   crossref_journal: Epilepsia
@@ -504,6 +512,15 @@ wu_litt_2019:
   crossref_year: 2019
   match: true
   title_similarity: 0.849
+xu_atl_sah_2020:
+  checked: '2026-12-13'
+  crossref_journal: Seizure
+  crossref_title: 'Comparisons of the seizure-free outcome and visual field deficits
+    between anterior temporal lobectomy and selective amygdalohippocampectomy: A systematic
+    review and meta-analysis'
+  crossref_year: 2020
+  match: true
+  title_similarity: 0.88
 yaggi_osa_2005:
   checked: '2026-12-13'
   crossref_journal: New England Journal of Medicine

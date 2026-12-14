@@ -20,7 +20,15 @@ Caveats and what changed:
 - Carbamazepine's worsening of generalized seizures extends beyond absence and myoclonic seizures; the app's wording
   ("some medicines can worsen certain generalized seizure types") already covers this.
 
-## Batch 3: epilepsy surgery — submitted, answer not yet read
+
 ## Batches 4–7 (stroke, dementia, neuroanatomy, risk factors and emergency advice) — not yet run
 The question texts are in docs/openevidence_questions/q3.txt to q7.txt; rerun them in OpenEvidence with the
 window in the centre of the screen.
+
+## Batch 3: epilepsy surgery (8 statements) — 6 Correct, 2 Partly correct
+- ATL vs SAH (Partly): Josephson 2013 favoured ATL (RR 1.32), but Xu 2020 (26 studies, 2,930 patients) found no
+  overall difference (63.8% vs 63.5%), ATL better only than the transsylvian SAH approach, and fewer visual field
+  defects after SAH. Both are now described; Xu 2020 added to the evidence base (DOI verified, abstract checked).
+- SEEG (Partly): mainly diagnostic, but in selected patients SEEG electrodes can deliver radiofrequency
+  thermocoagulation. Added, with a 2026 systematic review on SEEG-guided thermocoagulation.
+- Items 1, 2, 4–7 Correct.

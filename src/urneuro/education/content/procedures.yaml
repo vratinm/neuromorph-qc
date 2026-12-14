@@ -17,12 +17,14 @@ procedures:
   scene: seeg
   pathology: Seizures whose starting point cannot be pinned down by scalp EEG and imaging alone.
   target: Thin depth electrodes placed through small holes in the skull into the suspected network (for example amygdala, hippocampus, insula, frontal regions).
-  mechanism: Diagnostic only. Electrodes record seizures from inside the brain, and gentle stimulation can map function.
-  changed: {preserved: All brain tissue; the electrodes are removed after monitoring.}
+  mechanism: >-
+    Mainly diagnostic. Electrodes record seizures from inside the brain, and gentle stimulation can map function. In
+    selected patients the same electrodes can also be used to treat seizures with radiofrequency thermocoagulation.
+  changed: {preserved: All brain tissue in diagnostic use; the electrodes are removed after monitoring.}
   benefits: Defines where seizures start and spread, so the team can decide whether and what to treat.
   risks: Bleeding and infection are uncommon but possible; monitoring takes days to weeks in hospital.
   recovery: Electrodes are removed at the bedside or in theatre; results go to the multidisciplinary conference.
-  cite: [jayakar_invasive_eeg_2016]
+  cite: [jayakar_invasive_eeg_2016, seeg_rftc_2026]
 - id: atl
   group: epilepsy_surgery
   title: Anterior temporal lobectomy
@@ -33,13 +35,14 @@ procedures:
   changed: {removed: "Anterior temporal neocortex, amygdala, anterior hippocampus (one side)", preserved: "Opposite temporal lobe, most of the brain"}
   benefits: >-
     In a randomised trial, 58% were free of seizures impairing awareness at one year after surgery versus 8% with
-    continued medicines. A meta-analysis found a higher chance of seizure freedom than selective
-    amygdalohippocampectomy (risk ratio 1.32).
+    continued medicines. Compared with selective amygdalohippocampectomy, one meta-analysis found a higher chance
+    of seizure freedom after lobectomy (risk ratio 1.32), while a later one found no overall difference (63.8% vs
+    63.5%) except against one selective approach.
   risks: >-
     Verbal memory or naming decline, mainly after dominant-side (usually left) surgery; a gap in the upper part of
     vision on the opposite side (in both eyes) when Meyer's loop is affected; general surgical risks.
   recovery: Several days in hospital; weeks to return to usual activities; medicines usually continue for a time.
-  cite: [wiebe_surgery_rct_2001, josephson_sah_vs_atl_2013, sherman_neuropsych_2011, ebeling_meyer_1988]
+  cite: [wiebe_surgery_rct_2001, josephson_sah_vs_atl_2013, xu_atl_sah_2020, sherman_neuropsych_2011, ebeling_meyer_1988]
 - id: sah
   group: epilepsy_surgery
   title: Selective amygdalohippocampectomy
@@ -49,9 +52,11 @@ procedures:
   mechanism: Removes the mesial structures while sparing lateral temporal cortex.
   changed: {removed: "Amygdala and hippocampus (one side)", preserved: "Lateral temporal neocortex"}
   benefits: Aims to spare more temporal cortex.
-  risks: In pooled studies, a somewhat lower chance of seizure freedom than anterior temporal lobectomy (number needed to treat 13 to favour ATL); memory risks remain.
+  risks: >-
+    Meta-analyses disagree on seizure freedom: one favoured lobectomy (number needed to treat 13), a later one found no
+    overall difference. Visual field defects were less frequent than after lobectomy. Memory risks remain.
   recovery: Similar to lobectomy.
-  cite: [josephson_sah_vs_atl_2013, sherman_neuropsych_2011]
+  cite: [josephson_sah_vs_atl_2013, xu_atl_sah_2020, sherman_neuropsych_2011]
 - id: litt
   group: epilepsy_surgery
   title: Laser interstitial thermal therapy (LITT)

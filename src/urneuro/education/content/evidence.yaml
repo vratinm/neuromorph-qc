@@ -712,3 +712,23 @@ sources:
   status: emerging
   population: Japanese adults with hemorrhagic moyamoya disease
   limitations: 80 patients; primary result was of borderline statistical significance
+
+- id: xu_atl_sah_2020
+  citation: "Xu K, Wang X, Guan Y, et al. Comparisons of the seizure-free outcome and visual field deficits between anterior temporal lobectomy and selective amygdalohippocampectomy: A systematic review and meta-analysis. Seizure. 2020;81:228-235."
+  title: "Comparisons of the seizure-free outcome and visual field deficits between anterior temporal lobectomy and selective amygdalohippocampectomy"
+  year: 2020
+  doi: 10.1016/j.seizure.2020.07.024
+  tier: 2
+  status: established
+  population: People with temporal lobe epilepsy treated with ATL or SAH (26 studies, 2,930 patients)
+  limitations: Mostly retrospective studies
+
+- id: seeg_rftc_2026
+  citation: "Mojtahedzadeh, Moghimnejadhosseini, Fahim, et al. Subsequent epilepsy surgery after SEEG-guided radiofrequency thermocoagulation: outcomes and prognostic value of treatment response. A systematic review and meta-analysis. Neurosurg Rev. 2026;49."
+  title: "Subsequent epilepsy surgery after SEEG-guided radiofrequency thermocoagulation"
+  year: 2026
+  doi: 10.1007/s10143-026-04561-x
+  tier: 2
+  status: emerging
+  population: People with drug-resistant epilepsy who had SEEG-guided radiofrequency thermocoagulation
+  limitations: Cited here only for the existence of SEEG-guided thermocoagulation; outcomes vary
