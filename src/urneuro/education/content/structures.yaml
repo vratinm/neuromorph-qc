@@ -84,8 +84,8 @@ structures:
     A ring of connected areas that helps store memories. Seizures can travel around such loops; one deep brain
     stimulation target for epilepsy (the anterior thalamus) sits on it.
   advanced: >-
-    Hippocampus, fornix, mammillary body, mammillothalamic tract, anterior thalamic nucleus, cingulum, parahippocampal
-    gyrus. Papez proposed it for emotion (1937); its role in memory came from later work. Anterior thalamic DBS targets
+    Hippocampus, fornix, mammillary body, mammillothalamic tract, anterior thalamic nucleus, cingulate gyrus (via the
+    cingulum bundle), parahippocampal gyrus. Papez proposed it for emotion (1937); its role in memory came from later work. Anterior thalamic DBS targets
     this circuit.
   disorders: [Epilepsy, Korsakoff syndrome, Alzheimer's disease]
   injury: Memory impairment.

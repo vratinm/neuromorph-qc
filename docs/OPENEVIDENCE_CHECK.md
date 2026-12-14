@@ -44,3 +44,8 @@ window in the centre of the screen.
 - Braak order (Partly): correct for the cortex, but tangles can appear earlier in brainstem nuclei and atypical AD
   differs. Text now says "in the cortex" and notes atypical forms.
 - Items 2–8 Correct (lecanemab/donanemab, symptomatic drugs, SPRINT MIND, FINGER, ageing atrophy, risk factors).
+
+## Batch 6: neuroanatomy (8 statements) — all Correct
+- Papez circuit: name the cingulate gyrus as the node (the cingulum is its white-matter bundle). Reworded.
+- Optional nuances noted, not changed: arcuate-type conduction aphasia also involves supramarginal cortex; spinothalamic
+  fibres cross within one or two segments; DMN core hubs in the subsystem model; layer II also projects to CA3/CA2.
