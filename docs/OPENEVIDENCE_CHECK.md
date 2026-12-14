@@ -21,9 +21,6 @@ Caveats and what changed:
   ("some medicines can worsen certain generalized seizure types") already covers this.
 
 
-## Batches 4–7 (stroke, dementia, neuroanatomy, risk factors and emergency advice) — not yet run
-The question texts are in docs/openevidence_questions/q3.txt to q7.txt; rerun them in OpenEvidence with the
-window in the centre of the screen.
 
 ## Batch 3: epilepsy surgery (8 statements) — 6 Correct, 2 Partly correct
 - ATL vs SAH (Partly): Josephson 2013 favoured ATL (RR 1.32), but Xu 2020 (26 studies, 2,930 patients) found no
@@ -49,3 +46,16 @@ window in the centre of the screen.
 - Papez circuit: name the cingulate gyrus as the node (the cingulum is its white-matter bundle). Reworded.
 - Optional nuances noted, not changed: arcuate-type conduction aphasia also involves supramarginal cortex; spinothalamic
   fibres cross within one or two segments; DMN core hubs in the subsystem model; layer II also projects to CA3/CA2.
+
+## Batch 7: risk factors and emergency advice (7 statements) — 4 Correct, 3 Partly correct
+- Adherence (Partly): RANSOM found more crash injuries and fractures, not every injury type. Now lists ED visits,
+  admissions, crash injuries and fractures (all from the abstract).
+- Exercise (Partly): 2% applied to the anterior hippocampus in a single trial; later trials inconsistent. Text now says
+  anterior hippocampus and "a single trial, not an established result".
+- Seizure first aid (Partly): added 2024 AHA/Red Cross triggers (choking; not back to normal within 5–10 minutes;
+  infant under 6 months) and "do not restrain". Guideline added to the evidence base (DOI verified).
+- Triggers, OSA, INTERSTROKE, stroke warning signs Correct.
+
+## Summary
+55 statements checked in 7 batches: 46 Correct, 9 Partly correct, 0 Incorrect. Every Partly-correct item has been
+reworded or extended, with new sources DOI-verified.

@@ -9,14 +9,17 @@ seizure:
     - The person has trouble breathing or does not wake up afterwards
     - The person is injured, the seizure happened in water, or the person is pregnant or has diabetes
     - It is the person's first seizure
+    - The person is choking, or does not return to normal within 5 to 10 minutes after the seizure
+    - The person is an infant under 6 months old
   do:
     - Stay with them, time the seizure, and move hard objects away
     - Turn them on their side once the jerking stops; put nothing in their mouth
+    - Do not hold them down or restrain them
   note: >-
     A convulsive (tonic-clonic) seizure lasting 5 minutes or more is treated as status epilepticus, a medical
     emergency; other seizure types have different time limits. Follow any rescue-medicine plan your clinician has
     given you.
-  cite: [ilae_status_definition_2015, aes_status_guideline_2016, cdc_seizure_first_aid]
+  cite: [ilae_status_definition_2015, aes_status_guideline_2016, aha_redcross_first_aid_2024, cdc_seizure_first_aid]
 
 stroke:
   title: Stroke emergency

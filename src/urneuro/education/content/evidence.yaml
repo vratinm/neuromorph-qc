@@ -732,3 +732,14 @@ sources:
   status: emerging
   population: People with drug-resistant epilepsy who had SEEG-guided radiofrequency thermocoagulation
   limitations: Cited here only for the existence of SEEG-guided thermocoagulation; outcomes vary
+
+- id: aha_redcross_first_aid_2024
+  citation: "Hewett Brumberg EK, Douma MJ, Alibertis K, et al. 2024 American Heart Association and American Red Cross Guidelines for First Aid. Circulation. 2024;150."
+  title: "2024 American Heart Association and American Red Cross Guidelines for First Aid"
+  year: 2024
+  doi: 10.1161/CIR.0000000000001281
+  body: AHA/Red Cross
+  tier: 1
+  status: established
+  population: General public giving first aid
+  limitations: First-aid guidance; not medical treatment
