@@ -28,6 +28,7 @@ with left:
 with right:
     if tid == "_overview":
         V.text_block(c["intro"], lvl)
+        V.word_origins("condition", cid)
     else:
         t = topics[tid]
         st.subheader(t["title"])

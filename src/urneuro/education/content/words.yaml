@@ -1,0 +1,539 @@
+# Where the words come from: word origins (etymology) and eponyms for the terms used in Urneuro Learn.
+# Each term is split into its parts (prefix, root, suffix) with the language and literal meaning of each part,
+# then `literal` gives the word-for-word sense and `why` links that sense to today's meaning.
+# `named_for` explains a term named after a person (an eponym).
+# `appears` places the entry next to a structure, condition or procedure (kind:id); one term can appear in several.
+# `url` is the exact page each entry was checked against (read 2026-12-17). Roots and meanings are copied from
+# that page; `why` lines are plain-language links between the literal sense and the modern use.
+
+words:
+# --------------------------------------------------------------------------------------------- memory system
+- id: hippocampus
+  term: Hippocampus
+  parts:
+  - {part: hippo-, lang: Greek, root: hippos, meaning: "horse"}
+  - {part: -campus, lang: Greek, root: kampos, meaning: "sea monster"}
+  literal: sea-horse
+  why: The anatomy sense is named for its resemblance to a seahorse.
+  appears: [structure:hippocampus, condition:epilepsy, procedure:sah]
+  url: https://en.wiktionary.org/wiki/hippocampus
+  cite: [wiktionary_etymology]
+- id: entorhinal
+  term: Entorhinal
+  parts:
+  - {part: ento-, lang: Greek, root: entos, meaning: "within"}
+  - {part: rhin-, lang: Greek, root: rhis (combining form rhino-), meaning: "nose"}
+  - {part: -al, lang: Latin, root: -alis, meaning: "relating to"}
+  literal: relating to the inside of the nose region
+  why: >-
+    It sits just inside the rhinal sulcus on the inner surface of the temporal lobe. Rhinal areas were named
+    for their early link to smell.
+  appears: [structure:entorhinal]
+  url: https://en.wiktionary.org/wiki/entorhinal
+  extra_urls: [https://en.wiktionary.org/wiki/ento-, https://en.wiktionary.org/wiki/rhino-]
+  cite: [wiktionary_etymology]
+- id: amygdala
+  term: Amygdala
+  parts:
+  - {part: amygdala, lang: Greek via Latin, root: amygdale, meaning: "almond"}
+  literal: almond
+  why: Named for its almond shape. The word almond comes from the same root.
+  appears: [structure:amygdala, procedure:sah]
+  url: https://en.wiktionary.org/wiki/amygdala
+  cite: [wiktionary_etymology]
+- id: fornix
+  term: Fornix
+  parts:
+  - {part: fornix, lang: Latin, root: fornix, meaning: "an arch, a vault"}
+  literal: arch
+  why: This bundle of fibres arches over the thalamus from the hippocampus to the front of the brain.
+  appears: [structure:fornix]
+  url: https://en.wiktionary.org/wiki/fornix
+  cite: [wiktionary_etymology]
+- id: papez
+  term: Papez circuit
+  named_for:
+    person: James Papez
+    life: 1883-1958
+    who: An American neuroanatomist at Cornell University.
+    what: >-
+      In 1937 he described this loop (hippocampus, fornix, thalamus, cingulate cortex and back), which he proposed
+      as the basis of emotional experience. It is now known mainly for its role in memory.
+  appears: [structure:papez]
+  url: https://en.wikipedia.org/wiki/James_Papez
+  extra_urls: [https://en.wikipedia.org/wiki/Papez_circuit]
+  cite: [wikipedia_biography]
+- id: dmn
+  term: Default mode network
+  parts:
+  - {part: default, lang: Latin via Old French, root: "de- + fallo", meaning: "away + deceive, escape notice"}
+  - {part: network, lang: English, root: "net + work", meaning: "a net-like system"}
+  why: >-
+    Raichle (Washington University School of Medicine) coined "default mode" in 2001 for what the brain does at
+    wakeful rest, when it is not focused on the outside world.
+  appears: [structure:dmn]
+  url: https://en.wikipedia.org/wiki/Default_mode_network
+  extra_urls: [https://en.wiktionary.org/wiki/default]
+  cite: [wikipedia_biography, wiktionary_etymology]
+# ------------------------------------------------------------------------------------------------- language
+- id: broca
+  term: Broca's area
+  named_for:
+    person: Paul Broca
+    life: 1824-1880
+    who: A French physician, anatomist and anthropologist.
+    what: His work on motor aphasia (losing the ability to produce speech) is why this frontal region carries his name.
+  appears: [structure:broca]
+  url: https://en.wikipedia.org/wiki/Paul_Broca
+  cite: [wikipedia_biography]
+- id: wernicke
+  term: Wernicke's area
+  named_for:
+    person: Carl Wernicke
+    life: 1848-1905
+    who: A German physician, anatomist, psychiatrist and neuropathologist.
+    what: >-
+      In 1874 he described a language disorder with fluent but disordered speech and poor understanding, and the
+      temporal region is named after him.
+  appears: [structure:wernicke]
+  url: https://en.wikipedia.org/wiki/Carl_Wernicke
+  cite: [wikipedia_biography]
+- id: fasciculus
+  term: Fasciculus
+  parts:
+  - {part: fasci-, lang: Latin, root: fascis, meaning: "bundle"}
+  - {part: -culus, lang: Latin, root: -culus, meaning: "small (diminutive)"}
+  literal: a little bundle
+  why: A fasciculus is a bundle of nerve fibres travelling together.
+  appears: [structure:arcuate, structure:slf]
+  url: https://en.wiktionary.org/wiki/fasciculus
+  cite: [wiktionary_etymology]
+- id: arcuate
+  term: Arcuate
+  parts:
+  - {part: arcuate, lang: Latin, root: "arcuatus, from arcus", meaning: "bow"}
+  literal: bowed
+  why: The arcuate fasciculus curves like a bow around the end of the lateral fissure.
+  appears: [structure:arcuate]
+  url: https://en.wiktionary.org/wiki/arcuate
+  extra_urls: [https://en.wiktionary.org/wiki/arcuo]
+  cite: [wiktionary_etymology]
+- id: longitudinal
+  term: Longitudinal
+  parts:
+  - {part: longitud-, lang: Latin, root: "longitudo, from longus", meaning: "length, long"}
+  - {part: -al, lang: Latin, root: -alis, meaning: "relating to"}
+  literal: running lengthwise
+  why: The superior longitudinal fasciculus runs front to back along the length of each hemisphere.
+  appears: [structure:slf]
+  url: https://en.wiktionary.org/wiki/longitudinal
+  cite: [wiktionary_etymology]
+# ------------------------------------------------------------------------------------------------- movement
+- id: cortex
+  term: Cortex
+  parts:
+  - {part: cortex, lang: Latin, root: cortex, meaning: "bark, cork"}
+  literal: bark
+  why: The cortex is the thin outer layer of the brain, like bark on a tree.
+  appears: [structure:m1, structure:s1, structure:v1, condition:atrophy]
+  url: https://en.wiktionary.org/wiki/cortex
+  cite: [wiktionary_etymology]
+- id: motor
+  term: Motor
+  parts:
+  - {part: motor, lang: Latin, root: "motor, from moveo", meaning: "mover, to move"}
+  literal: mover
+  why: The motor cortex starts voluntary movement.
+  appears: [structure:m1]
+  url: https://en.wiktionary.org/wiki/motor
+  cite: [wiktionary_etymology]
+- id: somatosensory
+  term: Somatosensory
+  parts:
+  - {part: somato-, lang: Greek, root: soma, meaning: "body"}
+  - {part: sensory, lang: Latin, root: sensus, meaning: "sense, feeling"}
+  literal: body-sensing
+  why: This cortex receives touch, position, pain and temperature from the body.
+  appears: [structure:s1]
+  url: https://en.wiktionary.org/wiki/somatosensory
+  extra_urls: [https://en.wiktionary.org/wiki/soma]
+  cite: [wiktionary_etymology]
+- id: spinal
+  term: Spinal (corticospinal, spinothalamic)
+  parts:
+  - {part: spin-, lang: Latin, root: spina, meaning: "a prickle, spine"}
+  - {part: -al, lang: Latin, root: -alis, meaning: "relating to"}
+  literal: of the spine
+  why: >-
+    Tract names list where the fibres start and end: corticospinal runs from cortex to spinal cord,
+    spinothalamic from spinal cord to thalamus.
+  appears: [structure:cst, structure:stt]
+  url: https://en.wiktionary.org/wiki/spinal
+  cite: [wiktionary_etymology]
+- id: capsule
+  term: Internal capsule
+  parts:
+  - {part: capsule, lang: Latin via French, root: "capsula, from capsa", meaning: "a little box"}
+  literal: little box
+  why: The internal capsule is a compact band of fibres boxed in between the deep grey-matter nuclei.
+  appears: [structure:cst]
+  url: https://en.wiktionary.org/wiki/capsule
+  cite: [wiktionary_etymology]
+- id: ganglion
+  term: Basal ganglia
+  parts:
+  - {part: basal, lang: Latin, root: "base + -alis", meaning: "relating to the base"}
+  - {part: ganglion, lang: Greek, root: ganglion, meaning: "a cyst-like lump on a tendon"}
+  literal: lumps at the base
+  why: >-
+    Ganglion first meant a lump; anatomists later used it for clusters of nerve cells. The basal ganglia are such
+    clusters deep at the base of the brain.
+  appears: [structure:bg_loop]
+  url: https://en.wiktionary.org/wiki/ganglion
+  extra_urls: [https://en.wiktionary.org/wiki/basal]
+  cite: [wiktionary_etymology]
+- id: thalamus
+  term: Thalamus
+  parts:
+  - {part: thalamus, lang: Greek via Latin, root: thalamos, meaning: "an inner chamber, a bedroom"}
+  literal: inner chamber
+  why: It sits in the centre of the brain, the relay room that most information passes through on its way to the cortex.
+  appears: [structure:bg_loop, structure:stt, procedure:dbs]
+  url: https://en.wiktionary.org/wiki/thalamus
+  cite: [wiktionary_etymology]
+- id: lemniscus
+  term: Lemniscus
+  parts:
+  - {part: lemniscus, lang: Greek via Latin, root: "lemniskos, from Lemnos + -iskos", meaning: "a woollen ribbon (Lemnos, a Greek island + diminutive)"}
+  literal: hanging ribbon
+  why: The medial lemniscus is a flat, ribbon-like band of fibres carrying touch and position sense to the thalamus.
+  appears: [structure:dcml]
+  url: https://en.wiktionary.org/wiki/lemniscus
+  cite: [wiktionary_etymology]
+# --------------------------------------------------------------------------------------------------- vision
+- id: optic
+  term: Optic
+  parts:
+  - {part: opt-, lang: Greek, root: optos, meaning: "visible"}
+  - {part: -ic, lang: Greek, root: -ikos, meaning: "relating to"}
+  literal: of or for sight
+  appears: [structure:optic_nerve, structure:optic_radiation]
+  url: https://en.wiktionary.org/wiki/optic
+  cite: [wiktionary_etymology]
+- id: chiasm
+  term: Chiasm
+  parts:
+  - {part: chiasm, lang: Greek, root: "chiasma, from chiazein", meaning: "to mark with the letter chi (X)"}
+  literal: an X-shaped crossing
+  why: At the optic chiasm, fibres from the inner half of each eye cross over, forming an X.
+  appears: [structure:optic_nerve]
+  url: https://en.wiktionary.org/wiki/chiasma
+  extra_urls: [https://en.wiktionary.org/wiki/chiasm]
+  cite: [wiktionary_etymology]
+- id: meyer
+  term: Meyer's loop
+  named_for:
+    person: Adolf Meyer
+    life: 1866-1950
+    who: A Swiss-born psychiatrist, later first psychiatrist-in-chief at Johns Hopkins Hospital, who also worked as a neuroanatomist.
+    what: >-
+      His anatomical studies described the forward loop of the visual fibres through the temporal lobe, now called
+      Meyer's loop. It matters in temporal lobe surgery because cutting it can cause an upper visual field loss.
+  appears: [structure:optic_radiation, procedure:atl]
+  url: https://doi.org/10.1093/brain/awz401
+  extra_urls: [https://en.wikipedia.org/wiki/Adolf_Meyer_(psychiatrist)]
+  cite: [schijns_koehler_meyer_2020, wikipedia_biography]
+# ------------------------------------------------------------------------------------------------ blood supply
+- id: willis
+  term: Circle of Willis
+  named_for:
+    person: Thomas Willis
+    life: 1621-1675
+    who: An English physician and founding member of the Royal Society.
+    what: His 1664 book on brain anatomy, Cerebri anatome, described the brain and its vessels in detail; the arterial ring is named after him.
+  appears: [structure:willis]
+  url: https://en.wikipedia.org/wiki/Circle_of_Willis
+  extra_urls: [https://en.wikipedia.org/wiki/Thomas_Willis]
+  cite: [wikipedia_biography]
+- id: artery
+  term: Artery
+  parts:
+  - {part: artery, lang: Greek via Latin, root: arteria, meaning: "windpipe; artery"}
+  literal: windpipe
+  why: >-
+    Ancient Greek anatomists found arteries empty in dead bodies and thought they carried air, so the windpipe's
+    name was used for them.
+  appears: [structure:aca, structure:mca, structure:pca, structure:perforators, condition:cerebrovascular]
+  url: https://en.wiktionary.org/wiki/artery
+  extra_urls: [https://en.wikipedia.org/wiki/Artery]
+  cite: [wiktionary_etymology, wikipedia_biography]
+- id: cerebral
+  term: Cerebral
+  parts:
+  - {part: cerebr-, lang: Latin, root: cerebrum, meaning: "a brain"}
+  - {part: -al, lang: Latin, root: -alis, meaning: "relating to"}
+  literal: of the brain
+  appears: [structure:aca, structure:mca, structure:pca, condition:cerebrovascular]
+  url: https://en.wiktionary.org/wiki/cerebral
+  cite: [wiktionary_etymology]
+- id: vertebrobasilar
+  term: Vertebrobasilar
+  parts:
+  - {part: vertebr-, lang: Latin, root: "vertebra, from verto", meaning: "a joint, to turn"}
+  - {part: basilar, lang: Latin, root: basis, meaning: "a pedestal, foot, base"}
+  literal: of the spine joints and the base
+  why: The vertebral arteries climb through the neck bones and join into the basilar artery at the base of the brain.
+  appears: [structure:vb]
+  url: https://en.wiktionary.org/wiki/vertebra
+  extra_urls: [https://en.wiktionary.org/wiki/basilar]
+  cite: [wiktionary_etymology]
+- id: watershed
+  term: Watershed
+  parts:
+  - {part: "water + shed", lang: English, root: "a word-for-word copy of German Wasserscheide"}
+  why: >-
+    Like a ridge between two river basins, a watershed zone is the border between two arteries' territories,
+    the last place their blood reaches.
+  appears: [structure:watershed]
+  url: https://en.wiktionary.org/wiki/watershed
+  cite: [wiktionary_etymology]
+# ---------------------------------------------------------------------------------------------------- epilepsy
+- id: epilepsy
+  term: Epilepsy
+  parts:
+  - {part: epi-, lang: Greek, root: epi, meaning: "upon"}
+  - {part: -lepsy, lang: Greek, root: lambano, meaning: "to take"}
+  literal: a seizing upon
+  why: >-
+    From Greek epilambano, to seize. It replaced the old English name for the disease, "falling sickness".
+  appears: [condition:epilepsy]
+  url: https://en.wiktionary.org/wiki/epilepsy
+  cite: [wiktionary_etymology]
+- id: seizure
+  term: Seizure
+  parts:
+  - {part: seize, lang: Old French, root: seisir, meaning: "to take possession of"}
+  - {part: -ure, lang: Latin via Old French, root: -ura}
+  literal: a taking hold
+  appears: [condition:epilepsy]
+  url: https://en.wiktionary.org/wiki/seizure
+  extra_urls: [https://en.wiktionary.org/wiki/seize]
+  cite: [wiktionary_etymology]
+- id: ictal
+  term: Ictal and interictal
+  parts:
+  - {part: inter-, lang: Latin, root: inter, meaning: "between"}
+  - {part: ict-, lang: Latin, root: ictus, meaning: "a blow (from ico, to strike)"}
+  - {part: -al, lang: Latin, root: -alis, meaning: "relating to"}
+  literal: of the blow; between the blows
+  why: Ictal means during a seizure. Interictal means between seizures, as in interictal spikes on EEG.
+  appears: [condition:epilepsy, procedure:seeg]
+  url: https://en.wiktionary.org/wiki/interictal
+  extra_urls: [https://en.wiktionary.org/wiki/ictus, https://en.wiktionary.org/wiki/inter-]
+  cite: [wiktionary_etymology]
+- id: aura
+  term: Aura
+  parts:
+  - {part: aura, lang: Greek via Latin, root: aura, meaning: "a breeze, a breath of air"}
+  literal: breeze
+  why: A seizure aura is the first, often subtle feeling of a focal seizure, like a breath of wind before it spreads.
+  appears: [condition:epilepsy]
+  url: https://en.wiktionary.org/wiki/aura
+  cite: [wiktionary_etymology]
+- id: sclerosis
+  term: Sclerosis
+  parts:
+  - {part: scler-, lang: Greek, root: skleros, meaning: "hard"}
+  - {part: -osis, lang: Greek, root: -osis, meaning: "a process or condition"}
+  literal: hardening
+  why: In hippocampal sclerosis the hippocampus is scarred, shrunken and firm.
+  appears: [condition:epilepsy, structure:hippocampus]
+  url: https://en.wiktionary.org/wiki/sclerosis
+  cite: [wiktionary_etymology]
+# ----------------------------------------------------------------------------------------------------- stroke
+- id: stroke
+  term: Stroke
+  parts:
+  - {part: stroke, lang: Old English, root: strac, meaning: "a blow from a weapon, a cut"}
+  literal: a blow
+  why: The old word for a blow names an illness that comes on suddenly; this medical use is centuries old.
+  appears: [condition:cerebrovascular]
+  url: https://en.wiktionary.org/wiki/stroke
+  extra_urls: [https://en.wikipedia.org/wiki/Stroke]
+  cite: [wiktionary_etymology, wikipedia_biography]
+- id: ischemia
+  term: Ischemia
+  parts:
+  - {part: isch-, lang: Greek, root: ischo, meaning: "to hold back, stop"}
+  - {part: -emia, lang: Greek, root: haima, meaning: "blood"}
+  literal: holding back of blood
+  why: Ischemic stroke happens when an artery is blocked and blood is held back from brain tissue.
+  appears: [condition:cerebrovascular, procedure:thrombectomy]
+  url: https://en.wiktionary.org/wiki/ischemia
+  cite: [wiktionary_etymology]
+- id: hemorrhage
+  term: Hemorrhage
+  parts:
+  - {part: hemo-, lang: Greek, root: haima, meaning: "blood"}
+  - {part: -rrhage, lang: Greek, root: rhegnunai, meaning: "to break, burst"}
+  literal: a bursting forth of blood
+  appears: [condition:cerebrovascular, procedure:craniectomy]
+  url: https://en.wiktionary.org/wiki/hemorrhage
+  cite: [wiktionary_etymology]
+- id: aneurysm
+  term: Aneurysm
+  parts:
+  - {part: ana-, lang: Greek, root: ana, meaning: "up"}
+  - {part: -eurysm, lang: Greek, root: eurys, meaning: "wide"}
+  literal: a widening
+  why: An aneurysm is a weak spot where an artery wall balloons outward.
+  appears: [condition:cerebrovascular, procedure:clipping, procedure:coiling, procedure:flow_diversion]
+  url: https://en.wiktionary.org/wiki/aneurysm
+  cite: [wiktionary_etymology]
+- id: infarct
+  term: Infarct
+  parts:
+  - {part: infarct, lang: Latin, root: "infarctus, from infarcio", meaning: "to cram or stuff into"}
+  literal: stuffed in
+  why: An infarct is an area of tissue that died after its blood supply was blocked.
+  appears: [condition:cerebrovascular]
+  url: https://en.wiktionary.org/wiki/infarct
+  extra_urls: [https://en.wiktionary.org/wiki/infercio]
+  cite: [wiktionary_etymology]
+- id: embolus
+  term: Embolus and embolism
+  parts:
+  - {part: embol-, lang: Greek via Latin, root: embolos, meaning: "a peg, a stopper"}
+  literal: a plug
+  why: >-
+    An embolus is a clot or other material that travels in the blood and plugs an artery. Rudolf Virchow coined
+    the medical term in 1848.
+  appears: [condition:cerebrovascular, procedure:avm]
+  url: https://en.wiktionary.org/wiki/embolus
+  extra_urls: [https://en.wiktionary.org/wiki/embolism]
+  cite: [wiktionary_etymology]
+- id: thrombus
+  term: Thrombus
+  parts:
+  - {part: thrombus, lang: Greek, root: thrombos, meaning: "a lump, a blood clot, milk curd"}
+  literal: clot
+  appears: [condition:cerebrovascular, procedure:thrombectomy]
+  url: https://en.wiktionary.org/wiki/thrombus
+  cite: [wiktionary_etymology]
+- id: vascular
+  term: Vascular
+  parts:
+  - {part: vascul-, lang: Latin, root: "vasculum, diminutive of vas", meaning: "a small vessel"}
+  - {part: -ar, lang: Latin, root: -aris, meaning: "relating to"}
+  literal: of the small vessels
+  why: Cerebrovascular means of the brain's blood vessels.
+  appears: [condition:cerebrovascular]
+  url: https://en.wiktionary.org/wiki/vascular
+  cite: [wiktionary_etymology]
+# ---------------------------------------------------------------------------------------------- neurodegeneration
+- id: atrophy
+  term: Atrophy
+  parts:
+  - {part: a-, lang: Greek, root: a, meaning: "not"}
+  - {part: -trophy, lang: Greek, root: trophe, meaning: "nourishment"}
+  literal: not nourished, a wasting away
+  why: Brain atrophy is loss of brain tissue, seen on MRI as shrinkage.
+  appears: [condition:atrophy]
+  url: https://en.wiktionary.org/wiki/atrophy
+  cite: [wiktionary_etymology]
+- id: dementia
+  term: Dementia
+  parts:
+  - {part: de-, lang: Latin, root: de, meaning: "away"}
+  - {part: -ment-, lang: Latin, root: mens, meaning: "mind, reason"}
+  literal: away from one's mind
+  why: Today it means a decline in memory and thinking that is severe enough to affect daily life.
+  appears: [condition:atrophy]
+  url: https://en.wiktionary.org/wiki/demens
+  extra_urls: [https://en.wiktionary.org/wiki/dementia, https://en.wiktionary.org/wiki/default]
+  cite: [wiktionary_etymology]
+# ---------------------------------------------------------------------------------------------------- procedures
+- id: seeg
+  term: Stereo-electroencephalography (SEEG)
+  parts:
+  - {part: stereo-, lang: Greek, root: stereos, meaning: "solid"}
+  - {part: electro-, lang: Greek via Latin, root: elektron, meaning: "amber"}
+  - {part: encephalo-, lang: Greek, root: "en + kephale", meaning: "in + head (the brain, within the head)"}
+  - {part: -graphy, lang: Greek, root: graphe, meaning: "writing, drawing"}
+  literal: solid (three-dimensional) electric writing of what is within the head
+  why: >-
+    Electricity is named after amber (Greek elektron). SEEG records the brain's electrical activity from
+    electrodes placed in three dimensions inside the brain.
+  appears: [procedure:seeg]
+  url: https://en.wiktionary.org/wiki/electroencephalography
+  extra_urls: [https://en.wiktionary.org/wiki/stereo-, https://en.wiktionary.org/wiki/electro-, https://en.wiktionary.org/wiki/encephalon, https://en.wiktionary.org/wiki/-graphy]
+  cite: [wiktionary_etymology]
+- id: electrode
+  term: Electrode
+  parts:
+  - {part: electr-, lang: Greek, root: elektron, meaning: "amber"}
+  - {part: -ode, lang: Greek, root: hodos, meaning: "way"}
+  literal: a way for electricity
+  why: Coined by the British scientist Michael Faraday in 1833.
+  appears: [procedure:seeg, procedure:rns, procedure:dbs]
+  url: https://en.wiktionary.org/wiki/electrode
+  cite: [wiktionary_etymology]
+- id: ectomy
+  term: "-ectomy (lobectomy, amygdalohippocampectomy, thrombectomy, craniectomy)"
+  parts:
+  - {part: ec-, lang: Greek, root: ek, meaning: "out"}
+  - {part: -tomy, lang: Greek, root: temno, meaning: "to cut"}
+  literal: a cutting out
+  why: >-
+    The first part names what is removed: lobe (Greek lobos, the lobe of the ear or liver), amygdala and
+    hippocampus, thrombus (clot), or crani- (Greek kranion, skull).
+  appears: [procedure:atl, procedure:sah, procedure:thrombectomy, procedure:craniectomy]
+  url: https://en.wiktionary.org/wiki/-ectomy
+  extra_urls: [https://en.wiktionary.org/wiki/lobe, https://en.wiktionary.org/wiki/amygdalohippocampectomy, https://en.wiktionary.org/wiki/thrombectomy, https://en.wiktionary.org/wiki/crani-]
+  cite: [wiktionary_etymology]
+- id: laser
+  term: Laser
+  parts:
+  - {part: LASER, lang: English, root: acronym, meaning: "light amplification by stimulated emission of radiation"}
+  why: Coined by the American physicist Gordon Gould in 1957; it was first called an optical maser.
+  appears: [procedure:litt]
+  url: https://en.wiktionary.org/wiki/laser
+  cite: [wiktionary_etymology]
+- id: interstitial
+  term: Interstitial
+  parts:
+  - {part: inter-, lang: Latin, root: inter, meaning: "between"}
+  - {part: -stitial, lang: Latin, root: "interstitium, from intersisto", meaning: "a space between"}
+  literal: in the spaces between
+  why: In LITT the laser fibre is placed within the tissue itself rather than shone from outside.
+  appears: [procedure:litt]
+  url: https://en.wiktionary.org/wiki/interstitial
+  extra_urls: [https://en.wiktionary.org/wiki/interstitium]
+  cite: [wiktionary_etymology]
+- id: therapy
+  term: Therapy
+  parts:
+  - {part: therapy, lang: Greek via Latin, root: therapeia, meaning: "service, medical treatment"}
+  literal: service, treatment
+  appears: [procedure:litt]
+  url: https://en.wiktionary.org/wiki/therapy
+  cite: [wiktionary_etymology]
+- id: stimulation
+  term: Stimulation
+  parts:
+  - {part: stimul-, lang: Latin, root: stimulus, meaning: "a goad, a prick"}
+  literal: goading
+  why: Neurostimulation devices deliver small electrical pulses that prod nerve cells.
+  appears: [procedure:rns, procedure:dbs, procedure:vns]
+  url: https://en.wiktionary.org/wiki/stimulus
+  cite: [wiktionary_etymology]
+- id: vagus
+  term: Vagus nerve
+  parts:
+  - {part: vagus, lang: Latin, root: vagus, meaning: "wandering, rambling"}
+  literal: the wandering nerve
+  why: It runs a long course from the brainstem through the neck to the chest and abdomen.
+  appears: [procedure:vns]
+  url: https://en.wiktionary.org/wiki/vagus
+  extra_urls: [https://en.wikipedia.org/wiki/Vagus_nerve]
+  cite: [wiktionary_etymology, wikipedia_biography]

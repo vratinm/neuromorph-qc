@@ -2,9 +2,25 @@
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   // reading level, remembered on this device
   let lvl='patient'; try{lvl=localStorage.getItem('urneuro-level')||'patient'}catch(e){}
-  const setLevel=l=>{document.body.dataset.level=l;$$('[data-set-level]').forEach(b=>b.classList.toggle('on',b.dataset.setLevel===l));
+  const setLevel=l=>{document.body.dataset.level=l;$$('[data-set-level]').forEach(b=>{
+    const active=b.dataset.setLevel===l;
+    b.classList.toggle('on',active);
+    b.setAttribute('aria-pressed',String(active));
+  });
     try{localStorage.setItem('urneuro-level',l)}catch(e){}};
   setLevel(lvl); $$('[data-set-level]').forEach(b=>b.addEventListener('click',()=>setLevel(b.dataset.setLevel)));
+  const menu=$('.mobile-menu');
+  document.addEventListener('click',e=>{if(menu.open && !menu.contains(e.target)) menu.open=false});
+  document.addEventListener('keydown',e=>{
+    if(menu.open && e.key==='Escape'){menu.open=false; $('summary',menu).focus()}
+  });
+  const questions=$$('.home-questions button');
+  questions.forEach(btn=>btn.addEventListener('click',()=>{
+    questions.forEach(other=>{
+      other.setAttribute('aria-pressed',String(btn===other));
+      document.getElementById(other.getAttribute('aria-controls')).hidden=btn!==other;
+    });
+  }));
   // 3D and chart loading
   const cfg={displaylogo:false,responsive:true};
   async function loadPlot(el){
@@ -19,12 +35,28 @@
   const watch=()=>$$('.plot,.plot-static').forEach(el=>{if(!el.dataset.loaded) io.observe(el)});
   $$('.plot .load').forEach(b=>b.addEventListener('click',()=>loadPlot(b.parentElement)));
   // tabs (one set per page) and stage switches
+  // The mobile picker uses the same groups, deep links and active topic as the desktop directory.
+  const directory=$('.anat-nav');
+  const picker=document.createElement('select');
+  if(directory){
+    picker.className='topic-picker';
+    picker.setAttribute('aria-label','Choose a topic');
+    for(const group of $$('.anat-group',directory)){
+      const options=document.createElement('optgroup');
+      options.label=$('.mm-head',group).textContent;
+      for(const item of $$('[data-tab]',group)) options.append(new Option(item.textContent,item.dataset.tab));
+      picker.append(options);
+    }
+    directory.before(picker);
+    picker.addEventListener('change',()=>{showTab(picker.value); history.replaceState(null,'','#'+picker.value)});
+  }
   const showTab=id=>{const btns=$$('[data-tab]'); if(!btns.some(b=>b.dataset.tab===id)) return false;
+    if(directory) picker.value=id;
     btns.forEach(b=>b.classList.toggle('on',b.dataset.tab===id)); $$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==id);
     setTimeout(()=>{watch(); $$('[data-pane="'+id+'"] .plotbox, [data-pane="'+id+'"] #parchart, [data-pane="'+id+'"] #trajchart')
       .forEach(el=>{if(window.Plotly&&el._fullLayout) Plotly.Plots.resize(el)})},30); return true;};
   $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab); history.replaceState(null,'','#'+b.dataset.tab)}));
-  $$('[data-tab-go]').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tabGo); window.scrollTo({top:0,behavior:'smooth'})}));
+  $$('[data-tab-go]').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tabGo); history.replaceState(null,'','#'+b.dataset.tabGo); window.scrollTo({top:0,behavior:'smooth'})}));
   const first=$('[data-tab]'); if(first){ if(!(location.hash&&showTab(location.hash.slice(1)))) showTab(first.dataset.tab); }
   $$('[data-show-stage]').forEach(b=>b.addEventListener('click',()=>{const box=b.closest('.seg').parentElement;
     $$('.seg button',box).forEach(x=>x.classList.toggle('on',x===b));

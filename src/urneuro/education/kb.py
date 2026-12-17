@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 CONTENT = Path(__file__).resolve().parent / "content"
-FILES = ("conditions", "structures", "risk_factors", "care", "procedures", "journeys", "emergency")
+FILES = ("conditions", "structures", "risk_factors", "care", "procedures", "journeys", "emergency", "words")
 STATUS_LABEL = {"established": "Established", "emerging": "Emerging evidence", "hypothesis": "Unproven hypothesis"}
 TIER_LABEL = {1: "Guideline or formal classification", 2: "Systematic review or meta-analysis",
               3: "Randomised trial", 4: "Observational study", 5: "Review or reference atlas"}
@@ -77,6 +77,31 @@ def journeys() -> list[dict]:
     return load("journeys")["journeys"]
 
 
+def words() -> list[dict]:
+    """Word origins and eponyms (content/words.yaml)."""
+    return load("words")["words"]
+
+
+def words_on(kind: str, item_id: str) -> list[dict]:
+    """Word entries placed next to one structure, condition or procedure, e.g. ``words_on("structure", "hippocampus")``."""
+    tag = f"{kind}:{item_id}"
+    return [w for w in words() if tag in (w.get("appears") or [])]
+
+
+def word_source_label(url: str) -> str:
+    """Readable name for a word-origin source link, e.g. 'Wiktionary: ento-'."""
+    from urllib.parse import unquote
+    tail = unquote(url.rstrip("/").rsplit("/", 1)[-1]).replace("_", " ")
+    if "wiktionary.org" in url:
+        return f"Wiktionary: {tail}"
+    if "wikipedia.org" in url:
+        return f"Wikipedia: {tail}"
+    for s in evidence().values():
+        if s.get("doi") and url.lower().endswith(str(s["doi"]).lower()):
+            return f"{s['citation'].split('. ')[0]} ({s['year']})"
+    return "Published article"
+
+
 def verified(eid: str) -> bool:
     """A source counts as verified when its DOI matched Crossref, or (web pages) it was confirmed by hand and
     recorded with ``manual: true`` in evidence_verification.yaml."""
@@ -134,6 +159,22 @@ def problems() -> list[str]:
         for k in ("pathology", "target", "mechanism", "changed", "benefits", "risks", "recovery", "scene", "cite"):
             if not p.get(k):
                 out.append(f"procedures:{p['id']}: missing {k}")
+    targets = {"structure": {x["id"] for x in structures()}, "condition": {x["id"] for x in conditions()},
+               "procedure": {x["id"] for x in procedures()}}
+    for w in words():
+        if not w.get("term") or not str(w.get("url", "")).startswith("https://"):
+            out.append(f"words:{w.get('id')}: needs a term and an https url")
+        if not (w.get("parts") or w.get("named_for")):
+            out.append(f"words:{w['id']}: needs parts or named_for")
+        for part in w.get("parts") or []:
+            if set(part) - {"part", "lang", "root", "meaning"}:   # an unquoted comma splits a flow mapping
+                out.append(f"words:{w['id']}: stray keys in part {part} (quote values that contain commas)")
+            if not all(part.get(k) for k in ("part", "lang", "root")):
+                out.append(f"words:{w['id']}: incomplete part {part}")
+        for tag in w.get("appears") or []:
+            kind, _, iid = tag.partition(":")
+            if iid not in targets.get(kind, ()):
+                out.append(f"words:{w['id']}: unknown place {tag}")
     for r in risk_factors():
         if "seizure_trigger" in r and "cite" not in r["seizure_trigger"]:
             out.append(f"risk_factors:{r['id']}: seizure trigger without a citation")

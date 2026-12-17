@@ -50,6 +50,7 @@ with right:
         st.markdown("**Connected to**")
         for k in links:
             st.button(items[k]["name"], key=f"go_{sid}_{k}", on_click=_go, args=(k,), icon=":material/arrow_forward:")
+    V.word_origins("structure", sid)
     st.caption("Anatomy shown is standard neuroanatomy; the sources below support the clinical and network statements.")
     V.sources(s["cite"])
 V.disclaimer()

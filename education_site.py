@@ -7,7 +7,7 @@ anatomy is not included; it is available only inside the main Urneuro app.
 """
 import streamlit as st
 
-from urneuro import ui
+from urneuro import navigation, ui
 from urneuro.config import PROJECT_ROOT
 
 BRAND = PROJECT_ROOT / "static" / "brand"
@@ -28,7 +28,7 @@ pages = {
 }
 page = st.navigation(pages, position="hidden")
 P = {pg.title: pg for grp in pages.values() for pg in grp}
-ui.mega_menu([
+navigation.mega_menu([
     {"key": "learn", "label": "Learn", "columns": [
         {"heading": "Explore", "big": True, "pages": [P["Start here"], P["Disease atlas"], P["Anatomy and pathways"]]},
         {"heading": "Everyday health", "pages": [P["Lifestyle and risk"]]}]},
@@ -37,5 +37,5 @@ ui.mega_menu([
                                                         P["Patient journeys"]]}]},
     {"key": "sources", "label": "Sources", "columns": [
         {"heading": "Evidence", "big": True, "pages": [P["Evidence library"]]}]},
-])
+], current_page=page.url_path)
 page.run()

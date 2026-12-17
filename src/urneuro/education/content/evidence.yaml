@@ -743,3 +743,37 @@ sources:
   status: established
   population: General public giving first aid
   limitations: First-aid guidance; not medical treatment
+
+# ---- word origins (content/words.yaml); each word entry also links the exact page it was checked against
+- id: wiktionary_etymology
+  citation: "Wiktionary, the free dictionary: English, Latin and Greek etymology entries (individual pages linked on each word). Read 2026-12-17."
+  title: "Wiktionary etymology entries"
+  year: 2026
+  url: https://en.wiktionary.org/wiki/Wiktionary:Main_Page
+  body: Wiktionary
+  tier: 5
+  status: established
+  population: Word histories (not a clinical source)
+  limitations: Community-edited dictionary; used only for word origins, never for medical claims
+
+- id: wikipedia_biography
+  citation: "Wikipedia: biographies and history sections for the people and terms named on each word (individual pages linked on each word). Read 2026-12-17."
+  title: "Wikipedia biography and history articles"
+  year: 2026
+  url: https://en.wikipedia.org/wiki/Main_Page
+  body: Wikipedia
+  tier: 5
+  status: established
+  population: Historical background on eponyms (not a clinical source)
+  limitations: Community-edited encyclopedia; used only for names, dates and history of terms
+
+- id: schijns_koehler_meyer_2020
+  citation: "Schijns OEMG, Koehler PJ. Adolf Meyer: the neuroanatomist and neuropsychiatrist behind Meyer's loop and its significance in neurosurgery. Brain. 2020;143(3):1039-1044."
+  title: "Adolf Meyer: the neuroanatomist and neuropsychiatrist behind Meyer's loop and its significance in neurosurgery"
+  year: 2020
+  doi: 10.1093/brain/awz401
+  body: Brain (historical article)
+  tier: 5
+  status: established
+  population: History of neuroanatomy
+  limitations: Historical article; cited only for the origin of the name Meyer's loop

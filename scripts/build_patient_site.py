@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import html
+from hashlib import sha256
 import json
 import re
 import shutil
@@ -21,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 import sys  # noqa: E402
 sys.path.insert(0, str(ROOT / "src"))
 from urneuro.education import anatomy3d as a3, diagrams as D, kb, scenes as S  # noqa: E402
+
+from urneuro.education.home import TOPICS  # noqa: E402
 
 E = html.escape
 WEB_ZOOM_OUT = 1.5
@@ -120,6 +123,10 @@ CSS = (ROOT / "scripts" / "site_assets" / "site.css")
 JS = (ROOT / "scripts" / "site_assets" / "site.js")
 
 
+# Refresh cached navigation styles and behaviour when rebuilding the static site.
+ASSET_VERSION = sha256(CSS.read_bytes() + JS.read_bytes()).hexdigest()[:10]
+
+
 def nav_html() -> str:
     out = []
     for label, cols in NAV:
@@ -132,21 +139,33 @@ def nav_html() -> str:
     return "".join(out)
 
 
+def mobile_links() -> str:
+    sections = []
+    for label, cols in NAV:
+        links = "".join(f"<a href='{E(url)}'>{E(text)}</a>" for _, _, items in cols for url, text in items)
+        sections.append(f"<strong>{E(label)}</strong>{links}")
+    return "<details class='mobile-menu'><summary>Menu</summary><nav aria-label='Site'>" + "".join(sections) + "</nav></details>"
+
+
 def page(title: str, body: str, levels: bool = False, lede: str = "") -> str:
     lv = ""
     if levels:
-        lv = ("<div class='levels' role='radiogroup' aria-label='Explain for'><span>Explain for</span>"
+        lv = ("<div class='levels' role='group' aria-label='Explain for'><span>Explain for</span>"
               + "".join(f"<button data-set-level='{k}'>{v}</button>" for k, v in LEVELS) + "</div>")
+    home = title == "Urneuro for Patients"
+    page_title = title if home else f"{title} · Urneuro for Patients"
+    banner = (f"<div class='home-heading'><h1>{E(title)}</h1>{lv}</div>" if home else
+              f"<section class='hero'><p class='eyebrow'>Urneuro for Patients</p><h1>{E(title)}</h1>"
+              + (f"<p class='lede'>{E(lede)}</p>" if lede else "") + "</section>" + lv)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)} · Urneuro for Patients</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(page_title)}</title>
 <meta name="description" content="Evidence-linked explanations of epilepsy, stroke and brain atrophy.">
-<link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="assets/site.css">
-<script src="assets/plotly.min.js" defer></script><script src="assets/site.js" defer></script>
+<link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="assets/site.css?v={ASSET_VERSION}">
+{'' if home else '<script src="assets/plotly.min.js" defer></script>'}<script src="assets/site.js?v={ASSET_VERSION}" defer></script>
 </head><body>
 <header class="bar"><a class="brand" href="index.html"><img src="assets/wordmark.png" alt="urneuro"></a>
-<span class="brand-sub">for Patients</span><nav class="mm">{nav_html()}</nav></header>
-<main><section class="hero"><p class="eyebrow">Urneuro for Patients</p><h1>{E(title)}</h1>{f"<p class='lede'>{E(lede)}</p>" if lede else ""}</section>
-{lv}{body}
+<span class="brand-sub">for Patients</span><nav class="mm">{nav_html()}</nav>{mobile_links()}</header>
+<main>{banner}{body}
 <p class="disclaimer">For education only. This site does not replace evaluation by a clinician and gives no individual
 predictions. The 3D brain is a standard template brain (FreeSurfer fsaverage), not any one person's. Evidence last
 reviewed {E(kb.last_reviewed())}.</p></main></body></html>"""
@@ -170,6 +189,33 @@ def sources(ids, label="Sources") -> str:
                    f"Applies to: {E(s.get('population', ''))}. Limits: {E(s.get('limitations', ''))}</small></li>")
     return (f"<details class='sources'><summary>{E(label)} ({len(ids)}){' · includes emerging evidence' if emerging else ''}"
             f"</summary><ol>{''.join(lis)}</ol></details>")
+
+
+def words_html(kind: str, item_id: str) -> str:
+    """'Where the words come from' panel: word parts, literal sense, eponyms, and the pages each was checked against.
+    Mirrors urneuro.education.view.word_md."""
+    ws = kb.words_on(kind, item_id)
+    if not ws:
+        return ""
+    lis = []
+    for w in ws:
+        h = f"<b>{E(w['term'])}</b>"
+        if w.get("parts"):
+            bits = [f"<i>{E(p['part'])}</i> ({E(p['lang'])} <i>{E(p['root'])}</i>"
+                    + (f", \u201c{E(p['meaning'])}\u201d" if p.get("meaning") else "") + ")" for p in w["parts"]]
+            h += ": " + " + ".join(bits) + (f". Literally \u201c{E(w['literal'])}\u201d" if w.get("literal") else "") + "."
+        nf = w.get("named_for")
+        if nf:
+            h += (f"{':' if not w.get('parts') else ''} named after <b>{E(nf['person'])}</b> ({E(nf['life'].replace('-', chr(8211)))}), "
+                  f"{E(nf['who'][0].lower() + nf['who'][1:])} {E(nf['what'].strip())}")
+        if w.get("why"):
+            h += f" {E(w['why'].strip())}"
+        links = " · ".join(f"<a href='{E(u)}' rel='noopener' target='_blank'>{E(kb.word_source_label(u))}</a>"
+                           for u in [w["url"], *(w.get("extra_urls") or [])])
+        lis.append(f"<li>{h}<br><small>Checked against: {links}</small></li>")
+    return (f"<details class='sources words'><summary>Where the words come from ({len(ws)})</summary><ul>{''.join(lis)}</ul>"
+            "<p><small>Word origins from Wiktionary; people from Wikipedia and published histories. Word history explains "
+            "a name; it is not medical evidence.</small></p></details>")
 
 
 def leveled(block: dict) -> str:
@@ -206,18 +252,17 @@ def emergency(kind: str) -> str:
 # ---------------------------------------------------------------------------------------------- pages
 
 def build_index() -> str:
-    cards = [("atlas-epilepsy.html", "Disease atlas", "Epilepsy, stroke and atrophy: anatomy, mechanisms, symptoms, course and treatment."),
-             ("anatomy.html", "Anatomy and pathways", "Memory, language, movement, vision and blood supply on a 3D brain."),
-             ("lifestyle.html", "Lifestyle and risk", "How sleep, medicines, blood pressure and other habits relate to seizures and long-term brain health."),
-             ("neurologist.html", "What the neurologist does", "Tests, medicines and where they act."),
-             ("procedures.html", "Surgery and procedures", "Before, during and after: what each procedure changes."),
-             ("journeys.html", "Patient journeys", "Step by step through epilepsy care, acute stroke, aneurysm and cognitive decline."),
-             ("evidence.html", "Evidence library", "Every source, its strength and who it applies to.")]
-    grid = "".join(f"<a class='card' href='{u}'><h3>{E(t)}</h3><p>{E(d)}</p></a>" for u, t, d in cards)
-    body = f"<div class='cards'>{grid}</div><h2>In an emergency</h2><div class='two'>{emergency('seizure')}{emergency('stroke')}</div>"
-    return page("Urneuro for Patients", body, levels=False,
-                lede="Interactive explanations of epilepsy, stroke and brain atrophy: what happens in the brain, why "
-                     "symptoms occur, and what patients and clinicians can do. Every medical statement links to its source.")
+    questions, answers = [], []
+    for i, topic in enumerate(TOPICS):
+        questions.append(f"<button type='button' aria-pressed='{str(i == 0).lower()}' "
+                         f"aria-controls='answer-{i}'>{E(topic.question)}</button>")
+        answers.append(f"<section id='answer-{i}'{'' if i == 0 else ' hidden'}>"
+                       f"<h2>{E(topic.title)}</h2><p>{E(topic.summary)}</p>"
+                       f"<a href='{topic.web}.html'>{E(topic.action)} →</a></section>")
+    body = (f"<div class='home-topics'><div class='home-feature' aria-live='polite'>{''.join(answers)}</div>"
+            f"<div class='home-questions'><h2>What would you like to know?</h2>{''.join(questions)}</div></div>"
+            f"<h2>In an emergency</h2><div class='two'>{emergency('seizure')}{emergency('stroke')}</div>")
+    return page("Urneuro for Patients", body, levels=True)
 
 
 def build_atlas(c: dict, figs: Figs) -> str:
@@ -234,7 +279,7 @@ def build_atlas(c: dict, figs: Figs) -> str:
             vis = switch + viewers
         else:
             vis = viewer(figs.view(f"{c['id']}-{tid}", v), v.kind, v.caption, v.animated)
-        text = leveled(c["intro"]) if t is None else (f"<h3>{E(t['title'])}</h3>" + leveled(
+        text = leveled(c["intro"]) + words_html("condition", c["id"]) if t is None else (f"<h3>{E(t['title'])}</h3>" + leveled(
             {"patient": t["patient"], "student": t["advanced"], "clinician": t["advanced"], "cite": t["cite"],
              "status": t.get("status")}))
         btns.append(f"<button data-tab='{tid}'>{E(title)}</button>")
@@ -274,6 +319,7 @@ def build_anatomy(figs: Figs) -> str:
                 f"<div class='lv' data-level='clinician'><p>{E(s['advanced'])}</p></div>"
                 f"<p><b>If injured.</b> {E(s['injury'])}</p><p><b>Related conditions.</b> {E(', '.join(s['disorders']))}</p>"
                 + (f"<p><b>Connected to</b></p><p>{conn}</p>" if conn else "")
+                + words_html("structure", s["id"])
                 + "<p class='muted'>Anatomy shown is standard neuroanatomy; the sources support the clinical and network statements.</p>"
                 + sources(s["cite"]))
         panes.append(f"<div class='pane' data-pane='{s['id']}'{' hidden' if i else ''}><div class='split'>"
@@ -351,7 +397,7 @@ def build_procedures(figs: Figs) -> str:
                 + f"<p><b>The problem.</b> {E(p['pathology'])}</p><p><b>The target.</b> {E(p['target'])}</p>"
                 f"<p><b>How it works.</b> {E(p['mechanism'])}</p><p><b>What changes.</b> {E(ch)}</p>"
                 f"<p><b>Possible benefits.</b> {E(p['benefits'])}</p><p><b>Important risks and trade-offs.</b> {E(p['risks'])}</p>"
-                f"<p><b>Recovery and follow-up.</b> {E(p['recovery'])}</p>{sources(p['cite'])}")
+                f"<p><b>Recovery and follow-up.</b> {E(p['recovery'])}</p>{words_html('procedure', p['id'])}{sources(p['cite'])}")
         panes.append(f"<div class='pane' data-pane='{p['id']}'{' hidden' if i else ''}><div class='split'><div>{switch}{''.join(vs)}</div>"
                      f"<div>{text}</div></div></div>")
     body = f"<p class='muted'>For understanding what a procedure changes, not how it is performed.</p><div class='anat'><div class='anat-nav'>{nav}</div><div>{''.join(panes)}</div></div>"
@@ -361,6 +407,8 @@ def build_procedures(figs: Figs) -> str:
 def build_journeys() -> str:
     procs = {p["id"]: p for p in kb.procedures()}
     out = []
+    links_nav = "".join(f"<a href='#journey-{j['id']}'>{E(j['title'])}</a>" for j in kb.journeys())
+    out.append(f"<nav class='journey-links' aria-label='Go to a journey'>{links_nav}</nav>")
     for j in kb.journeys():
         steps = []
         for i, s in enumerate(j["steps"], 1):
@@ -369,7 +417,7 @@ def build_journeys() -> str:
             steps.append(f"<li><h3>{i}. {E(s['title'])}</h3><p><b>Why.</b> {E(s['why'])}</p><p><b>Who.</b> {E(s['who'])}</p>"
                          f"<p><b>How it shapes what happens next.</b> {E(s['decides'])}</p>"
                          + (f"<p>{links}</p>" if links else "") + sources(s["cite"]) + "</li>")
-        out.append(f"<h2>{E(j['title'])}</h2><ol class='journey'>{''.join(steps)}</ol>")
+        out.append(f"<h2 id='journey-{j['id']}'>{E(j['title'])}</h2><ol class='journey'>{''.join(steps)}</ol>")
     return page("Patient journeys", "".join(out) + "<p class='muted'>Typical steps; not every person goes through all of them, and the order can differ.</p>"
                 + emergency("stroke") + emergency("seizure"))
 

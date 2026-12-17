@@ -84,14 +84,14 @@ GUIDE: dict[str, dict] = {
         "what": "Every reconstruction Urneuro found, with its status, what has been run on it and what is missing. "
                 "A new subject appears here first.",
         "parts": [
-            ("Counts row", "Subjects, complete reconstructions, and how many have thickness, manual QC, mapped "
-                           "electrodes, figure QC and repeat MRIs."),
+            ("Registry counts", "Choose a count to filter subjects by reconstruction, thickness, manual QC, mapped "
+                           "electrodes, figure QC or repeat MRIs."),
             ("Filters", "Narrow the table by reconstruction status, manual QC status, missing input or name."),
             ("Subject table", "One row per subject. Tick one row to make it the current subject for every page; "
                               "tick several (or the header box for all) to choose a batch."),
             ("Status definitions", "The exact rule behind each status word."),
             ("Batch processing", "Runs thickness extraction or automated QC on the ticked subjects, or on every "
-                                 "subject the filters leave if none are ticked, and saves the registry."),
+                                 "filtered subject if you explicitly select all. Save full registry always includes all subjects."),
         ],
         "try": [
             "Click NM28's row, or pick NM28 in the sidebar's Subject box. Every other page then shows NM28.",

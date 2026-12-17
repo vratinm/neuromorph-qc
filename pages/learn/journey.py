@@ -6,14 +6,17 @@ from urneuro.education import diagrams as D, kb, view as V
 V.page("Patient journeys", levels=False)
 js = {j["id"]: j for j in kb.journeys()}
 procs = {p["id"]: p for p in kb.procedures()}
-jid = st.segmented_control("Journey", list(js), format_func=lambda k: js[k]["title"], default="epilepsy", key="jr") or "epilepsy"
+jid = st.selectbox("Journey", list(js), format_func=lambda k: js[k]["title"], key="jr")
 j = js[jid]
 steps = j["steps"]
-idx = st.select_slider("Step", options=list(range(len(steps))), format_func=lambda i: f"{i + 1}. {steps[i]['title']}",
+idx = st.selectbox("Step", options=list(range(len(steps))), format_func=lambda i: f"{i + 1}. {steps[i]['title']}",
                        key=f"jr_step_{jid}")
-st.plotly_chart(D.journey_flow(steps, idx), width="stretch", key=f"flow_{jid}", config={"displaylogo": False, "staticPlot": True})
+st.html("<style>@media(max-width:1000px){.st-key-journey_flow{display:none!important}}</style>")
+with st.container(key="journey_flow"):
+    st.plotly_chart(D.journey_flow(steps, idx), width="stretch", key=f"flow_{jid}",
+                    config={"displaylogo": False, "staticPlot": True})
 s = steps[idx]
-with st.container(border=True):
+with st.container():
     st.subheader(f"{idx + 1}. {s['title']}")
     st.markdown(f"**Why.** {s['why']}")
     st.markdown(f"**Who.** {s['who']}")

@@ -129,6 +129,43 @@ def sources(ids: list[str], label: str = "Sources") -> None:
             st.markdown(_source_line(i, n))
 
 
+def word_md(w: dict) -> str:
+    """One word origin as markdown: its parts with language, root and meaning, the literal sense, then why it fits.
+    Eponyms say who the person was."""
+    out = f"**{w['term']}**"
+    if w.get("parts"):
+        bits = []
+        for p in w["parts"]:
+            gloss = f", \u201c{p['meaning']}\u201d" if p.get("meaning") else ""
+            bits.append(f"*{p['part']}* ({p['lang']} *{p['root']}*{gloss})")
+        out += ": " + " + ".join(bits)
+        if w.get("literal"):
+            out += f". Literally \u201c{w['literal']}\u201d"
+        out += "."
+    nf = w.get("named_for")
+    if nf:
+        who = nf["who"][0].lower() + nf["who"][1:]
+        out += (f"{':' if not w.get('parts') else ''} named after **{nf['person']}** "
+                f"({nf['life'].replace('-', '\u2013')}), {who} {nf['what'].strip()}")
+    if w.get("why"):
+        out += f" {w['why'].strip()}"
+    links = " · ".join(f"[{kb.word_source_label(u)}]({u})" for u in [w["url"], *(w.get("extra_urls") or [])])
+    return out + f" *Checked against:* {links}"
+
+
+
+def word_origins(kind: str, item_id: str) -> None:
+    """Collapsed 'Where the words come from' panel for one structure, condition or procedure."""
+    ws = kb.words_on(kind, item_id)
+    if not ws:
+        return
+    with st.expander(f"Where the words come from ({len(ws)})", icon=":material/translate:"):
+        for w in ws:
+            st.markdown(word_md(w))
+        st.caption("Word origins from Wiktionary; people from Wikipedia and published histories. "
+                   "Word history explains a name; it is not medical evidence.")
+
+
 def text_block(block: dict, lvl: str | None = None, show_sources: bool = True) -> None:
     lvl = lvl or level()
     txt = block.get(lvl) or block.get("patient") or block.get("advanced") or ""

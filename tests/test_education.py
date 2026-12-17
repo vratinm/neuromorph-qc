@@ -165,3 +165,49 @@ def test_personal_view_stays_locked_without_reviewer_and_acknowledgement():
     assert not at.exception
     assert any("Reviewer box" in i.value for i in at.info)
     assert len(at.get("plotly_chart")) == 0
+
+
+# ---------------------------------------------------------------------------------------------- word origins
+
+def test_every_word_origin_is_placed_and_sourced():
+    words = kb.words()
+    assert len(words) >= 40
+    assert len({w["id"] for w in words}) == len(words)
+    for w in words:
+        assert w.get("appears"), f"{w['id']} is not shown anywhere"
+        for u in [w["url"], *(w.get("extra_urls") or [])]:
+            assert re.match(r"https://(en\.wiktionary\.org|en\.wikipedia\.org|doi\.org)/", u), (w["id"], u)
+        assert all(kb.verified(c) for c in w["cite"]), w["id"]
+
+
+def test_word_parts_were_not_cut_at_a_comma():
+    # an unquoted comma inside a YAML flow mapping silently splits the value; the validator also guards this
+    for w in kb.words():
+        for p in w.get("parts") or []:
+            assert set(p) <= {"part", "lang", "root", "meaning"}, (w["id"], p)
+            assert p.get("meaning", "x").count("(") == p.get("meaning", "x").count(")"), (w["id"], p)
+
+
+def test_eponyms_say_who_and_when():
+    eponyms = {w["id"]: w["named_for"] for w in kb.words() if w.get("named_for")}
+    assert {"papez", "broca", "wernicke", "willis", "meyer"} <= set(eponyms)
+    for wid, nf in eponyms.items():
+        assert re.fullmatch(r"\d{4}-\d{4}", nf["life"]), wid
+        assert nf["person"] and nf["who"] and nf["what"], wid
+
+
+def test_most_items_have_word_origins():
+    for kind, items in [("structure", kb.structures()), ("condition", kb.conditions()), ("procedure", kb.procedures())]:
+        missing = [x["id"] for x in items if not kb.words_on(kind, x["id"])]
+        assert len(missing) <= 1, (kind, missing)   # plain-English names (e.g. "bypass") need none
+
+
+def test_word_origin_text_reads_cleanly():
+    from urneuro.education import view
+    hip = view.word_md(next(w for w in kb.words() if w["id"] == "hippocampus"))
+    assert "*hippo-* (Greek *hippos*, “horse”)" in hip and "Wiktionary: hippocampus" in hip
+    ento = view.word_md(next(w for w in kb.words() if w["id"] == "entorhinal"))
+    assert "*ento-*" in ento and "*rhin-*" in ento
+    papez = view.word_md(next(w for w in kb.words() if w["id"] == "papez"))
+    assert "named after **James Papez** (1883–1958)" in papez
+    assert kb.word_source_label("https://doi.org/10.1093/brain/awz401").startswith("Schijns")

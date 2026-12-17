@@ -436,6 +436,14 @@ pufs_2013:
   crossref_year: 2013
   match: true
   title_similarity: 1.0
+schijns_koehler_meyer_2020:
+  checked: '2026-12-17'
+  crossref_journal: Brain
+  crossref_title: 'Adolf Meyer: the neuroanatomist and neuropsychiatrist behind Meyer''s
+    loop and its significance in neurosurgery'
+  crossref_year: 2020
+  match: true
+  title_similarity: 1.0
 seeg_rftc_2026:
   checked: '2026-12-13'
   crossref_journal: Neurosurgical Review
@@ -512,6 +520,14 @@ wiebe_surgery_rct_2001:
   crossref_year: 2001
   match: true
   title_similarity: 1.0
+wikipedia_biography:
+  checked: '2026-12-17'
+  http_status: 200
+  match: true
+wiktionary_etymology:
+  checked: '2026-12-17'
+  http_status: 200
+  match: true
 wu_litt_2019:
   checked: '2026-12-13'
   crossref_journal: Epilepsia

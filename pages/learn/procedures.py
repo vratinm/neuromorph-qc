@@ -31,5 +31,6 @@ with right:
     st.markdown(f"**Possible benefits.** {p['benefits']}")
     st.markdown(f"**Important risks and trade-offs.** {p['risks']}")
     st.markdown(f"**Recovery and follow-up.** {p['recovery']}")
+    V.word_origins("procedure", pid)
     V.sources(p["cite"])
 V.disclaimer()

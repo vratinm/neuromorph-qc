@@ -8,7 +8,7 @@ The interface only calls functions in ``src/urneuro``; all scientific processing
 
 import streamlit as st
 
-from urneuro import ui
+from urneuro import navigation, ui
 
 from urneuro.config import PROJECT_ROOT
 
@@ -48,7 +48,7 @@ PATIENTS = [
 page = st.navigation({"Urneuro for Clinicians": CLINICIANS, "Urneuro for Patients": PATIENTS}, position="hidden")
 P = {pg.title: pg for pg in CLINICIANS + PATIENTS}
 # Apple-style menus: the first column holds the main destinations in large type; the rest are grouped and smaller.
-ui.mega_menu([
+navigation.mega_menu([
     {"key": "clin", "label": "Urneuro for Clinicians", "columns": [
         {"heading": "Explore", "big": True, "pages": [P["Overview"], P["Cortical Thickness"], P["Electrode Mapping"],
                                                       P["Longitudinal Analytics"]]},
@@ -68,7 +68,7 @@ ui.mega_menu([
                                         + ([(ui._cfg(None)["project"]["public_site_url"], "Public patient website")]
                                            if (ui._cfg(None).get("project") or {}).get("public_site_url") else [])},
     ]},
-])
+], current_page=page.url_path)
 # Data controls (data source, subject, reviewer, guided tour) live in the sidebar, which appears only on clinician
 # pages; patient pages have no sidebar at all.
 if page.title in {p.title for p in CLINICIANS}:
@@ -77,5 +77,5 @@ if page.title in {p.title for p in CLINICIANS}:
     _site = ui._cfg(None)            # site configuration (cached); access rules never come from a demo config
     if not access.gate(_site, PROJECT_ROOT / (_site.get("project", {}).get("review_state_dir") or "review_state")):
         st.stop()
-    ui.sidebar()
+    navigation.sidebar()
 page.run()
